@@ -7,7 +7,8 @@
   "scripts": {
     "shoot": "node scripts/shoot-catalog.mjs",
     "smoke": "node scripts/smoke-site.mjs",
-    "test:evals": "node evals/tools/selftest.mjs"
+    "test:evals": "node evals/tools/selftest.mjs",
+    "test:scripts": "node scripts/test-skill-scripts.mjs"
   },
   "devDependencies": {
     "axe-core": "4.10.3",

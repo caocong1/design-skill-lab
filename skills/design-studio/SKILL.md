@@ -13,10 +13,10 @@ examples_en:
 - "Redesign this landing page with a stronger point of view"
 - "Design the home screen of a budgeting app: DESIGN.md, tokens and mockups"
 - "Unify the look of this admin console across app and web"
-version: 0.19.0
+version: 0.20.0
 author: "caocong1"
 metadata:
-  version: 0.19.0
+  version: 0.20.0
   short-description: Design anything, from brief to handoff
 ---
 
@@ -59,6 +59,11 @@ Read in this order and no more; the route table names every file, so never list 
 Optimising a product as a whole ("整体 UI 优化", "全站优化", "改版", "重新设计") is `redesign`, not a
 polish pass; only a named page or component with a bounded change is `piece`. The baseline, the
 structural directions and the change-cost rule: [redesign](references/process/redesign.md).
+
+Installed alone (a marketplace that ships each skill separately), links into `../critique-design/` and
+`../implement-design/` do not resolve: say so once. Step 9 then runs as a fresh subagent that judges the brief,
+contract and manifest by the floor and the core rules here, reported as critiqued without the rubric;
+`critique` and `implement` need their own skill: offer to install it.
 
 ## Effort
 
@@ -205,6 +210,8 @@ path in the references means that), `--help` first. Ladder and traps: [render-an
 - Check: `lint.mjs` (the floor at each declared size: contrast, overflow, clipped text, `--above-fold`, targets with `--platform`, labels, drift, motion); `color_tools.py` (contrast, OKLCH scales, CVD, token matrix).
 - Choose: `catalog.py` queries the catalogue (never read its files whole); `seed.py` rolls the divergence.
 - Outline: `text_to_path.py` sets a wordmark as SVG paths (needs fontTools in a venv): [brand](references/disciplines/brand.md).
+- Show: `record.mjs` records a direction's motion as an H.264 clip and poster (ffmpeg); `serve_board.py` serves a
+  board to colleagues on the LAN ([directions](references/process/directions.md) section 7).
 - Subagents: one per direction with only its packet ([directions](references/process/directions.md) section 6), one fresh critic; without them, say so.
 - Optional generators (Stitch MCP, Figma MCP, an image model) are fast hands inside this loop, never outside it.
 

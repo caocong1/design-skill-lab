@@ -48,8 +48,8 @@ npx playwright screenshot --viewport-size "512, 512" \
 | `design-team.zip` | 专家团市场 → 创建专家团 | 三 agent 协作 |
 
 注意：三个技能在 WorkBuddy 技能市场是独立包；`../critique-design/` 这类跨技能引用在
-用户同时安装相邻技能时才解析。critique-design 与 implement-design 的 SKILL.md 写明了单独安装时
-怎么做；design-studio 没写，单独安装时第 9 步的新鲜评审和 critique / implement 模式找不到相邻技能。专家包内
+用户同时安装相邻技能时才解析。三个 SKILL.md 都写明了单独安装时怎么做：design-studio 第 9 步的新鲜评审
+改由子 agent 按底线和核心规则来评，并说明没有用评审量表；critique / implement 模式提示安装对应技能。专家包内
 `skills/` 目录保持兄弟布局，跨技能引用始终成立。
 
 ## 版本

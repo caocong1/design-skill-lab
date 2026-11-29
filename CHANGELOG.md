@@ -12,6 +12,66 @@
 
 各 skill 的当前版本记录在对应 `SKILL.md` frontmatter 的 `metadata.version`；逐来源的抓取日期与复核期限见 `research/INDEX.md`（0.8.0 之前是 `analysis/SOURCE_INDEX.md`，已随 `analysis/` 删除）。下面旧版本条目里提到的路径保持原样，是当时的路径。
 
+## [0.20.0] - 2026-11-30
+
+主人 2026-11-30 批准的三条提案（P11、P12、P13），以及 design-studio 单独安装时的退路。MINOR：新增两个脚本、新指引；模式、交付物、产出目录与 reference 路径都不变。另加两套进 CI 的回归测试：一套守住 0.19.0 修过的脚本缺陷和新脚本，一套测新的分享服务。
+
+### 新增（脚本）
+
+- `skills/design-studio/scripts/serve_board.py`（P11）：在局域网上分享方案板，只用标准库。
+  - 默认绑定本机的局域网地址、不带令牌（主人选定），同网段的人拿到链接就能打开；`--host 127.0.0.1` 只给本机用。
+  - 多线程，监听队列 128，HTTP/1.1 保持连接，支持字节范围请求（206，Safari 与 iOS 播 mp4 需要）。
+  - 不列目录，不提供点文件（`.git`、`.env` 一类），要求浏览器每次重新验证，重新渲染后刷新即可看到。
+  - `--cert` / `--key` 提供 https：用到安全上下文 API（WebGPU 等）的方向在局域网 `http://` 地址上会失效。
+- `skills/design-studio/scripts/record.mjs`（P12）：给以动效为主的方向录片段。
+  - 三种模式：`enter`（入场，或用 `--at` 指定元素滚入视口时的入场）、`click`、`scroll`（匀速脚本滚动，给滚动驱动的页面）。
+  - 剪掉加载段；先预热一秒再开始动作，避开录制器前一秒的偏色与模糊（在夹具上看到过）。`enter` 模式不带 `--at` 时，预热后再载入一次页面，让入场在已稳定的录制器上重放。
+  - 输出 H.264（yuv420p、faststart、无音轨）和按 `--dpr` 截的封面图。没有 ffmpeg 时保留 `.webm`，退出码 1。
+- `lib/capture-core.mjs`：`newPage` 透传 `recordVideo`（record.mjs 用；其余调用方不变）。
+
+### 新增与变更（skill）
+
+- `templates/options-board.html`：新增截图卡片（`figure.capture`），放 `capture.mjs` 的 PNG，或 `record.mjs` 的片段加封面。
+  - 片段只在可见时播放，减弱动效下不自动播放，但保留控件。
+  - 缩略图条按方向的顺序使用截图或封面。修掉了原来的问题：用截图上板的方向会从缩略图测试里静默消失（审计发现）。
+  - 加载前按 `data-w` / `data-h` 预留比例，避免布局跳动。
+- `process/directions.md` §7：
+  - 截图卡片与 `record.mjs` 三种模式各一句；
+  - 分享方案板用 `serve_board.py`，链接只在进程运行期间有效，需要安全上下文的方向要用 https。
+  - 守在 300 行：两处与其他文件重复的段落改成指针（"第一个想法"指向 anti-slop 的年代痕迹，离屏 iframe 指向 render-and-look §3）；置顶参照一条删掉了脚本自己会说的机制。
+- `process/handoff.md` §1（P13）：原生构建的有界例外。
+  - 评审一轮之后，token、文案和状态的修改可以先落在系统文件和构建里。
+  - decisions.md 记 `fixed in build after round <n>`，并把被取代的样稿部分标为过期；重新截取的构建截图在下一轮设计之前充当参照，由第二轮新上下文评审逐张复核。
+  - 结构和布局的修改仍要先画。
+- `skills/design-studio/SKILL.md`：
+  - 单独安装时（技能市场把每个 skill 分开发）的退路：说明一次相邻 skill 不在；第 9 步仍由新上下文子 agent 评审，按底线和这里的核心规则判断，并注明没有用评审量表；`critique` 与 `implement` 模式提示安装对应 skill。这是 0.17.0 起 `workbuddy/README.md` 记着的缺口。
+  - Tools 加一行 Show：`record.mjs`、`serve_board.py`。
+  - 版本 0.19.0 → **0.20.0**。
+- `critique-design` 0.5.0 → **0.5.1**：`templates/critic-brief.md` 的验收部分加一行 "Fixed in build after round 1"（只用于原生构建），说明这些区域的设计稿已过期，要对照第一轮的发现和系统来判断构建截图。
+- `implement-design` 0.4.0 → **0.4.1**：§4 第 3 步指向 handoff §1 的两个例外。
+- `README.md`、`.claude-plugin/` 与两个 WorkBuddy 专家的 `plugin.json` 同步；`workbuddy/README.md` 的单独安装说明改写。
+
+### 仓库工具与测试
+
+- `scripts/test-skill-scripts.mjs`（`npm run test:scripts`，CI 的 smoke 任务）：在已知答案的夹具上跑 `lint.mjs`、`capture.mjs`、`record.mjs`，12 个用例，每个写明它守的是哪一处修复。
+  - 覆盖：同主题与跨主题的近似色、按视口的 `--above-fold`、对比度底线、目录形式的 `base`、`--keep-animations`、`--freeze`，以及 record.mjs 的封面尺寸、编码（没有 ffmpeg 时改为检查 `.webm` 退路）和错误退出码。
+  - 对照：换成 0.18.0 的脚本，其中 5 个用例失败，正好对应 0.19.0 修过的 4 处缺陷。
+- `scripts/test-serve-board.py`（CI 的 gates 与 windows 任务）：Range、后缀范围、416、保持连接下先 HEAD 再 GET、点文件、目录列表、128 个并发请求、参数错误，以及有 openssl 时的 https。
+
+### 反馈与提案
+
+- P11、P12、P13 由主人批准，移到 `feedback/proposals.md` 的已处置，各写明怎么做的、什么没做。
+
+### 验证
+
+- 闸门 G1–G9 通过。`npm run test:scripts`（12/12）、`scripts/test-serve-board.py`（在 Python 3.15 与 3.9 上）、`test-seed.py`、`test-feedback-status.py`、`npm run test:evals` 全部通过。
+- 方案板的截图卡片在一个带截图与片段的测试板上实测：片段在视口内播放、移出后暂停，减弱动效下不播放；缩略图条顺序正确；`lint.mjs` 底线通过。
+
+### 未验证
+
+- 宿主遇到的"监听队列满时连接被重置"在本机回环上没能复现：普通 `http.server` 在 200 个并发下也没出错。没有 Range 支持一点已复现（它对 Range 请求返回 200）。
+- `record.mjs` 只在 macOS 的 Chrome 上实测；CI 的 Linux 环境如果没有 ffmpeg，只测 `.webm` 退路；Windows 上没有跑过。
+
 ## [0.19.0] - 2026-11-16
 
 处置 inbox 里积压的 37 条使用反馈（六个宿主项目，2026-10-23 至 11-06），MINOR：新增截图与 lint 选项、新指引。模式、交付物、产出目录与 reference 路径都不变。逐条处置见 `feedback/log.md` 2026-11-16 一节，三条结构性改动写成提案 P11–P13。

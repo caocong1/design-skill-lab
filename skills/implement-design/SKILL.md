@@ -13,10 +13,10 @@ examples_en:
 - "Implement this handoff package in my React project"
 - "Rebuild this Figma screen as a Vue component"
 - "Fix the fidelity drift between this build and its design shots"
-version: 0.4.0
+version: 0.4.1
 author: "caocong1"
 metadata:
-  version: 0.4.0
+  version: 0.4.1
   short-description: Build an existing design in code, verified by screenshots
 ---
 
@@ -110,7 +110,8 @@ Build everything first; then one batched capture round, one fix batch, at most o
 3. Compare side by side, then overlaid (recipe: [render-and-look](../design-studio/references/process/render-and-look.md)
    section 8). List deviations as `expected > actual`. A screen with no design shot of its own is
    compared with the drawn screen of its family, control by control ([heuristics](../critique-design/references/heuristics.md)
-   section 6); a family with no drawn screen goes back to the designer before it is built (exception: [handoff](../design-studio/references/process/handoff.md) section 1).
+   section 6); a family with no drawn screen goes back to the designer before it is built (exceptions in [handoff](../design-studio/references/process/handoff.md)
+   section 1: a browser-rendered family designed in the build; a native build's token, copy and state fixes after a critique round).
 4. Run the mechanical checks: grep the changed files for raw colour and size literals (none where a
    token exists); web: `../design-studio/scripts/lint.mjs` on the running page.
 5. Fix in one batch. A finding is fixed only when its own evidence shot, re-captured at the same size,

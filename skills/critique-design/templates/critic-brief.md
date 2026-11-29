@@ -53,6 +53,8 @@ gap stays visible.
 | <queue> | <error> | <web-sm> | <light> | `handoff/<feature>/shots/<queue>-error-web-sm-light.png` | none: <state not reachable yet> | <TopBar, ErrorBanner> |
 
 Build under test: <commit or version, visible in every build shot>. Captured with: <capture.mjs / simulator / device / golden test>.
+Fixed in build after round 1 (native only, `<skills path>/design-studio/references/process/handoff.md` section 1): <rows and
+regions, or "none">. Their design shots are stale there: judge the build shot against the round-1 finding and the system.
 Where to recapture: <running URL, preview or simulator, and how each state is reached: `?state=empty-first`,
 fixture, story id>. A pair you cannot recapture is reported `recapture`.
 

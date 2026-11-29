@@ -26,6 +26,11 @@
     scoped dark token block.
   - Several targets: one .stage per target inside the article, each .screen with its own data-w,
     data-h and data-frame ("desktop", "phone"). Sizes and thumbnails are then labelled per frame.
+  - A direction shown by its captures instead of inline markup (multi-frame, long-scroll or motion-led;
+    references/process/directions.md section 7): in place of the .screen, a <figure class="capture">
+    holding a capture.mjs PNG, or a record.mjs clip with its poster, plus a link to the live frame (the
+    commented example inside article A). Clips play only while in view and never by themselves under
+    reduced motion; the greyscale strip uses the capture or the poster. One or two clips per direction.
   - Render at 1440 and 390 and look before showing (references/process/render-and-look.md).
   - Lint per direction: `lint.mjs index.html --scope '[data-direction="a"]'` shows drift inside one
     direction; page-wide colour clusters across directions and board chrome are expected.
@@ -65,6 +70,12 @@
   .frame-toggle:focus-visible { outline: 2px solid var(--board-ink); outline-offset: 2px; }
   @media (max-width: 760px) { .frame-toggle { display: none; } }
   .stage { overflow: hidden; }
+  .capture { margin: 0; }
+  .capture img, .capture video { display: block; width: 100%; height: auto; background: var(--board-canvas); }
+  .capture + .capture { margin-top: 16px; }
+  .capture figcaption { margin-top: 4px; color: var(--board-muted); font-size: 12px; }
+  .capture a { color: var(--board-ink); }
+  .thumb img { display: block; width: 100%; height: auto; filter: grayscale(1); }
   .stage + .stage { margin-top: 16px; }
   .card { margin: 16px 0 0; display: grid; grid-template-columns: 7.5em 1fr; gap: 4px 12px; }
   .card dt { color: var(--board-muted); }
@@ -202,6 +213,20 @@
               <div class="a-tabs"><span class="is-on"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8"/></svg>[Tab]</span><span><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8"/></svg>[Tab]</span><span><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8"/></svg>[Tab]</span><span><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8"/></svg>[Tab]</span></div>
             </div>
           </div>
+          <!-- Shown by captures: this stage instead of the one above. shots/ holds capture.mjs PNGs, clips/ what
+               record.mjs wrote (the clip and its poster).
+          <div class="stage">
+            <figure class="capture" data-w="1280" data-h="800">
+              <img src="shots/a-home-default-1280x800-light.png" alt="Direction A: [what the frame shows]">
+              <figcaption>[Frame] · <a href="a/frame.html">live frame</a></figcaption>
+            </figure>
+            <figure class="capture" data-w="1280" data-h="800">
+              <video src="clips/a-draw.mp4" poster="clips/a-draw.png" muted loop playsinline preload="none" controls
+                aria-label="Direction A: [what moves, e.g. the route draws in, then the parcel travels along it]"></video>
+              <figcaption>[What to watch, and when it happens] · <a href="a/frame.html">live frame</a></figcaption>
+            </figure>
+          </div>
+          -->
           <dl class="card">
             <dt>Thesis</dt><dd>[One sentence every later decision is tested against.]</dd>
             <dt>Referent</dt><dd>[Artefact from the audience’s world] - [material family]</dd>
@@ -329,7 +354,16 @@
     el.style.zoom = Math.min(1, el.parentElement.clientWidth / w);
   };
 
-  const frames = [...document.querySelectorAll('.direction .screen')];
+  // A direction shown by captures: its thumbnail is the capture, or a clip's poster. A clip plays only while
+  // in view and never by itself under reduced motion; its controls still let a viewer play it.
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  const inView = new IntersectionObserver((entries) => entries.forEach(({ target, isIntersecting }) => {
+    if (isIntersecting && !still.matches) target.play().catch(() => {});
+    else target.pause();
+  }), { threshold: 0.5 });
+  still.addEventListener('change', () => { if (still.matches) document.querySelectorAll('.capture video').forEach((v) => v.pause()); });
+
+  const frames = [...document.querySelectorAll('.direction .screen, .direction .capture')];
   const strip = document.querySelector('.thumbs');
 
   frames.forEach((screen) => {
@@ -341,12 +375,19 @@
     const cell = document.createElement('figure');
     cell.className = 'thumb';
     const stage = document.createElement('div');
-    const copy = screen.cloneNode(true);
-    copy.removeAttribute('role');
-    copy.removeAttribute('aria-label');
-    stage.append(copy);
+    const media = screen.matches('.capture') && screen.querySelector('video, img');
+    if (media) {
+      media.style.aspectRatio = w + ' / ' + h; // reserve the frame before the file loads: no layout shift
+      if (media.tagName === 'VIDEO') inView.observe(media);
+      stage.append(Object.assign(document.createElement('img'), { src: media.poster || media.getAttribute('src'), alt: '' }));
+    } else {
+      const copy = screen.cloneNode(true);
+      copy.removeAttribute('role');
+      copy.removeAttribute('aria-label');
+      stage.append(copy);
+    }
     const caption = document.createElement('figcaption');
-    caption.textContent = [direction.dataset.label, screen.dataset.frame].filter(Boolean).join(' ');
+    caption.textContent = [direction.dataset.label, screen.dataset.frame, media && media.tagName === 'VIDEO' && 'clip'].filter(Boolean).join(' ');
     cell.append(stage, caption);
     strip.append(cell);
   });

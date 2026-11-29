@@ -42,24 +42,6 @@ evolve 模式把 Tier C 改动追加到这里，每条带证据条目链接与�
   2. 抽查里仍然选错，再看描述的结构：现在中文关键词排在大约 560 个字符的英文之后。宿主的 skill 列表超出预算时会不会截短描述、截掉的是不是末尾，没有核实；如果是，把路由用的词挪到前面。挪动要用盲写的留出集来选，不能对着现有触发集调。
 - **为什么没直接做**：只有一条 minor，是哪个宿主、哪个模型、当时装了哪些 skill 都不知道；抽查要开无头会话，花配额（上一次评测撞过周限额）；重排描述是触发契约的改动，要先有留出集。
 
-### P11 在局域网上分享方案板的小服务（2026-11-16 提出）
-
-- **证据**：`feedback/archive/2026-11/2026-10-26-share-board-on-lan.md`，宿主是一份中文架构文档的重设计，用户要把方案板发给同事。`python3 -m http.server` 在约 50 个图片和视频请求同时到达时出错（默认监听队列 5，连接被重置），也不支持 Range 请求，Safari / iOS 播不了 mp4；宿主自己写了一个多线程、keep-alive、支持 206 的服务才解决。同一宿主的 `2026-10-26-webgpu-direction-verify-review.md` 还说明：局域网 `http://` 地址不是安全上下文，WebGPU 方向在同事那里全部退成 2D。
-- **方案**：在 `skills/design-studio/scripts/` 加 `serve_board.py`（标准库：目录、绑定地址、端口；`ThreadingHTTPServer`，`request_queue_size` 128，HTTP/1.1 keep-alive，Range 206，关闭目录列表，可选证书与密钥以启用 https）；`references/process/directions.md` §7 加一句怎么分享、链接只在进程运行期间有效、用到安全上下文 API 的方向要 https。
-- **为什么没直接做**：新增脚本属于 Tier C，只有一个宿主、一次请求；分享方案板会把设计稿暴露在局域网上，默认绑定地址和是否需要口令要由主人定。
-
-### P12 以动效为主的方向上方案板：短片段与录制脚本（2026-11-16 提出）
-
-- **证据**：`feedback/archive/2026-11/2026-10-23-options-board-motion-directions.md`（同一宿主）。几个方向的主要差别是图示动效（描线、沿路径移动、翻牌、滚动拼装），静态帧比较不了；宿主用 Playwright `recordVideo` 加 ffmpeg 给每个方向录了片段和封面帧。0.19.0 已允许方案板用截图和片段代替内嵌标记（directions.md §7），但录制本身仍靠手写。
-- **方案**：`scripts/record.mjs`，放在 capture.mjs 旁边：进入、点击、滚动三种模式，裁掉加载段，输出 H.264 与封面帧；方案板模板加一个"封面图 + 一两段片段 + 实时帧链接"的卡片变体，片段只在可见时播放，减弱动效下不自动播放。
-- **为什么没直接做**：新脚本和模板变体属于 Tier C；依赖 ffmpeg，跨平台安装要先确认；只有一个宿主。
-
-### P13 原生应用评审后，修改先落在系统文件和构建里（2026-11-16 提出）
-
-- **证据**：`feedback/archive/2026-11/2026-11-01-native-redraw-after-critique.md`（中文 macOS 原生应用）。第一轮评审带来 token、文案和状态的修改；`references/process/handoff.md` §1 只允许浏览器渲染的构建"在构建里设计"（P9），原生构建要先重画样稿。为每条评审修改重画 HTML 样稿会让一轮翻倍，宿主把修改直接写进 DESIGN.md 和构建，并把样稿的相关部分声明为过期（记为偏差）。
-- **方案**：在 handoff.md §1 加一个有界的例外：评审一轮之后，token、文案和状态的修改可以先落在系统文件和构建里，重新截取的构建截图在下一轮设计之前充当参照，前提是新上下文评审在第二轮复核它们；结构或布局的修改仍要先画。
-- **为什么没直接做**：这是交付契约的变更（与 P9 同类，P9 也由主人批准），只有一次观察。
-
 ## 已处置
 
 ### P1 登录后逐路由截图的做法或脚本（2026-09-24 提出）
@@ -119,3 +101,37 @@ evolve 模式把 Tier C 改动追加到这里，每条带证据条目链接与�
   4. 评审通过之后才算画过。原生、跨端或改一次要重新编译的构建，规则不变。
 - **为什么没直接做**：只有一条 minor；而且是放宽一条按证据刚加上的规则。例外的前提（契约先行、逐控件比、fresh 评审）能不能挡住上一轮的问题，要主人定。
 - **处置（2026-09-29 关闭，0.13.0）**：主人同意，按方案实施；适用范围写成"构建能在浏览器里渲染"，不再单列跨端和需要重新编译的构建。`skills/design-studio/references/process/handoff.md` 第 1 节写明例外和四个前提，确认后的截图当作验收清单里的设计稿；`skills/implement-design/SKILL.md` 第 4 节第 3 步指向它；`skills/critique-design/templates/critic-brief.md` 的 manifest 下加"Designed in build"一行。**仍未验证**：前提能不能挡住上一轮的问题，要等下一次 implement 模式的运行。
+
+### P11 在局域网上分享方案板的小服务（2026-11-16 提出）
+
+- **证据**：`feedback/archive/2026-11/2026-10-26-share-board-on-lan.md`，宿主是一份中文架构文档的重设计，用户要把方案板发给同事。`python3 -m http.server` 在约 50 个图片和视频请求同时到达时出错（默认监听队列 5，连接被重置），也不支持 Range 请求，Safari / iOS 播不了 mp4；宿主自己写了一个多线程、keep-alive、支持 206 的服务才解决。同一宿主的 `2026-10-26-webgpu-direction-verify-review.md` 还说明：局域网 `http://` 地址不是安全上下文，WebGPU 方向在同事那里全部退成 2D。
+- **方案**：在 `skills/design-studio/scripts/` 加 `serve_board.py`（标准库：目录、绑定地址、端口；`ThreadingHTTPServer`，`request_queue_size` 128，HTTP/1.1 keep-alive，Range 206，关闭目录列表，可选证书与密钥以启用 https）；`references/process/directions.md` §7 加一句怎么分享、链接只在进程运行期间有效、用到安全上下文 API 的方向要 https。
+- **为什么没直接做**：新增脚本属于 Tier C，只有一个宿主、一次请求；分享方案板会把设计稿暴露在局域网上，默认绑定地址和是否需要口令要由主人定。
+- **处置（2026-11-30 关闭，0.20.0）**：主人批准；默认绑定方式由主人选定为"默认绑局域网、不带令牌"（另两个选项是默认只绑本机、`--lan` 才开放，带或不带随机令牌）。
+  - 新增 `skills/design-studio/scripts/serve_board.py`，按方案实现：`ThreadingHTTPServer`、监听队列 128、HTTP/1.1 保持连接、206、不列目录，可选证书与密钥。另外加了两点：不提供点文件；要求浏览器重新验证。
+  - `references/process/directions.md` §7 加一句怎么分享。
+  - `scripts/test-serve-board.py` 进 CI 的 Linux 与 Windows 任务。
+  - **没能复现**：在本机回环上，普通 `http.server` 在 200 个并发下没有重置连接，宿主看到的重置可能取决于平台或网络。Range 缺失已复现（对 Range 请求返回 200）。
+
+### P12 以动效为主的方向上方案板：短片段与录制脚本（2026-11-16 提出）
+
+- **证据**：`feedback/archive/2026-11/2026-10-23-options-board-motion-directions.md`（同一宿主）。几个方向的主要差别是图示动效（描线、沿路径移动、翻牌、滚动拼装），静态帧比较不了；宿主用 Playwright `recordVideo` 加 ffmpeg 给每个方向录了片段和封面帧。0.19.0 已允许方案板用截图和片段代替内嵌标记（directions.md §7），但录制本身仍靠手写。
+- **方案**：`scripts/record.mjs`，放在 capture.mjs 旁边：进入、点击、滚动三种模式，裁掉加载段，输出 H.264 与封面帧；方案板模板加一个"封面图 + 一两段片段 + 实时帧链接"的卡片变体，片段只在可见时播放，减弱动效下不自动播放。
+- **为什么没直接做**：新脚本和模板变体属于 Tier C；依赖 ffmpeg，跨平台安装要先确认；只有一个宿主。
+- **处置（2026-11-30 关闭，0.20.0）**：主人批准。
+  - 新增 `skills/design-studio/scripts/record.mjs`：进入、点击、滚动三种模式，剪掉加载段，先预热一秒避开录制器开头的偏色，输出 H.264 与封面帧；没有 ffmpeg 时保留 `.webm`，退出码 1。
+  - `lib/capture-core.mjs` 的 `newPage` 透传 `recordVideo`。
+  - 方案板模板加截图卡片：放 PNG，或片段加封面；片段只在可见时播放，减弱动效下不自动播放；缩略图条使用截图与封面。
+  - `directions.md` §7 写明用法。
+  - **没做的**：录制只在 macOS 的 Chrome 上实测；Windows 未跑。
+
+### P13 原生应用评审后，修改先落在系统文件和构建里（2026-11-16 提出）
+
+- **证据**：`feedback/archive/2026-11/2026-11-01-native-redraw-after-critique.md`（中文 macOS 原生应用）。第一轮评审带来 token、文案和状态的修改；`references/process/handoff.md` §1 只允许浏览器渲染的构建"在构建里设计"（P9），原生构建要先重画样稿。为每条评审修改重画 HTML 样稿会让一轮翻倍，宿主把修改直接写进 DESIGN.md 和构建，并把样稿的相关部分声明为过期（记为偏差）。
+- **方案**：在 handoff.md §1 加一个有界的例外：评审一轮之后，token、文案和状态的修改可以先落在系统文件和构建里，重新截取的构建截图在下一轮设计之前充当参照，前提是新上下文评审在第二轮复核它们；结构或布局的修改仍要先画。
+- **为什么没直接做**：这是交付契约的变更（与 P9 同类，P9 也由主人批准），只有一次观察。
+- **处置（2026-11-30 关闭，0.20.0）**：主人批准，按方案实施。
+  - `references/process/handoff.md` §1 写明原生构建的有界例外：评审一轮之后，token、文案、状态的修改先落在系统文件和构建里；decisions.md 记 `fixed in build after round <n>` 并标出过期的样稿部分；第二轮新上下文评审逐张复核那些构建截图；结构和布局的修改仍要先画。
+  - `skills/implement-design/SKILL.md` §4 第 3 步指向它。
+  - `skills/critique-design/templates/critic-brief.md` 的验收部分加 "Fixed in build after round 1" 一行。
+  - **仍未验证**：例外能不能挡住样稿与构建的漂移，要等下一次原生构建的评审轮次。

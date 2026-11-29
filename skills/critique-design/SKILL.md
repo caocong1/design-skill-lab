@@ -13,10 +13,10 @@ examples_en:
 - "Review this screen and tell me what's wrong"
 - "Run an accessibility audit on this checkout flow"
 - "Accept this build against its handoff screenshots"
-version: 0.5.0
+version: 0.5.1
 author: "caocong1"
 metadata:
-  version: 0.5.0
+  version: 0.5.1
   short-description: Fresh-eye design review, scoring and build acceptance
 ---
 

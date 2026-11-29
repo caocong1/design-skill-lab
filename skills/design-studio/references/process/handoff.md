@@ -40,7 +40,12 @@ in the build instead, and counts as drawn once all four hold.
 4. That critique round meets the gate. Its confirmed captures then stand in as the family's design
    shots in the acceptance list.
 
-Builds that do not render in a browser (native, goldens, simulators) keep the rule.
+Builds that do not render in a browser (native, goldens, simulators) keep the rule, with one bounded
+exception after a critique round: its token, copy and state fixes may land in the system file and the
+build before the mockups are redrawn. decisions.md records `fixed in build after round <n>: <fixes>`
+and marks the mockup parts they supersede as stale; the re-captured build shots stand in for those
+parts until the next design round, and the round-2 fresh critic re-checks exactly those shots.
+Structure and layout fixes (navigation, grouping, a new region, re-composition) are drawn first.
 
 ## 2. Gate before packaging
 

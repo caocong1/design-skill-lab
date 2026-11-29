@@ -65,8 +65,7 @@ Write three comment lines at the top of `.design/directions/<round>/referents.tx
 
 - The rut is specific: "SaaS analytics: dark sidebar, row of KPI cards, line chart, table".
 - The opposite is what a model produces when told to be different: "raw mono brutalism, hard shadows".
-- The first idea is spent: warm, bookish or child-facing subjects come out as cream, italic serif
-  and lamplight; ops tools come out navy with a cyan glow. Name yours so no direction uses it.
+- The first idea is spent (the dated tells in [anti-slop](../fundamentals/anti-slop.md)). Name yours so no direction uses it.
 - None of the three becomes a direction. The rut is played straight once, as the canon card (section 4).
 
 ## 2. List seven referents
@@ -84,9 +83,8 @@ Seven lines below the comments, in the order they come to mind, one per line:
   fashion, architecture and interiors, packaging and retail, transport, craft and tools, nature and
   science, games and toys, ritual and ceremony, software.
 - A brief's literal metaphor gets at most one line.
-- A referent the user gave is pinned: append `| pinned`; it takes a board slot without the roll, after
-  the rolled frames; lower `--pick` by one. The script excludes it from the roll and prints it separately.
-  Use origin `user pin` and the round's seed key when rolled; if every slot is pinned, skip the roll.
+- A referent the user gave is pinned (`| pinned`): it takes a board slot without the roll, after the rolled
+  frames; lower `--pick` by one; origin `user pin`, plus the seed key when rolled. All slots pinned: no roll.
 
 Example for a freight dispatch console (Operate):
 
@@ -226,13 +224,15 @@ Assemble `.design/directions/<round>/index.html` from [options-board.html](../..
   sizes; the DOM may differ, because structure is an axis.
 - A one-DOM live token switcher only when every variant shares one structure: palette or density
   variants of a chosen direction, never the first board.
-- Multi-frame or motion-led directions may show their captures instead (plus short clips with a
-  poster, never autoplaying under reduced motion), each linking its live frame.html; the greyscale
-  strip uses the same captures. Iframes of `file://` frames paint blank in full-page captures.
+- Multi-frame, long-scroll or motion-led directions may show captures instead, in the template's capture
+  card: `capture.mjs` PNGs, or a clip and poster from `record.mjs` (`--mode enter|click|scroll`; ffmpeg
+  makes the H.264). Each links its live frame.html; the strip uses the captures and posters. Offscreen
+  `file://` iframes paint blank ([render-and-look](render-and-look.md) section 3).
 - Each card: thesis; two brief anchors with the visible decision each causes; referent and family; structure;
-  visual (background and accent values, typefaces, radius, density); good at; where it will fail; origin
-  with the seed key. References taken lists each isolated move, what was not taken and its host-specific
-  change. Full cards from [direction-card](../../templates/direction-card.md) sit in each direction's folder.
+  visual (background and accent values, typefaces, radius, density); good at; where it will fail; origin with
+  the seed key; references taken (section 0). Full cards: [direction-card](../../templates/direction-card.md).
+- To share: `serve_board.py <round folder>` serves the board on this machine's LAN address, for anyone on
+  that network, while the process runs; a direction that needs a secure context (WebGPU) needs `--cert` and `--key`.
 - "Where it will fail" is required: who it slows down, which content breaks it, what it costs to
   build or migrate; a direction with no failure is a strawman or unexamined.
 - Fill the comparison table; its first row is the cost of the primary task (steps, context switches,
