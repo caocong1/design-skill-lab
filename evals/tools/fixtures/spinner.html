@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>render.mjs fixture: a loading state with infinite animations</title>
+<!-- Regression fixture for evals/tools/selftest.mjs. A shimmer and a spinner run forever; render.mjs once captured
+     them at whatever phase they had reached, so each render of the same page gave different frames. -->
+<style>
+  body { margin: 40px; background: #fff; font: 16px system-ui; }
+  .skeleton { width: 400px; height: 20px; margin: 0 0 12px; border-radius: 4px;
+    background: linear-gradient(90deg, #eee 25%, #ccc 50%, #eee 75%); background-size: 200% 100%; animation: shimmer 1.1s linear infinite; }
+  .spinner { width: 40px; height: 40px; border: 4px solid #ddd; border-top-color: #333; border-radius: 50%; animation: spin .7s linear infinite; }
+  @keyframes shimmer { to { background-position: -200% 0; } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+<div class="skeleton"></div><div class="skeleton"></div><div class="spinner"></div>

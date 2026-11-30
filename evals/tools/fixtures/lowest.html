@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>facts.mjs fixture: the lowest ratio belongs to passing large text</title>
+<!-- Regression fixture for evals/tools/selftest.mjs. The heading (about 3.0:1, large) passes and the body text (about
+     4.3:1) fails. facts.mjs once paired the heading's ratio with the body text's description. -->
+<style>
+  body { margin: 40px; background: #fff; font-family: system-ui; }
+  h1 { font-size: 32px; color: #949494; }
+  p { font-size: 16px; color: #7a7a7a; }
+</style>
+<h1>Large heading in light grey</h1><p>Body text in mid grey</p>

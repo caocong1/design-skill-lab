@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>facts.mjs fixture: text and backgrounds inside a dimmed group</title>
+<!-- Regression fixture for evals/tools/selftest.mjs. The frame shows white on #808080 (3.95:1) for both cards.
+     facts.mjs once reported the first as 5.28:1 (a false pass) and the second as 2.16:1 (a false failure). -->
+<style>
+  body { margin: 0; font: 16px/1.5 system-ui; color: #111; background: #fff; padding: 40px; }
+  .done { opacity: .5; }
+  .card { background: #000; color: #fff; padding: 16px 24px; width: 320px; margin: 0 0 16px; }
+  .faded { opacity: .6; }
+</style>
+<section class="done"><p class="card">White text on a black card, the group dimmed</p></section>
+<p class="card done">White text on a black card, the card dimmed</p>
+<p class="faded">Dimmed text straight on the white page</p>

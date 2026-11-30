@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>facts.mjs fixture: a click-through caption over a dark photo</title>
+<!-- Regression fixture for evals/tools/selftest.mjs. The caption has pointer-events: none, which hit testing skips;
+     facts.mjs once measured it against the white body behind the photo and reported 1:1. -->
+<style>
+  body { margin: 0; font: 16px/1.5 system-ui; color: #111; background: #fff; }
+  .hero { position: relative; width: 800px; height: 400px; }
+  .hero img { width: 100%; height: 100%; display: block; }
+  .hero .caption { position: absolute; left: 40px; top: 160px; margin: 0; color: #fff; font-size: 18px; pointer-events: none; }
+</style>
+<div class="hero"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEElEQVR4nGMQkVCAIwbiOAB69ATB+2v/kwAAAABJRU5ErkJggg==" alt="Night skyline"><p class="caption">White caption on a dark photo</p></div>
+<p style="padding: 0 40px">Body text on white.</p>

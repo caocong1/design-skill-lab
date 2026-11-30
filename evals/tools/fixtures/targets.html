@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>facts.mjs fixture: an undersized target next to an undersized wide button</title>
+<!-- Regression fixture for evals/tools/selftest.mjs. The 20 x 20 close button's 24 px circle (centre 50,50) reaches
+     the 16 px tall filter button's box 11 px away, so it fails WCAG 2.5.8; facts.mjs once compared circles only. -->
+<style>
+  body { margin: 0; }
+  button { position: absolute; top: 40px; margin: 0; padding: 0; border: 1px solid #333; font: 12px system-ui; background: #fff; color: #111; }
+  #close { left: 40px; width: 20px; height: 20px; }
+  #filter { left: 61px; top: 42px; width: 100px; height: 16px; }
+</style>
+<button id="close" aria-label="Remove">×</button><button id="filter">Filter: open</button>

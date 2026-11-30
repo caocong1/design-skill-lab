@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>facts.mjs fixture: click-through film grain over failing text</title>
+<!-- Regression fixture for evals/tools/selftest.mjs. Every element takes hits while a frame is measured, so the
+     click-through grain came first in every hit stack. facts.mjs once counted all text as covered and reported
+     0 failures on a page where everything fails at 2.84:1. -->
+<style>
+  body { margin: 0; background: #fff; color: #999; font: 16px system-ui; }
+  section { position: relative; height: 200px; padding: 1px 40px; }
+  .grain { position: fixed; inset: 0; z-index: 99; }
+  .patch { position: absolute; inset: 0; }
+  .grain, .patch { pointer-events: none; opacity: .04; background-image: repeating-linear-gradient(45deg, #000 0 1px, #fff 1px 2px); }
+</style>
+<section><p>Grey text under the full-screen grain</p><p>A second grey line</p></section>
+<section><p>Grey text under its section's own grain</p><div class="patch"></div></section>
+<div class="grain"></div>

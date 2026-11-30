@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>facts.mjs fixture: visually hidden text</title>
+<!-- Regression fixture for evals/tools/selftest.mjs. Neither hidden text is painted; facts.mjs once measured the h1
+     against the dark header (1:1) and the label against white (round 2, 06 s3: 'label.sr "Find patient" 1:1'). -->
+<style>
+  body { margin: 0; font: 16px/1.5 system-ui; color: #111; background: #fff; }
+  header { background: #0b1220; height: 120px; padding: 24px; }
+  header .brand { color: #fff; font-size: 20px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
+             clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); color: #fff; }
+  .clipped { clip-path: inset(50%); position: absolute; }
+  main { padding: 24px; }
+  .shape { clip-path: polygon(0 0, 100% 0, 95% 100%, 0 100%); background: #fff; color: #111; padding: 8px; }
+</style>
+<header><h1 class="sr-only">设备运维工单 Device maintenance tickets</h1><div class="brand">Ops Console</div></header>
+<main>
+  <label class="sr" for="q">Find patient</label><input id="q">
+  <span class="clipped" style="color: #fff">Clipped by clip-path only</span>
+  <p>Visible body text on white.</p>
+  <p class="shape">Visible text inside a decorative clip-path.</p>
+</main>

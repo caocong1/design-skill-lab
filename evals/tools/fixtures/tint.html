@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>facts.mjs fixture: a click-through tint, a toast in a click-through container, an opaque click-through layer</title>
+<!-- Regression fixture for evals/tools/selftest.mjs. The white tint shows the first line's black as
+     #808080 on #fff, 3.94:1. The toast inherits pointer-events: none from its full-screen container and still covers
+     the line behind it, and so does the opaque click-through cover on the last line. -->
+<style>
+  body { margin: 0; background: #fff; color: #000; font: 16px system-ui; }
+  p { margin: 0; }
+  .tint { position: fixed; inset: 0; pointer-events: none; background: rgb(255 255 255 / .5); }
+  .toasts { position: fixed; inset: 0; pointer-events: none; }
+  .toast { position: absolute; left: 0; top: 100px; width: 400px; height: 60px; background: #111; }
+  .toast b { position: absolute; right: 8px; bottom: 8px; color: #fff; }
+  .row { position: relative; height: 60px; }
+  .cover { position: absolute; inset: 0; pointer-events: none; background: #fff; }
+</style>
+<div class="row"><p>Black text under the white tint</p></div>
+<div class="row" style="top: 40px"><p style="top: 10px">Line behind the toast</p></div>
+<div class="row" style="top: 80px"><p>Line behind an opaque click-through layer</p><div class="cover"></div></div>
+<div class="tint"></div>
+<div class="toasts"><div class="toast"><b>Saved</b></div></div>

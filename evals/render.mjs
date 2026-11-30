@@ -6,8 +6,8 @@
 // Reads the ```render-manifest block of the brief. Viewport items give one PNG (<png>). Full-page items are cut
 // into consecutive viewport-sized frames (<stem>-01.png ... at most MAX_FRAMES), after one scroll through the
 // page so scroll-triggered content has appeared; the last frame ends at the page bottom, so it may overlap the one
-// before. Scrolling is instant and finite animations are allowed to finish before each capture (tools/page.mjs).
-// Writes <png dir>/render.json with per-file facts. Measured facts (contrast, targets): evals/tools/facts.mjs.
+// before. Scrolling is instant, finite animations are allowed to finish and infinite ones are paused at their start
+// before each capture (tools/page.mjs). Writes <png dir>/render.json with per-file facts and the browser version. Measured facts (contrast, targets): evals/tools/facts.mjs.
 // Exit code: 0 all files rendered, 1 some file missing or failed, 2 usage error.
 import { chromium } from 'playwright';
 import { writeFileSync, mkdirSync, existsSync } from 'node:fs';
@@ -56,7 +56,8 @@ for (const it of items) {
   r.console_errors = errors;
   if (page) await page.close();
 }
+const version = browser.version();
 await browser.close();
-writeFileSync(join(pngDir, 'render.json'), JSON.stringify({ brief: briefPath, rendered: new Date().toISOString(), items: results }, null, 2));
+writeFileSync(join(pngDir, 'render.json'), JSON.stringify({ brief: briefPath, rendered: new Date().toISOString(), browser: version, items: results }, null, 2));
 for (const r of results) console.log(`${r.status.padEnd(7)} ${r.html} ${r.frames.join(' ')}`);
 process.exit(results.every((r) => r.status === 'ok') ? 0 : 1);

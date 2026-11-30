@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>facts.mjs fixture: a glass tab bar over a click-through fade</title>
+<!-- Regression fixture for evals/tools/selftest.mjs, cut down from round 2's 03-ios-consumer-screen s2 today.html.
+     An opaque paper fade with pointer-events: none hides a navy book cover under the glass tab bar. facts.mjs once
+     skipped the fade, composited the glass over the navy and reported the 10 px "Today" label at 2.68:1. -->
+<style>
+  html, body { margin: 0; width: 402px; height: 874px; overflow: hidden; background: #f5f2eb; font-family: system-ui; }
+  .cover { position: absolute; left: 36px; top: 803px; width: 100px; height: 60px; background: #2f3a5f; }
+  .edge-bottom { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; height: 100px; pointer-events: none;
+    background: linear-gradient(rgb(245 242 235 / 0), rgb(245 242 235 / 0.94) 22px, #f5f2eb 34px); }
+  .tabbar { position: absolute; z-index: 6; left: 21px; right: 21px; bottom: 38px; display: flex; }
+  .tabs { flex: 1; height: 62px; border-radius: 31px; display: flex; align-items: center; padding: 4px; background: rgb(252 251 248 / 0.62); }
+  .tab { flex: 1; height: 54px; border-radius: 27px; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 8px;
+    box-sizing: border-box; font-size: 10px; line-height: 12px; font-weight: 600; color: #1c1c1e; text-decoration: none; }
+  .tab[aria-current="page"] { color: #2e6b55; background: rgb(46 107 85 / 0.10); }
+</style>
+<span class="cover" aria-hidden="true"></span>
+<div class="edge-bottom" aria-hidden="true"></div>
+<nav class="tabbar" aria-label="Sections">
+  <div class="tabs">
+    <a class="tab" href="#" aria-current="page"><span>Today</span></a>
+    <a class="tab" href="#"><span>Library</span></a>
+    <a class="tab" href="#"><span>Stats</span></a>
+  </div>
+</nav>

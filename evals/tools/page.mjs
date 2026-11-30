@@ -20,13 +20,16 @@ export const scrollTo = (page, top) =>
   page.evaluate((y) => window.scrollTo({ top: y, left: 0, behavior: 'instant' }), top);
 
 // Wait until finite CSS / Web Animations have finished (at most 2 s), so entrance effects are captured in their end
-// state however long an arm made them. Infinite animations (spinners, marquees) are left running.
-export const settle = (page) => page.evaluate(() => Promise.race([
-  Promise.all(document.getAnimations()
-    .filter((a) => a.effect && a.effect.getTiming().iterations !== Infinity)
-    .map((a) => a.finished.catch(() => {}))),
-  new Promise((done) => setTimeout(done, 2000)),
-]));
+// state however long an arm made them. Infinite animations (spinners, shimmers, marquees) are paused at their start,
+// so a re-render of the same out/ gives the same frames and facts.
+export const settle = (page) => page.evaluate(() => {
+  const all = document.getAnimations().filter((a) => a.effect);
+  for (const a of all) if (a.effect.getTiming().iterations === Infinity) { a.pause(); a.currentTime = 0; }
+  return Promise.race([
+    Promise.all(all.filter((a) => a.effect.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))),
+    new Promise((done) => setTimeout(done, 2000)),
+  ]);
+});
 
 // Open one manifest item and bring it to the state that is captured: loaded, fonts ready, scrolled once through
 // (full-page items, so scroll-triggered content has appeared), back at the top, animations settled.

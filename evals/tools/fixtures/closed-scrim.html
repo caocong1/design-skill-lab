@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>facts.mjs fixture: closed modal scrims over failing text</title>
+<!-- Regression fixture for evals/tools/selftest.mjs. Both scrims are invisible (opacity 0), one clickable and one
+     click-through. facts.mjs once counted the text under them as covered, so the real 2.84:1 failure vanished. -->
+<style>
+  body { margin: 40px; background: #fff; font: 16px system-ui; }
+  p { color: #999; }
+  .backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, .5); opacity: 0; }
+  .click-through { pointer-events: none; }
+</style>
+<p>Grey text that fails AA</p>
+<div class="backdrop"></div>
+<div class="backdrop click-through"></div>

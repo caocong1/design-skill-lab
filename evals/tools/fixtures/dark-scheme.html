@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>facts.mjs fixture: text on the browser's dark canvas</title>
+<!-- Regression fixture for evals/tools/selftest.mjs. No background is set, so the canvas is the browser's dark one
+     (#121212): 15:1. facts.mjs once composited onto white and reported 1.24:1. -->
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; font: 16px/1.5 system-ui; padding: 40px; color: #e6e6e6; }
+</style>
+<p>Light grey text on the browser's dark canvas</p>

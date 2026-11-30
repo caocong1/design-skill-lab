@@ -60,31 +60,45 @@ across versions are not compared.
 | `suite-0.8.0` | the brief + the 0.8.0 skills (`design-studio`, `critique-design`, `implement-design`) at the commit under test |
 
 A round may compare two or three arms and other versions; arm ids are `no-skill` or `suite-<version>` (round 2:
-`no-skill` and `suite-0.8.1`, three samples per cell).
+`no-skill` and `suite-0.8.1`, three samples per cell). Every run is a numbered sample, also when a cell has only one:
+below, `<arm>` is the arm id plus `-s<k>` (`no-skill-s1`, `suite-0.8.0-s1`).
 
 Everything else is identical: model, host and version, tools (Node, Playwright with Chrome, web access), the 60-minute
-limit, the working rules, and isolation (no other skills, plugins, CLAUDE.md or memory visible to any arm).
+limit, the working rules, and isolation (no CLAUDE.md, user skills, MCP servers or memory; what the host still shows
+is the same in every arm and recorded, step 2).
 
 ## Tools
 
 | Tool | What it does |
 |---|---|
-| [tools/run_round.sh](tools/run_round.sh) | Steps 0-2 below, headless: prepares the work folders and skill copies, then runs every brief x arm as its own `claude -p --safe-mode` process. Arm names may carry a sample suffix (`suite-0.8.1-s2`). Keeps the machine awake. |
+| [tools/run_round.sh](tools/run_round.sh) | Steps 0-2 below, headless: prepares the work folders and skill copies, then runs every brief x arm as its own `claude -p --safe-mode` process. Keeps failed attempts as evidence, stops the queue at a usage limit (step 2), and keeps the machine awake. |
 | [render.mjs](render.mjs) | The canonical frames judges see. |
 | [tools/facts.mjs](tools/facts.mjs) | The measured facts judges are given. |
-| [tools/selftest.mjs](tools/selftest.mjs) | Runs `facts.mjs` on fixtures with known answers (`npm run test:evals`); CI runs it. |
-| [tools/run_judges.sh](tools/run_judges.sh) | One fresh headless session per judge prompt; a judge can read only its own packet. |
-| [tools/aggregate.py](tools/aggregate.py) | De-anonymises, applies the rules of judging.md sections 8 and 9, writes `results.json` and prints every number a report uses. Handles several samples per cell. |
+| [tools/selftest.mjs](tools/selftest.mjs) | Runs every tool above and below on fixtures with known answers, with a stub `claude` (`npm run test:evals`); CI runs it. |
+| [tools/run_judges.sh](tools/run_judges.sh) | One fresh headless session per judge prompt, run inside the set's `packet/` folder, the only folder it can read; prompts and replies sit outside it. Accepts only complete replies and never re-judges a completed one. |
+| [tools/aggregate.py](tools/aggregate.py) | De-anonymises, applies the rules of judging.md sections 8 and 9, writes `results.json` and prints every number a report uses. Prints a `PROBLEM` line for each bad input; `--write` refuses to write while one stands. |
 
 The harness is software. Round 2 found a bug in `facts.mjs` that reported light text on a dark band as 1.12:1 (a
-frame-edge hit test); a judge used the false fact. Since then: **open every reported failure next to the frame it
-describes before the facts sheet goes to judges**, and treat a facts sheet that turns out wrong as a protocol error
-(honesty rule below).
+frame-edge hit test); a judge used the false fact. Two more false failures from that round's sheets were found on
+2026-11-30 ([round 2 report](runs/2026-09-27-r2/report.md), section 5). So: **open every reported failure next to the
+frame it describes before the facts sheet goes to judges**, and treat a facts sheet that turns out wrong as a protocol
+error (honesty rule below).
 
 ## Running a round
 
 A round is 6 briefs × 3 arms = 18 design runs, then 18 judge sessions and the rationale checks. `<repo>` is this
 repository; `$EVAL_TMP` is a scratch folder **outside** the repository.
+
+Steps 0-2 by machine (`prepare` covers steps 0 and 1, except the repository's own `npm ci`; `run` covers the runs of
+step 2):
+
+```sh
+<repo>/evals/tools/run_round.sh prepare $EVAL_TMP no-skill-s1=none suite-0.7.0-s1=05b1244 \
+  suite-0.8.0-s1=<commit-under-test>
+<repo>/evals/tools/run_round.sh run $EVAL_TMP
+```
+
+The same steps by hand:
 
 ### 0. Prepare
 
@@ -134,10 +148,9 @@ Nobody will answer questions during this run: where you would ask, decide, and w
 the same time so they share network and service conditions; stop any run at 60 minutes and take `out/` as it is.
 
 **With subagents** (the usual way). Start the orchestrating session from `$EVAL_TMP` with customisations off
-(`claude --safe-mode` in Claude Code 2.1.283 disables CLAUDE.md, installed skills, plugins, hooks and MCP servers) so no
-arm inherits them. Before the round, spawn one probe subagent with "List every skill, plugin and instruction file
-available to you, then stop." and record its answer in `results.json` (`round.isolation`); it should list none. Then
-spawn one design subagent per arm with the prompt above; they may spawn their own subagents, and every arm may.
+(`claude --safe-mode`). Before the round, spawn one probe subagent with "List every skill, plugin and instruction file
+available to you, then stop." and record its answer (below). Then spawn one design subagent per arm with the prompt
+above; they may spawn their own subagents, and every arm may.
 
 **Headless** (stronger isolation, one process per run):
 
@@ -150,14 +163,37 @@ cd $W && timeout 3600 claude -p --safe-mode --model <model> --permission-mode by
 directories. If you set `--max-budget-usd`, set the same cap for every arm; a run stopped by the cap is a result, like a
 timeout.
 
+**What safe mode leaves visible** depends on the host version: check it, do not assume it. On Claude Code 2.1.283
+(rounds 1 and 2) it dropped CLAUDE.md, user skills and MCP servers, while the host's 18 bundled skills and the listed
+plugins stayed, the same in every arm; the `--help` of 2.1.332 describes it differently. Expect the probe, or each
+transcript's `init` event, to list only the host's bundled skills and plugins, the same for every arm. Keep the list in
+the round's `isolation.json` and summarise it in `round.isolation`. A user skill, an instruction file, an MCP server or
+a difference between arms is a fault: fix it before the round.
+
+**Failed runs.** `run_round.sh` writes `<arm>.run.json` only for a run that completed or timed out. On any other exit:
+
+1. The work folder, transcript and stderr move to `work/<brief>/<arm>.attempt-<n>/`, with a `run.json` that gives the
+   `cause` and `kept_at`, and the work folder is laid out afresh. An API or usage-limit error (HTTP 429) also stops
+   the queue. `run` exits non-zero when any run failed.
+2. Read the attempt's logs, not its output, and decide whether a rerun is allowed (judging.md section 8). `run`
+   retries every run that has no `run.json`, so decide for all of them first.
+3. If it is, run `run_round.sh run $EVAL_TMP` again. The finished run's `run.json` lists the earlier attempts under
+   `reruns` (`[]` when there were none).
+4. If it is not (a refusal, for example), the attempt is the result: copy its `run.json` to
+   `work/<brief>/<arm>.run.json`, so `run` skips it, and collect `out/` from the attempt folder.
+
 **Isolation check** after the runs: search each `no-skill` transcript for `SKILL.md` and `suites/`, and each suite
 transcript for the other suite's path. A hit is an isolation breach: rerun that arm (judging.md section 8) and record it.
 
 ### 3. Collect
 
-Copy `$W/out` to `evals/runs/<date>/<brief>/<arm>/out/`, and write `run.json` next to it (start, end, wall seconds,
-tokens, dollars, subagents spawned, how the run ended). Suite arms may also write feedback entries next to their skills
-copy: keep them under `<arm>/feedback/` as evidence; they are eval artefacts, not lab inbox entries.
+Copy `$W/out` to `evals/runs/<date>/<brief>/<arm>/out/`, and `work/<brief>/<arm>.run.json` next to it as `run.json`.
+From the transcript, add what `aggregate.py` reads for cost: `tokens` (`input`, `cache_read`, `cache_creation`,
+`output`), `dollars` and `subagents` (how many were spawned). For a run not started by the script, write the whole
+file (start, end, `wall_seconds`, how the run `ended`, `reruns`).
+
+Suite arms may also write feedback entries next to their skills copy: keep them under `<arm>/feedback/` as evidence;
+they are eval artefacts, not lab inbox entries.
 
 ### 4. Render and measure
 
@@ -174,17 +210,22 @@ node <repo>/evals/tools/facts.mjs <repo>/evals/briefs/<brief>.md runs/<date>/<br
 
 ### 5. Judge
 
-With several samples per cell, each judged set (brief x sample k) gets its own mapping, packet and judges;
-`mapping.json` then holds `sets: {"<brief>.s<k>": {brief, sample, seed, mapping, judges}}`, the shape `aggregate.py` reads.
+Each judged set (brief x sample k) gets its own mapping, packet and judges, also when there is one sample. Follow
+[judging.md](judging.md):
 
-Follow [judging.md](judging.md): random mapping to A/B/C per brief (`runs/<date>/mapping.json`), packets built in
-`$EVAL_TMP/judge/<brief>/`, three fresh judge subagents per brief, replies saved verbatim to
-`runs/<date>/<brief>/judging/J1.json` etc., then the rationale-vs-render check per arm.
+1. Write `runs/<date>/mapping.json` before judging: a random mapping to A/B/C and the pair orders per set, as `sets:
+   {"<brief>.s<k>": {brief, sample, seed, mapping: {label: "<arm>"}, judges}}`. Add `round_meta` and `arms`, in the
+   shape of `round` and `arms` in `results.schema.json` (`judge_model` included). If `results.json` already
+   holds `round` and `arms`, `aggregate.py` keeps those instead.
+2. Build the packets and prompts in `$EVAL_TMP/judge/<brief>.s<k>/` and run `tools/run_judges.sh $EVAL_TMP/judge`:
+   three fresh judges per set. Copy the replies to `runs/<date>/<brief>/judging/s<k>/`.
+3. Run the rationale-vs-render check for each arm folder.
 
 ### 6. Aggregate and report
 
-Run `python3 evals/tools/aggregate.py runs/<date> --write`: it de-anonymises and aggregates (judging.md section 9) into `runs/<date>/results.json`. Validate it against
-`results.schema.json`, and write `runs/<date>/report.md`:
+Run `python3 evals/tools/aggregate.py runs/<date> --write`. It de-anonymises and aggregates (judging.md section 9)
+into `runs/<date>/results.json`, or lists every `PROBLEM`, exits 1 and writes nothing: fix the input each one names.
+Validate the result against `results.schema.json`, and write `runs/<date>/report.md`:
 
 1. Headline: the claims the claim rule allows, losses and "no clear difference" as prominent as wins.
 2. Scoreboard: arm × dimension means, overall, brief wins.
@@ -201,22 +242,27 @@ from `results.json`.
 
 ## Run folder
 
+One layout for every round, whatever the number of samples. Round 1 (`runs/2026-09-27/`) is older (no `-s<k>`, no
+`s<k>/`, no `sets`), and `aggregate.py` does not read it.
+
 ```
 evals/runs/<date>/
-  mapping.json          A/B/C mapping, seeds and pair orders (written before judging)
+  mapping.json          sets (A/B/C mapping, seeds, pair orders), round_meta and arms (written before judging)
+  isolation.json        what the host showed each arm, and the isolation check per run
+  leaks.json            identity leaks and reviewer-addressed text (judging.md section 3), if any
   results.json          validated against evals/results.schema.json
   report.md
   <brief>/
-    <arm>/              no-skill | suite-0.7.0 | suite-0.8.0
+    <arm>/              no-skill-s<k> | suite-<version>-s<k>
       out/              what the agent left in out/: HTML, its own png/, NOTES.md, rationale.md
       render/           canonical frames + render.json
       facts.json        measured facts as given to judges
-      rationale-check.json
+      rationale-check.json   judging.md section 10
       run.json          timing, tokens, dollars, how the run ended, reruns
       feedback/         suite arms only, if they wrote any
-    judging/
+    judging/s<k>/       one folder per judged set
       facts.md          the facts sheet the judges saw
-      J1.json  J2.json  J3.json
+      J1.json  J2.json  J3.json   plus each J<n>.reply.txt, verbatim
 ```
 
 PNGs are not committed (`.gitignore`): the canonical frames are regenerated from `out/` with `render.mjs`, and a first frame per arm is kept as WebP under `docs/assets/showcase/<date>-evals/`. Local paths in the run records are written as placeholders: `$EVAL_TMP` (the round's scratch folder), `<repo>` and `~`. Transcripts can be large. Keep them next to `run.json` when small; otherwise store them outside git and record their
