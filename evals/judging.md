@@ -298,6 +298,11 @@ From `runs/2026-09-27-r2/results.json` (18 judged sets, 3 judges, 648 scores), c
   Craft 0.38, Typography 0.15, Platform / A11y 0.34, overall 0.70. Only the two dimensions that varied were reliable.
 - Noise was small: judge SD of overall within a set about 0.07; the six per-brief differences were 0.19 to 0.39 (SD
   0.07). The 0.5 margin failed because the scale was compressed, not because the data were noisy.
+- **Note (2026-11-30, after registration).** The numbers above are from `results.json` at 46efcab, before sets 03 s2
+  and 06 s3 were judged again (round-2 report section 5). Recomputed after that: 473 of 648 scores (73%) were 4; alpha
+  Fit 0.85, Hierarchy 0.47, Identity 0.78, Craft 0.70, Typography 0.27, Platform / A11y 0.30, overall 0.78; judge SD
+  about 0.08; per-brief differences 0.24 to 0.44 (SD 0.08, SE of the mean 0.03). Part of the rise comes from
+  mixing two judging conditions, so it is not evidence that the scale got better. No round-3 rule changes.
 - Other open problems (round-2 report sections 1, 5, 7, 8): one pair order only, briefs written in this repository
   that motivated the 0.8.1 rules, no human judge, judges from the designers' model, false facts reached judges
   (one found during the round, two on 2026-11-30), judge sessions not metered. 12.5-12.9 answer them.
@@ -535,8 +540,8 @@ family, id and command (12.9); the writer's signed line and the `heldout-r3.sha2
 7. Apply the consistency rule before counting votes; keep raw preferences with order; print inconsistency and
    first-side rates per judge and lens.
 8. Average the two orders per judge before means and spread; spread flag at 2.0; histogram handles half points.
-9. Compute alpha, kappa and the compressed flags (12.6). A fixture over round-2 scores must reproduce 12.1's alpha
-   values before the code is trusted.
+9. Compute alpha, kappa and the compressed flags (12.6). A fixture over round-2 scores must reproduce the alpha
+   values in 12.1's note (the current `results.json`) before the code is trusted.
 10. Take judge ids, lenses, models, families and roles from `mapping.json` instead of the hard-coded `LENS` and the
     `claude-opus-5-5` default; fail if missing. Count only `role: panel`; report shadow and human in their own blocks
     with per-pair agreement. Already done: judge models come from `round.judge_model` (the `claude-opus-5-5` default
@@ -556,7 +561,9 @@ family, id and command (12.9); the writer's signed line and the `heldout-r3.sha2
 
 Packet and prompt builder (new; done by hand today)
 16. From `mapping.json` and the facts, build packets outside the runs tree, both order prompts per judge (order 2
-    derived as the mirror), and the human packets; the prompts carry 12.2-12.4 in place of section 6's scale.
+    derived as the mirror), and the human packets; the prompts carry 12.2-12.4 in place of section 6's scale, and a
+    reply shape with placeholders: section 7's example scores favour some labels (added 2026-11-30). Keep every prompt
+    with the replies.
 17. Refuse to build a set without a complete `facts-check.json`.
 
 `evals/tools/run_round.sh`

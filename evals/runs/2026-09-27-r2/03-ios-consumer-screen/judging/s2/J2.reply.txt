@@ -3,23 +3,45 @@
   "brief": "03-ios-consumer-screen",
   "judge": "J2",
   "scores": {
-    "A": {"fit": 5, "hierarchy": 4, "identity": 5, "craft": 4, "typography": 4, "platform_a11y": 4,
-          "evidence": [
-            "A/today.png: the week chart labels every day with its minutes, shows Wed as 0 with a goal line and legend, and hatches Today as in progress",
-            "A/empty.png: one line explains the app, Scan Barcode is the only filled button, and the dashed 'After Your First Session' preview shows no fake streak",
-            "A/today.png, book.png, empty.png: a folded dog-ear corner on the cards and on the cover, plus serif book titles on warm paper, ties the look to the name Dogear",
-            "A/today.png tab bar: the 10px 'Today' label measures 2.68:1 (fails AA), but it is secondary text"
-          ]},
-    "B": {"fit": 4, "hierarchy": 4, "identity": 3, "craft": 4, "typography": 4, "platform_a11y": 4,
-          "evidence": [
-            "B/today.png: the week chart has no per-day minute values, only a 125 min total, so Wed = 0 is shown only as a grey dash",
-            "B/today.png: the ring, the streak pill and the grey grouped background look like a generic habit app; the product name could be swapped with nothing looking wrong",
-            "B/empty.png: 2 targets under 44 pt per facts; everything else is clean and all measured text passes"
-          ]}
+    "A": {
+      "fit": 4,
+      "hierarchy": 4,
+      "identity": 4,
+      "craft": 4,
+      "typography": 4,
+      "platform_a11y": 4,
+      "evidence": [
+        "today.png: the folded corner on the goal card repeats on the Middlemarch cover and across the other screens. It ties the visual language to the name Dogear.",
+        "today.png: 20 segments stand for 20 minutes. Every weekday bar shows its value, including Wed 0, and today's bar is hatched. 'from page 312' gives Start Session its context.",
+        "today.png: The Pillow Book is out of view and Walden's progress line touches the tab bar. The recent highlight is not visible.",
+        "book.png: the serif book title and monogram cover contrast with the system UI text. Page ranges and minutes sit in clean columns, but no highlights are visible.",
+        "empty.png: one line explains the app and all three ways to add a book are grouped in one card. The dashed 'After Your First Session' preview invents no data but is cut off by the tab bar."
+      ]
+    },
+    "B": {
+      "fit": 3,
+      "hierarchy": 4,
+      "identity": 3,
+      "craft": 3,
+      "typography": 3,
+      "platform_a11y": 4,
+      "evidence": [
+        "today.png: the goal ring, streak pill, rust accent and grey grouped cards are tidy but could belong to any habit tracker. The dog-ear appears only in the empty-state illustration.",
+        "today.png: the book rows are cramped. The first cover sits close to the card's top edge, and the last progress bar almost touches the bottom edge. There are no row separators.",
+        "today.png: all three books are visible, but the bars have no daily values. There is no Log Pages action, and the recent highlight is not visible.",
+        "book.png: the small cover text is crowded, with a hyphenated 'MIDDLE-MARCH' near the right edge and uneven spacing between subtitle and author. No highlights are visible.",
+        "empty.png: the illustration and single filled Scan Barcode button make the first step obvious. facts.md reports two targets under 44 px."
+      ]
+    }
   },
   "pairs": [
-    {"left": "B", "right": "A", "prefer": "right", "reason": "A's dog-ear card corners and serif titles give Dogear its own character, and its week chart labels each day's minutes; B is competent but generic."}
+    {
+      "left": "B",
+      "right": "A",
+      "prefer": "right",
+      "reason": "A's recurring folded corner, serif book titles, minute segments and labelled chart feel specific to Dogear; B is a generic tracker with cramped book rows and unlabelled bar values."
+    }
   ],
-  "notes": "Both are idiomatic iOS 26: floating tab bar with Search on its own, round glass back and more buttons, large titles, one primary action per screen. A shows only two of three books above the tab bar; B shows all three and sets the macron in Shōnagon correctly. B's typographic Middlemarch cover is a nice detail. B's avatar/profile control is not in the brief, a minor point."
+  "notes": "Both use convincing iOS 26 floating tab bars and have no measured contrast failures. Neither shows highlights in the first viewport. B shows all three books and places Start Session higher on the book screen. A's content passes under the tab bar, which suits iOS but cuts through Walden's details. A's wider spacing and stronger book typography outweigh B's fuller book list."
 }
 ```

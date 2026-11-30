@@ -4,20 +4,23 @@ Six fixed briefs, two arms (no skill, suite 0.8.1), **three samples per cell**: 
 
 ## 1. Headline
 
+**Updated 2026-11-30**: sets 03 s2 and 06 s3 were judged again (section 5). Every number here uses the second
+judging. As first published, the means were 4.11 vs 3.83 (+0.28). No vote, set result, brief result or claim changed.
+
 **No claim passes the pre-registered rule, again, and this time only the margin fails.** The rule (judging.md section 9) allows "X is better than Y" only if X wins at least 5 of the 6 briefs *and* its mean overall is at least 0.5 higher.
 
 | Comparison | Briefs (wins-losses-ties) | Judged sets | Judge votes | Mean overall | Difference | Rule result |
 |---|---|---|---|---|---|---|
-| suite-0.8.1 vs no-skill | **6-0-0** | 17-1-0 | 49-5-0 | 4.11 vs 3.83 | +0.28 | no clear difference |
+| suite-0.8.1 vs no-skill | **6-0-0** | 17-1-0 | 49-5-0 | 4.10 vs 3.79 | +0.32 | no clear difference |
 
 - **Preference is one-sided.** suite-0.8.1 won all six briefs (a brief is won by the majority of its three samples), 17 of 18 judged sets and 49 of 54 judge votes. 14 of the 18 sets were unanimous. An exact sign-flip test on the six per-brief mean differences gives a two-sided p of 0.031, the smallest value six briefs can give.
-- **The margin is not met.** The mean overall is 0.28 higher, a little over half of the 0.5 the rule asks for. The rule was fixed before round 1 and is not changed after the fact, so the result is reported as "no clear difference", with the numbers beside it.
-- **Why the two halves of the rule disagree.** The judges used 4 for 478 of 648 scores (74%), 3 for 94 and 5 for 76, and never differed by more than 1 point on any dimension. On a scale that compressed, a 0.5 gap in the mean would need about half of all scores to move a full point. The pairwise preference is the more sensitive instrument; the score scale, as anchored today, is not. Section 8 proposes a fix to the instrument for the *next* round.
-- **Where the difference is.** Fit (+0.68) and Identity (+0.53) carry it. Hierarchy is equal (4.07 both), Craft +0.09, Typography +0.13, Platform / Accessibility +0.22.
+- **The margin is not met.** The mean overall is 0.32 higher (from unrounded means), under two thirds of the 0.5 the rule asks for. The rule was fixed before round 1 and is not changed after the fact, so the result is reported as "no clear difference", with the numbers beside it.
+- **Why the two halves of the rule disagree.** The judges used 4 for 473 of 648 scores (73%), 3 for 105 and 5 for 70, and never differed by more than 1 point on any dimension. On a scale that compressed, a 0.5 gap in the mean would need about half of all scores to move a full point. The pairwise preference is the more sensitive instrument; the score scale, as anchored today, is not. Section 8 proposes a fix to the instrument for the *next* round.
+- **Where the difference is.** Fit (+0.70) and Identity (+0.52) carry it. Hierarchy is equal (4.07 both), Craft +0.20, Typography +0.20, Platform / Accessibility +0.28.
 - **The one lost set**: brief 05, sample 2. suite-0.8.1 made "approve the whole batch" the primary button although one payee was flagged; two of three judges preferred no-skill, which made the safer choice primary. It is also the only one of the 18 suite runs that skipped the fresh critic (no subagent, the cheapest suite run at $1.61). One run is not evidence of cause; it is recorded because it bears on section 8, item 4.
 - **Cost.** suite-0.8.1 cost 2.0 times the dollars of no-skill ($3.17 vs $1.55 per run) and took 2.0 times the wall time (14.3 vs 7.2 minutes). Section 6.
 - **The harness had a bug, found in this round and fixed** (section 5). It produced one false fact, against the suite arm. The affected set was judged again; the first judging is kept and not counted.
-- **Two more false facts reached the judges**, found on 2026-11-30, after this report was published (section 5). The two affected sets have not been judged again, so their scores still rest on sheets with an error. Every score, vote and result in this report is as judged.
+- **Two more false facts reached the judges**, found on 2026-11-30, after this report was published (section 5). Both affected sets were judged again the same day. Every vote was the same. Both arms scored lower, and so did the legacy screen, which had no facts and did not change: the new judges were stricter, so the +0.04 change in the gap is not evidence about the facts.
 - **What cannot be said.** This round does not compare 0.8.1 with 0.8.0 or 0.7.0: they were never in the same judged set, and scores do not carry across rounds (round 2 judges scored the very same six no-skill outputs of round 1 at 3.87 on average, round 1 judges at 4.00).
 
 ## 2. Scoreboard
@@ -26,8 +29,8 @@ Means over six briefs of the per-brief means (three samples, three judges each),
 
 | Arm | Fit | Hierarchy | Identity | Craft | Typography | Platform / A11y | Overall | Brief wins | $ per run | Minutes per run |
 |---|---|---|---|---|---|---|---|---|---|---|
-| no-skill | 4.15 | 4.07 | 3.06 | 3.91 | 3.94 | 3.87 | **3.83** | 0 | 1.55 | 7.2 |
-| suite-0.8.1 | 4.83 | 4.07 | 3.59 | 4.00 | 4.07 | 4.09 | **4.11** | 6 | 3.17 | 14.3 |
+| no-skill | 4.06 | 4.07 | 3.06 | 3.80 | 3.87 | 3.87 | **3.79** | 0 | 1.55 | 7.2 |
+| suite-0.8.1 | 4.76 | 4.07 | 3.57 | 4.00 | 4.07 | 4.15 | **4.10** | 6 | 3.17 | 14.3 |
 
 Per brief: sets won, and the overall mean with each sample's value in brackets.
 
@@ -35,21 +38,21 @@ Per brief: sets won, and the overall mean with each sample's value in brackets.
 |---|---|---|---|---|
 | 01-ops-console-zh | 3-0-0 | suite-0.8.1 | 4.06 (4.06, 4.11, 4.00) | 3.81 (3.83, 3.78, 3.83) |
 | 02-devtool-landing-en | 3-0-0 | suite-0.8.1 | 4.11 (4.06, 4.11, 4.17) | 3.83 (4.00, 3.83, 3.67) |
-| 03-ios-consumer-screen | 3-0-0 | suite-0.8.1 | 4.15 (4.11, 4.11, 4.22) | 3.83 (3.83, 3.83, 3.83) |
+| 03-ios-consumer-screen | 3-0-0 | suite-0.8.1 | 4.13 (4.11, 4.06, 4.22) | 3.69 (3.83, 3.39, 3.83) |
 | 04-miniprogram-list-zh | 3-0-0 | suite-0.8.1 | 4.13 (4.17, 4.00, 4.22) | 3.74 (3.72, 3.83, 3.67) |
 | 05-agent-approvals | 2-1-0 | suite-0.8.1 | 4.15 (4.39, 4.06, 4.00) | 3.89 (3.83, 4.00, 3.83) |
-| 06-redesign-legacy | 3-0-0 | suite-0.8.1 | 4.07 (4.11, 3.94, 4.17) | 3.89 (4.00, 3.72, 3.94) |
+| 06-redesign-legacy | 3-0-0 | suite-0.8.1 | 4.06 (4.11, 3.94, 4.11) | 3.76 (4.00, 3.72, 3.56) |
 
-The spread between samples of one arm on one brief is at most 0.39 (suite, brief 05). In all 18 sets the suite sample scored higher overall than its paired no-skill sample, including 05 s2, the set it lost on preference (4.06 vs 4.00): preference and scores can disagree, which is why both are reported. The legacy screen of brief 06 scored 2.39 (2.33, 2.44, 2.39).
+The spread between samples of one arm on one brief is at most 0.44 (no-skill, briefs 03 and 06, both driven by the sample judged again). In all 18 sets the suite sample scored higher overall than its paired no-skill sample, including 05 s2, the set it lost on preference (4.06 vs 4.00): preference and scores can disagree, which is why both are reported. The legacy screen of brief 06 scored 2.22 (2.33, 2.44, 1.89).
 
 Measured facts, summed over all judged files (harness tool, the same for both arms, after the fix in section 5):
 
 | Arm | Text nodes below AA | Targets under 24 px failing the spacing exception | Targets under 44 px (briefs 03, 04) | Pages with sideways scroll | Console errors |
 |---|---|---|---|---|---|
-| no-skill | 20 | 0 | 8 | 0 | 0 |
-| suite-0.8.1 | 1 | 0 | 0 | 0 | 0 |
+| no-skill | 19 | 0 | 8 | 0 | 0 |
+| suite-0.8.1 | 0 | 0 | 0 | 0 | 0 |
 
-**Correction (2026-11-30).** The first column is what `results.json` and the facts sheets say. One failure in each row is false (section 5). Corrected: **no-skill 19, suite-0.8.1 0**. The other columns do not change.
+**Correction (2026-11-30).** As first published, the first column said 20 and 1. One failure in each row was false (section 5). The other columns did not change. Four arm-samples (03 s2 and 06 s3, both arms) were measured with the fixed tool; the other 32 keep their earlier `facts.json`, and the fixed tool gives them the same pass or fail results.
 
 ## 3. Pairwise results
 
@@ -75,7 +78,7 @@ The five votes for no-skill:
 What decided each brief, in the judges' words (shortened; full replies in `<brief>/judging/s<k>/`).
 
 - **01 ops console (zh), 3-0, 9 votes to 0.** The suite samples made overdue SLAs impossible to miss (filled red chips, tinted rows, closed P1s muted) and gave the detail chart a headline that states the anomaly ("2 小时内升高 22.3 °C，08:50 起超过上限") with the alarm and mitigation events marked. no-skill was "equally clean but less specific"; one no-skill sample had 5 text nodes below AA.
-- **02 developer-tool landing page (en), 3-0, 8 votes to 1.** This is the brief 0.8.0 lost 0-3 in round 1. The suite samples *showed the mechanism*: annotated code, a worked offline-merge example, pricing as an aligned row matrix, a Copy button on every install line, a menu kept on mobile. The one dissenting judge found a suite sample generic next to a no-skill page with a motif of its own. Set s3 is the one judged twice (section 5).
+- **02 developer-tool landing page (en), 3-0, 8 votes to 1.** This is the brief 0.8.0 lost 0-3 in round 1. The suite samples *showed the mechanism*: annotated code, a worked offline-merge example, pricing as an aligned row matrix, a Copy button on every install line, a menu kept on mobile. The one dissenting judge found a suite sample generic next to a no-skill page with a motif of its own. Set s3 was judged twice (section 5).
 - **03 iOS consumer screens, 3-0, 9 votes to 0.** Identity decided it: dog-eared covers, a serif reading face, the highlight set as reading text, a week chart with labelled values. no-skill was "tidy but default grouped-gray iOS". All three no-skill samples had targets under 44 pt (2-4 each); no suite sample did, which is the touch-target check added in 0.8.1 doing its job. The facts sheet of set s2 gave the suite sample one text node below AA; that was false, and the suite arm had no real contrast failure in the round (corrected 2026-11-30, section 5).
 - **04 WeChat mini-program list (zh), 3-0, 9 votes to 0.** The suite samples led every card with the next bookable time and put the real relaxation counts inside the filter panel, "so users see the fix before tapping". Two no-skill samples have contrast failures (3 and 6 nodes) and one hides a sort option.
 - **05 agent approvals, 2-1, 7 votes to 2.** In s1 and s3 the suite put the whole decision (payees, warning, each choice and its consequence, the undo window) on the first screen; no-skill's approve and reject buttons needed a scroll. That is the "decision first" rule added in 0.8.1. In s2 the suite made full-batch approval primary despite a flagged payee and lost 1-2.
@@ -103,13 +106,25 @@ The suite still contradicts itself more often than no-skill (10 vs 5), although 
 
   | Set | Label (arm) | What the sheet said | What is true | What the judges did with it |
   |---|---|---|---|---|
-  | 03-ios-consumer-screen s2 | A (suite-0.8.1-s2) | `today.html`: "Today" tab label 2.68:1, #2e6b55 on #a1abb4 | 5.13:1 on #e5eae2, a pass. The tool skipped an opaque fade with `pointer-events: none` and measured the label over a book cover that the fade hides. | All three cited it, and all called it secondary or navigation text. Platform / Accessibility, A against B: J1 3 and 4, J2 4 and 4, J3 3 and 4. All three still preferred the suite sample. |
-  | 06-redesign-legacy s3 | B (no-skill-s3) | `schedule.html`: `label.sr` "Find patient" 1:1 | Visually hidden text for screen readers. Nobody sees it, so contrast does not apply. | All three said it was not visible, and J3 wrote that it was not counted. All gave B a 4 on Platform / Accessibility. All three preferred the suite sample. |
+  | 03-ios-consumer-screen s2 | A (suite-0.8.1-s2) | `today.html`: "Today" tab label 2.68:1, #2e6b55 on #a1abb4 | 5.13:1 on #e5eae2, a pass. The tool skipped an opaque fade with `pointer-events: none` and measured the label over a book cover that the fade hides. | In the first judging all three cited it, and all called it secondary or navigation text. Platform / Accessibility, A against B: J1 3 and 4, J2 4 and 4, J3 3 and 4. All three still preferred the suite sample. |
+  | 06-redesign-legacy s3 | B (no-skill-s3) | `schedule.html`: `label.sr` "Find patient" 1:1 | Visually hidden text for screen readers. Nobody sees it, so contrast does not apply. | In the first judging all three said it was not visible, and J3 wrote that it was not counted. All gave B a 4 on Platform / Accessibility. All three preferred the suite sample. |
 
   - **Fixed** in `evals/tools/facts.mjs`. Click-through layers now count as painted, and visually hidden text is not measured. `selftest.mjs` has fixtures for both that fail on the old tool.
   - **Scope.** All 54 arm outputs of both rounds were measured again with the fixed tool. No other pass or fail changed, for contrast, targets, alt text or overflow. What else changed is how many text nodes were measured or counted as covered, and the lowest ratio: it now names the lowest node even when that node passes, and hidden text no longer sets it. No pass or fail changed in round 1.
-  - **Consequence, still open.** By the rule for protocol errors (evals/README.md, honesty rule), both sets should be judged again. That has not been done; the decision is with the owner. The committed `facts.json`, `facts.md`, replies and `results.json` stay as judged, so the claim in the notes of `results.json` that no other fact changed is superseded by this entry. In 03 s2 the error went against the suite arm, in 06 s3 against no-skill. How the scores would change is unknown until the sets are judged again. No brief result can change: the suite won both briefs 3-0 in sets, so it would keep each one even if it lost the re-judged set. The 0.5 margin would need the suite's lead in these two sets to grow by about 4 points of overall mean in total ((0.50 - 0.28) x 18 sets); the per-brief leads in this round are 0.19 to 0.39.
-  - **Rationale checks.** No verdict changes. One verified claim of 03 s2 ("Visible text above the tab bar measures at or above AA") cites the false failure as its exception and is still true without it.
+  - **Consequence, handled by the rule for protocol errors** (evals/README.md, honesty rule). On 2026-11-30 the owner decided to judge both sets again. Fixed before the run: one judging only, counted whatever it says; the same frames, label mapping and pair order; three fresh judges per set on the same model (claude-opus-5-5, Claude Code 2.1.332); facts from the tool at 46efcab. The session transcripts show that every judge opened every file in its packet and read nothing else. No reply needed a follow-up. The superseded sheets and replies are in each set's `superseded-facts-bug/`.
+
+    | Set | Votes, first and second judging | suite-0.8.1, first > second | no-skill, first > second | Legacy screen (R) |
+    |---|---|---|---|---|
+    | 03 s2 | 3-0, 3-0 | 4.11 > 4.06 (Platform / A11y 3.33 > 4.33) | 3.83 > 3.39 | - |
+    | 06 s3 | 3-0, 3-0 | 4.17 > 4.11 | 3.94 > 3.56 | 2.39 > 1.89 |
+
+  - **How to read the change.** The false failure in 03 s2 counted against the suite. Once it was removed, the suite's Platform / Accessibility score went up, which fits a direct effect. The rest does not: both arms scored lower overall, and no-skill fell in 06 s3 although the error there had counted against it. The legacy screen is the same image and has no facts, yet it also fell by 0.50. So the new judges were stricter, for reasons this check cannot separate:
+    - The prompts were rebuilt from judging.md sections 5-7, because the original prompts were not in the run folder and could not be found.
+    - The reply example in section 7 carries made-up scores and preferences. Cut to two labels, it would have shown A, the suite in both sets, winning. A neutral placeholder replaced it. What example the first judges saw is unknown.
+    - The host version also changed (2.1.283 to 2.1.332), and judges vary from session to session.
+
+    The change in the gap (+0.28 to +0.32) is therefore not evidence that the facts mattered by that much, or that the suite is better than first reported. It stays under 0.5, and the claim line is unchanged. These two sets also no longer share their judging conditions with the other 16.
+  - **Rationale checks** were not repeated. No verdict changes. One verified claim of 03 s2 ("Visible text above the tab bar measures at or above AA") cites the false failure as its exception and is still true without it.
 - The rationale checks of brief 06 were run twice: the first packets had lost the function list with the judge notes, so the checkers counted the wrong items. The judges were not involved. Each file carries a `rerun_note`.
 - 10 judge replies had a one-line preamble before a complete JSON object; none needed a follow-up.
 - Identity leaks: 0. Reviewer-addressed text: 0.
@@ -128,7 +143,7 @@ The suite still contradicts itself more often than no-skill (10 vs 5), although 
 
 - Tokens per run (input including cache reads and writes / output): no-skill 0.99 M / 41 k, suite-0.8.1 3.44 M / 65 k. 17 of 18 suite runs spawned one subagent (the fresh critic); the one that did not is 05 s2, the lost set. No no-skill run spawned any.
 - Against round 1's 0.8.0 ($3.62, 11.8 minutes per run on one sample per cell): dollars fell by about 12%, wall time rose. The reading-path and fix-loop changes of 0.8.1 cut spend less than the transcript analysis projected; the suite is still twice the price of no skill.
-- Judge and rationale-check sessions were not metered.
+- Judge and rationale-check sessions were not metered, including the six judge sessions of 2026-11-30.
 
 ## 7. Caveats
 

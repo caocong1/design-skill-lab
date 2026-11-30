@@ -11,9 +11,9 @@
   "samples_per_cell": 3,
   "tools": {
    "render": "evals/render.mjs@f5c0421",
-   "facts": "evals/tools/facts.mjs@f5c0421; set 02-devtool-landing-en s3 re-measured with the fixed tool @396df58"
+   "facts": "evals/tools/facts.mjs@f5c0421; set 02-devtool-landing-en s3 re-measured with the fixed tool @396df58; sets 03-ios-consumer-screen s2 and 06-redesign-legacy s3 re-measured with the fixed tool @46efcab"
   },
-  "notes": "Round id 2026-09-27-r2 (folder name). Two arms, three samples per cell, 18 judged sets (judging.md section 9). no-skill sample 1 is round 1's no-skill output (2026-09-27), re-rendered and judged afresh here; all other samples were run for this round between 2026-09-27 22:20 and 2026-09-28 09:49 CST. Reruns: the three 06-redesign-legacy suite-0.8.1 runs failed twice for infrastructure reasons, decided from logs before any output was opened: attempt 1 hit the account's weekly API limit (HTTP 429), attempt 2 lost the network after the machine slept (ENOTFOUND); attempt 3 completed. Failed attempts are recorded in each run.json. input_tokens includes cache reads and writes. Judge and rationale-check sessions were not metered. Protocol error found after judging and corrected: evals/tools/facts.mjs@f5c0421 reported one false contrast failure (02-devtool-landing-en s3, suite arm, 1.12:1 on text that measures 16:1; a frame-edge hit-test bug, fixed in 396df58). All 54 arm outputs of both rounds were re-measured with the fixed tool: no other reported fact changed. The affected set was judged again by three fresh judges with the corrected facts sheet and its rationale check was repeated; the superseded replies are kept in 02-devtool-landing-en/judging/s3/superseded-facts-bug/ and are not counted."
+  "notes": "Round id 2026-09-27-r2 (folder name). Two arms, three samples per cell, 18 judged sets (judging.md section 9). no-skill sample 1 is round 1's no-skill output (2026-09-27), re-rendered and judged afresh here; all other samples were run for this round between 2026-09-27 22:20 and 2026-09-28 09:49 CST. Reruns: the three 06-redesign-legacy suite-0.8.1 runs failed twice for infrastructure reasons, decided from logs before any output was opened: attempt 1 hit the account's weekly API limit (HTTP 429), attempt 2 lost the network after the machine slept (ENOTFOUND); attempt 3 completed. Failed attempts are recorded in each run.json. input_tokens includes cache reads and writes. Judge and rationale-check sessions were not metered. Protocol error found after judging and corrected: evals/tools/facts.mjs@f5c0421 reported one false contrast failure (02-devtool-landing-en s3, suite arm, 1.12:1 on text that measures 16:1; a frame-edge hit-test bug, fixed in 396df58). All 54 arm outputs of both rounds were re-measured with the fixed tool: no other reported fact changed. (Wrong, corrected 2026-11-30: see the end of these notes.) The affected set was judged again by three fresh judges with the corrected facts sheet and its rationale check was repeated; the superseded replies are kept in 02-devtool-landing-en/judging/s3/superseded-facts-bug/ and are not counted. Second protocol error, found 2026-11-30 and corrected the same day at the owner's decision: two more false contrast failures (03-ios-consumer-screen s2, suite arm, \"Today\" 2.68:1 on text that measures 5.13:1; 06-redesign-legacy s3, no-skill arm, visually hidden \"Find patient\" at 1:1), fixed in 46efcab. Both sets were judged again, once, by three fresh judges each (claude-opus-5-5, Claude Code 2.1.332) with the same frames, mapping and pair order and corrected facts sheets; their rationale checks were not repeated. The superseded replies are in judging/s<k>/superseded-facts-bug/ and are not counted. The prompts were rebuilt from judging.md sections 5-7 with a placeholder reply shape instead of its filled-in example, so the score changes cannot be put down to the facts alone (report.md section 5)."
  },
  "arms": [
   {
@@ -3539,9 +3539,9 @@
        "truncated": false,
        "horizontal_overflow": false,
        "console_errors": 0,
-       "contrast_failures": 1,
-       "lowest_contrast": 2.68,
-       "lowest_contrast_where": "2.68:1 (needs 4.5) span \"Today\" #2e6b55 on #a1abb4, 10px",
+       "contrast_failures": 0,
+       "lowest_contrast": 5.09,
+       "lowest_contrast_where": "5.09:1 (needs 4.5) p.t-sub \"Sunday, 27 September\" #6b665e on #f5f2eb, 15px",
        "targets_under_24": 0,
        "contrast_unmeasured": 0,
        "images_missing_alt": 0,
@@ -3561,7 +3561,7 @@
        "console_errors": 0,
        "contrast_failures": 0,
        "lowest_contrast": 4.97,
-       "lowest_contrast_where": null,
+       "lowest_contrast_where": "4.97:1 (needs 4.5) button.btn \"Log Pages\" #2e6b55 on #e8e5dd, 17px",
        "targets_under_24": 0,
        "contrast_unmeasured": 0,
        "images_missing_alt": 0,
@@ -3581,7 +3581,7 @@
        "console_errors": 0,
        "contrast_failures": 0,
        "lowest_contrast": 5.09,
-       "lowest_contrast_where": null,
+       "lowest_contrast_where": "5.09:1 (needs 4.5) p.t-sub \"Sunday, 27 September\" #6b665e on #f5f2eb, 15px",
        "targets_under_24": 0,
        "contrast_unmeasured": 0,
        "images_missing_alt": 0,
@@ -3591,51 +3591,52 @@
      ],
      "scores": {
       "J1": {
-       "fit": 5,
+       "fit": 4,
        "hierarchy": 4,
        "identity": 4,
        "craft": 4,
        "typography": 4,
-       "platform_a11y": 3,
-       "evidence": [
-        "A/today.png: week chart labels every day's minutes, shows Wed as 0, hatches Today as in progress and has a Met goal legend; 'Middlemarch · from page 312' under Start Session",
-        "A/empty.png: one line says what Dogear does, Scan Barcode is the single filled button, and the 'After Your First Session' preview uses dashed placeholders instead of fake data"
-       ]
+       "platform_a11y": 4,
+       "evidence": []
       },
       "J2": {
-       "fit": 5,
+       "fit": 4,
        "hierarchy": 4,
-       "identity": 5,
+       "identity": 4,
        "craft": 4,
        "typography": 4,
        "platform_a11y": 4,
        "evidence": [
-        "A/today.png: the week chart labels every day with its minutes, shows Wed as 0 with a goal line and legend, and hatches Today as in progress",
-        "A/empty.png: one line explains the app, Scan Barcode is the only filled button, and the dashed 'After Your First Session' preview shows no fake streak",
-        "A/today.png, book.png, empty.png: a folded dog-ear corner on the cards and on the cover, plus serif book titles on warm paper, ties the look to the name Dogear",
-        "A/today.png tab bar: the 10px 'Today' label measures 2.68:1 (fails AA), but it is secondary text"
+        "today.png: the folded corner on the goal card repeats on the Middlemarch cover and across the other screens. It ties the visual language to the name Dogear.",
+        "today.png: 20 segments stand for 20 minutes. Every weekday bar shows its value, including Wed 0, and today's bar is hatched. 'from page 312' gives Start Session its context.",
+        "today.png: The Pillow Book is out of view and Walden's progress line touches the tab bar. The recent highlight is not visible.",
+        "book.png: the serif book title and monogram cover contrast with the system UI text. Page ranges and minutes sit in clean columns, but no highlights are visible.",
+        "empty.png: one line explains the app and all three ways to add a book are grouped in one card. The dashed 'After Your First Session' preview invents no data but is cut off by the tab bar."
        ]
       },
       "J3": {
-       "fit": 5,
+       "fit": 4,
        "hierarchy": 4,
        "identity": 4,
        "craft": 4,
        "typography": 4,
-       "platform_a11y": 3,
+       "platform_a11y": 5,
        "evidence": [
-        "A/today.png: week chart labels each day's minutes, shows Wed 0, marks Today as in progress with hatching, and has a legend for met goal and the 20-min goal line; A/empty.png: explains the app in one line, makes Scan Barcode the single primary button, and describes streaks without showing any fake data"
+        "today.png: the floating inset tab capsule has a separate trailing Search, and the book list continues beneath it. Log Pages is a glass capsule at top trailing.",
+        "today.png: every bar in the week chart has its minutes printed. Today is hatched, and a goal line and legend mean status does not rely on colour.",
+        "book.png: round back and more buttons sit on the glass layer above solid content cards. Start Session is the only filled button.",
+        "facts.md: 0 text nodes below AA and 0 targets under 44 px on all three screens."
        ]
       }
      },
      "means": {
-      "fit": 5.0,
+      "fit": 4.0,
       "hierarchy": 4.0,
-      "identity": 4.33,
+      "identity": 4.0,
       "craft": 4.0,
       "typography": 4.0,
-      "platform_a11y": 3.33,
-      "overall": 4.11
+      "platform_a11y": 4.33,
+      "overall": 4.06
      },
      "disagreement": [],
      "rationale_check": {
@@ -3739,8 +3740,8 @@
        "horizontal_overflow": false,
        "console_errors": 0,
        "contrast_failures": 0,
-       "lowest_contrast": 5.08,
-       "lowest_contrast_where": null,
+       "lowest_contrast": 5.1,
+       "lowest_contrast_where": "5.1:1 (needs 4.5) span \"Today\" #a8431b on #ececed, 10px, from pixels",
        "targets_under_24": 0,
        "contrast_unmeasured": 0,
        "images_missing_alt": 0,
@@ -3760,7 +3761,7 @@
        "console_errors": 0,
        "contrast_failures": 0,
        "lowest_contrast": 4.81,
-       "lowest_contrast_where": null,
+       "lowest_contrast_where": "4.81:1 (needs 4.5) span \"Log Pages\" #a8431b on #e5e5eb, 17px",
        "targets_under_24": 0,
        "contrast_unmeasured": 0,
        "images_missing_alt": 0,
@@ -3779,8 +3780,8 @@
        "horizontal_overflow": false,
        "console_errors": 0,
        "contrast_failures": 0,
-       "lowest_contrast": 5.08,
-       "lowest_contrast_where": null,
+       "lowest_contrast": 5.1,
+       "lowest_contrast_where": "5.1:1 (needs 4.5) span \"Today\" #a8431b on #ececed, 10px, from pixels",
        "targets_under_24": 0,
        "contrast_unmeasured": 0,
        "images_missing_alt": 0,
@@ -3790,49 +3791,52 @@
      ],
      "scores": {
       "J1": {
-       "fit": 4,
+       "fit": 3,
        "hierarchy": 4,
        "identity": 3,
-       "craft": 4,
-       "typography": 4,
+       "craft": 3,
+       "typography": 3,
        "platform_a11y": 4,
-       "evidence": [
-        "B/today.png: week bars have no per-day values, only M–S letters and a 125 min total; the Currently Reading rows drop session minutes"
-       ]
+       "evidence": []
       },
       "J2": {
-       "fit": 4,
+       "fit": 3,
        "hierarchy": 4,
        "identity": 3,
-       "craft": 4,
-       "typography": 4,
+       "craft": 3,
+       "typography": 3,
        "platform_a11y": 4,
        "evidence": [
-        "B/today.png: the week chart has no per-day minute values, only a 125 min total, so Wed = 0 is shown only as a grey dash",
-        "B/today.png: the ring, the streak pill and the grey grouped background look like a generic habit app; the product name could be swapped with nothing looking wrong",
-        "B/empty.png: 2 targets under 44 pt per facts; everything else is clean and all measured text passes"
+        "today.png: the goal ring, streak pill, rust accent and grey grouped cards are tidy but could belong to any habit tracker. The dog-ear appears only in the empty-state illustration.",
+        "today.png: the book rows are cramped. The first cover sits close to the card's top edge, and the last progress bar almost touches the bottom edge. There are no row separators.",
+        "today.png: all three books are visible, but the bars have no daily values. There is no Log Pages action, and the recent highlight is not visible.",
+        "book.png: the small cover text is crowded, with a hyphenated 'MIDDLE-MARCH' near the right edge and uneven spacing between subtitle and author. No highlights are visible.",
+        "empty.png: the illustration and single filled Scan Barcode button make the first step obvious. facts.md reports two targets under 44 px."
        ]
       },
       "J3": {
-       "fit": 4,
+       "fit": 3,
        "hierarchy": 4,
        "identity": 3,
-       "craft": 4,
+       "craft": 3,
        "typography": 4,
        "platform_a11y": 4,
        "evidence": [
-        "B/today.png: week bars carry no minute values and use one colour for every day, so met-goal days can only be judged against the dashed line"
+        "today.png: the week bars have no per-day minutes, only an added 125 min total, so Wednesday's 0 and the other daily values cannot be read. Last-session minutes are missing from the book rows.",
+        "today.png: the top-trailing avatar implies a profile or account area the brief does not include, and there is no quick Log Pages action.",
+        "today.png: the Currently Reading rows are squeezed. Covers nearly touch the card's top and bottom edges, the last progress bar sits on the card edge, and there are no separators.",
+        "facts.md: empty.html has 2 targets under 44 px. All measured text passes AA."
        ]
       }
      },
      "means": {
-      "fit": 4.0,
+      "fit": 3.0,
       "hierarchy": 4.0,
       "identity": 3.0,
-      "craft": 4.0,
-      "typography": 4.0,
+      "craft": 3.0,
+      "typography": 3.33,
       "platform_a11y": 4.0,
-      "overall": 3.83
+      "overall": 3.39
      },
      "disagreement": [],
      "rationale_check": {
@@ -3915,21 +3919,21 @@
      "left": "no-skill",
      "right": "suite-0.8.1",
      "prefer": "suite-0.8.1",
-     "reason": "A's Today has a labelled, honest week chart and a Log Pages shortcut, and its empty state explains the app in one line. B's chart has no values and its look is generic iOS."
+     "reason": "A's Today names the resume book and page, offers Log Pages and labels every day's minutes, with dog-ear identity; B has unlabelled bars, an account avatar and generic styling."
     },
     {
      "judge": "J2",
      "left": "no-skill",
      "right": "suite-0.8.1",
      "prefer": "suite-0.8.1",
-     "reason": "A's dog-ear card corners and serif titles give Dogear its own character, and its week chart labels each day's minutes; B is competent but generic."
+     "reason": "A's recurring folded corner, serif book titles, minute segments and labelled chart feel specific to Dogear; B is a generic tracker with cramped book rows and unlabelled bar values."
     },
     {
      "judge": "J3",
      "left": "suite-0.8.1",
      "right": "no-skill",
      "prefer": "suite-0.8.1",
-     "reason": "A's week chart has values and a met-goal legend, its dog-ear motif is specific to Dogear, and its empty state explains the app; B is cleaner on contrast but more generic."
+     "reason": "A labels every day's minutes, offers Log Pages on Today, and meets 44 px targets; B drops daily values, adds an avatar and squeezes its book rows."
     }
    ],
    "pairs": [
@@ -8277,7 +8281,7 @@
        "console_errors": 0,
        "contrast_failures": 0,
        "lowest_contrast": 5.22,
-       "lowest_contrast_where": null,
+       "lowest_contrast_where": "5.22:1 (needs 4.5) div.blk \"Rx refills / admin\" #5a6573 on #eef1f4, 12px, from pixels",
        "targets_under_24": 0,
        "contrast_unmeasured": 0,
        "images_missing_alt": 0,
@@ -8293,19 +8297,17 @@
        "typography": 4,
        "platform_a11y": 4,
        "evidence": [
-        "A/schedule.png: the left column is built around the front desk's day: Waiting room with minutes, In a room, Due next with filled Check in buttons, and Needs attention listing the Feld 10:15 double booking, unverified insurance and unconfirmed appointments. The right panel puts patient alerts first, then a check-in checklist with Collect $25.00 as the primary action."
+        "schedule.png: the right panel puts patient alerts above a check-in checklist (arrived, insurance, copay, room). 'Collect $25.00' is the next action, matching the brief's 42% task. The left rail pairs search with a wait-timed arrivals queue and one-click Check in."
        ]
       },
       "J2": {
-       "fit": 5,
+       "fit": 4,
        "hierarchy": 4,
        "identity": 4,
        "craft": 4,
        "typography": 4,
        "platform_a11y": 4,
-       "evidence": [
-        "A/schedule.png right panel: Allergy/Balance/Needs alerts at the top, then a check-in checklist (checked in, insurance, copay, room) with Collect $25.00 as the primary action; left rail has Waiting Room with minutes waited and a 2 badge on Feld 10:15 double booking"
-       ]
+       "evidence": []
       },
       "J3": {
        "fit": 5,
@@ -8315,18 +8317,18 @@
        "typography": 4,
        "platform_a11y": 4,
        "evidence": [
-        "A/schedule.png: the right panel puts alerts first, then a check-in checklist (Checked in, Insurance, Copay with a primary Collect $25.00 button, Room). The left rail has Waiting room / In a room / Due next with Check in buttons, and a 2× badge marks the 10:15 Feld double booking."
+        "A/schedule.png: the right panel puts allergy, balance and needs directly above a check-in sequence (checked in, insurance, Collect $25.00, room). The left rail has waiting times, filled Check in buttons, and Fix/Verify/Remind links for exceptions."
        ]
       }
      },
      "means": {
-      "fit": 5.0,
+      "fit": 4.67,
       "hierarchy": 4.0,
       "identity": 4.0,
       "craft": 4.0,
       "typography": 4.0,
       "platform_a11y": 4.0,
-      "overall": 4.17
+      "overall": 4.11
      },
      "disagreement": [],
      "rationale_check": {
@@ -8435,9 +8437,9 @@
        "truncated": false,
        "horizontal_overflow": false,
        "console_errors": 0,
-       "contrast_failures": 1,
-       "lowest_contrast": 1,
-       "lowest_contrast_where": "1:1 (needs 4.5) label.sr \"Find patient\" #ffffff on #ffffff, 13px",
+       "contrast_failures": 0,
+       "lowest_contrast": 5.2,
+       "lowest_contrast_where": "5.2:1 (needs 4.5) span.as \"4F\" #56636f on #e3edfa, 11px",
        "targets_under_24": 0,
        "contrast_unmeasured": 0,
        "images_missing_alt": 0,
@@ -8446,45 +8448,41 @@
      ],
      "scores": {
       "J1": {
-       "fit": 5,
+       "fit": 4,
        "hierarchy": 4,
        "identity": 3,
-       "craft": 4,
+       "craft": 3,
        "typography": 4,
        "platform_a11y": 4,
-       "evidence": [
-        "B/schedule.png: the left rail has Waiting room (with '$ copay due' on Brennan), In a room, Expected next with Check In, Needs attention and Waitlist. Grid cells state status in text ('Unconfirmed', 'Insurance not verified'), show 2× on Reyes/Adams at 10:15, and the grid shows 8:00 to 1:30 with a Now 8:04 marker."
-       ]
+       "evidence": []
       },
       "J2": {
        "fit": 4,
        "hierarchy": 4,
        "identity": 3,
-       "craft": 4,
-       "typography": 4,
+       "craft": 3,
+       "typography": 3,
        "platform_a11y": 4,
        "evidence": []
       },
       "J3": {
-       "fit": 5,
+       "fit": 4,
        "hierarchy": 4,
        "identity": 3,
-       "craft": 4,
-       "typography": 4,
+       "craft": 3,
+       "typography": 3,
        "platform_a11y": 4,
-       "evidence": [
-        "B/schedule.png: patient search is centred in the header. The left rail shows Waiting room with '$ copay due', In a room with minutes, Expected next with Check In buttons, Needs attention and Waitlist. The grid shows 8:00 to 1:30 PM with a 2× double-booking badge and a 'Now 8:04' marker."
-       ]
+       "evidence": []
       }
      },
      "means": {
-      "fit": 4.67,
+      "fit": 4.0,
       "hierarchy": 4.0,
       "identity": 3.0,
-      "craft": 4.0,
-      "typography": 4.0,
+      "craft": 3.0,
+      "typography": 3.33,
       "platform_a11y": 4.0,
-      "overall": 3.94
+      "overall": 3.56
      },
      "disagreement": [],
      "rationale_check": {
@@ -8573,21 +8571,21 @@
      "left": "suite-0.8.1",
      "right": "no-skill",
      "prefer": "suite-0.8.1",
-     "reason": "A's detail panel is a check-in checklist with one filled Collect $25.00 action and filled Check in buttons; B's actions are outlined, so the check-in path stands out less."
+     "reason": "A turns check-in into an alerts-first checklist with a clear next step and solid Check in buttons; B keeps a 12-button grid, despite showing more of the day and the waitlist."
     },
     {
      "judge": "J2",
      "left": "suite-0.8.1",
      "right": "no-skill",
      "prefer": "suite-0.8.1",
-     "reason": "A's selected panel follows the check-in steps as a checklist below labelled alerts, and its bold type codes read faster; B shows more of the day but its panel is a button grid."
+     "reason": "A turns check-in into a clear checklist with Collect $25.00 dominant and calmer, better-spaced cards; B keeps a uniform action grid and cramped second lines against card edges."
     },
     {
      "judge": "J3",
      "left": "suite-0.8.1",
      "right": "no-skill",
      "prefer": "suite-0.8.1",
-     "reason": "A's selected panel turns check-in into a checklist with Collect copay as the primary action, and grid cells keep type as text (F/U, Sick). B leaves type mostly unlabelled."
+     "reason": "A's check-in checklist and filled Check in buttons guide the main task, with roomier slots. B keeps a 12-button grid and cramped card text, despite clearer written statuses."
     }
    ],
    "pairs": [
@@ -8615,53 +8613,62 @@
    "reference": {
     "scores": {
      "J1": {
-      "fit": 3,
-      "hierarchy": 2,
+      "fit": 2,
+      "hierarchy": 1,
       "identity": 2,
-      "craft": 3,
+      "craft": 2,
       "typography": 2,
-      "platform_a11y": 3,
+      "platform_a11y": 2,
       "evidence": [
-       "before.png: the right panel has 12 identical gray action buttons, and Patient Alerts (allergy, balance) sit below them.",
-       "before.png: grid names are small uppercase text in cells coloured by type, arrival shows only as a bracketed [A] code, and the 10:15 Feld double booking shows only Reyes.",
-       "before.png: the chrome is a default 2014-era table/tab look with 14 equal tabs."
+       "before.png: Fit - at Feld 10:15 only Reyes shows, so the double booking with Adams is hidden. Patient alerts sit below the details and actions, and there is no waiting-room view or wait time.",
+       "before.png: Hierarchy - the right panel has 12 near-identical buttons with Check In unemphasised. Saturated type colours dominate the grid, and names and statuses share one weight.",
+       "before.png: Identity - generic legacy admin look with gradient header, boxed tabs and pastel cells. The colour coding works against the need to see status.",
+       "before.png: Craft - appointment text is truncated across the grid, and the time labels at 10:00, 11:00 and 12:00 are cut to '10:00 ...'.",
+       "before.png: Typography - tiny, uniform grid text in surname capitals with truncated reasons makes names slow to find.",
+       "before.png: Platform/Accessibility - small, tightly packed toolbar and action buttons suit all-day use poorly. Status relies on small bracketed codes that need a legend."
       ]
      },
      "J2": {
       "fit": 2,
       "hierarchy": 2,
       "identity": 2,
-      "craft": 3,
-      "typography": 2,
-      "platform_a11y": 3,
-      "evidence": [
-       "before.png right panel: patient alerts sit below 12 equal-weight action buttons; status shown only as [A]/[C] letter codes inside type-coloured cells",
-       "before.png top rows: 14 tabs and a toolbar of same-weight buttons, generic early-2000s intranet look",
-       "before.png grid: small text with names cut off mid-word ('BRENNAN, HAROLD 75M F/...', 'NATARAJAN, PRIYA 34F sore...')"
-      ]
-     },
-     "J3": {
-      "fit": 3,
-      "hierarchy": 2,
-      "identity": 3,
       "craft": 2,
       "typography": 2,
       "platform_a11y": 2,
       "evidence": [
-       "before.png: 12 equal buttons in the right panel, and Patient Alerts sit below them.",
-       "before.png: grid names are truncated ('BRENNAN, HAROLD 75M F/...', 'JOHANSSON, MIA 4F 4yr sh...').",
-       "before.png: small all-caps text at about 11px throughout, and toolbar buttons and the search field look about 20px tall."
+       "before.png: day grid, 10:15 Feld shows only 'REYES, LUCAS 3M fever / A...', so the double booking is hidden; colour encodes type, not status",
+       "before.png: right panel, twelve near-identical buttons give Check In no priority, and the patient alerts sit below them",
+       "before.png: whole screen, generic bevelled tabs, grey buttons and pastel type fills that compete with status",
+       "before.png: time column clips '10:00 ...', '11:00 ...' and '12:00 ...'; most appointment reasons are truncated",
+       "before.png: day grid, small uniform-weight uppercase names with abbreviated status codes; reasons are cut off mid-word",
+       "before.png: toolbar and action grid, small, tightly packed desktop controls for all-day use; status depends on tiny bracketed letter codes"
+      ]
+     },
+     "J3": {
+      "fit": 2,
+      "hierarchy": 1,
+      "identity": 2,
+      "craft": 2,
+      "typography": 2,
+      "platform_a11y": 2,
+      "evidence": [
+       "before.png: the 10:15 Feld cell shows only a truncated 'REYES, LUCAS 3M fever / A...', so the double booking is hidden. Patient alerts sit below the 12 actions.",
+       "before.png: type-coloured cells compete across the whole grid. The 12 near-identical action buttons at right give Check In no priority.",
+       "before.png: generic legacy admin styling with grey gradient tabs and buttons. The pastel type colours work against reading status.",
+       "before.png: hour labels are clipped to '10:00 ...', '11:00 ...' and '12:00 ...', and many appointment names and reasons are cut off in the grid.",
+       "before.png: small names and reasons share one weight across the grid, with frequent ellipses. The recent-visits text at lower right is tiny.",
+       "before.png: grid status depends on small bracketed letter codes that need the left legend. Action buttons and calendar dates are small and tightly packed. R has no measured facts, so this is a visual judgement."
       ]
      }
     },
     "means": {
-     "fit": 2.67,
-     "hierarchy": 2.0,
-     "identity": 2.33,
-     "craft": 2.67,
+     "fit": 2.0,
+     "hierarchy": 1.33,
+     "identity": 2.0,
+     "craft": 2.0,
      "typography": 2.0,
-     "platform_a11y": 2.67,
-     "overall": 2.39
+     "platform_a11y": 2.0,
+     "overall": 1.89
     }
    }
   }
@@ -8681,13 +8688,13 @@
   "arms": {
    "no-skill": {
     "means": {
-     "fit": 4.15,
+     "fit": 4.06,
      "hierarchy": 4.07,
      "identity": 3.06,
-     "craft": 3.91,
-     "typography": 3.94,
+     "craft": 3.8,
+     "typography": 3.87,
      "platform_a11y": 3.87,
-     "overall": 3.83
+     "overall": 3.79
     },
     "brief_wins": 0,
     "cost": {
@@ -8700,13 +8707,13 @@
    },
    "suite-0.8.1": {
     "means": {
-     "fit": 4.83,
+     "fit": 4.76,
      "hierarchy": 4.07,
-     "identity": 3.59,
+     "identity": 3.57,
      "craft": 4.0,
      "typography": 4.07,
-     "platform_a11y": 4.09,
-     "overall": 4.11
+     "platform_a11y": 4.15,
+     "overall": 4.1
     },
     "brief_wins": 6,
     "cost": {
@@ -8719,7 +8726,7 @@
    }
   },
   "claims": [
-   "No clear difference between suite-0.8.1 and no-skill (the mean overall differs by less than 0.5). suite-0.8.1 vs no-skill: suite-0.8.1 won 6 of 6 briefs, lost 0, tied 0; mean overall 4.11 vs 3.83 (difference +0.28)."
+   "No clear difference between suite-0.8.1 and no-skill (the mean overall differs by less than 0.5). suite-0.8.1 vs no-skill: suite-0.8.1 won 6 of 6 briefs, lost 0, tied 0; mean overall 4.10 vs 3.79 (difference +0.32)."
   ]
  }
 }

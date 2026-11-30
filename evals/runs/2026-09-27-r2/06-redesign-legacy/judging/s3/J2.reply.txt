@@ -3,16 +3,49 @@
   "brief": "06-redesign-legacy",
   "judge": "J2",
   "scores": {
-    "A": {"fit": 5, "hierarchy": 4, "identity": 4, "craft": 4, "typography": 4, "platform_a11y": 4,
-          "evidence": ["A/schedule.png right panel: Allergy/Balance/Needs alerts at the top, then a check-in checklist (checked in, insurance, copay, room) with Collect $25.00 as the primary action; left rail has Waiting Room with minutes waited and a 2 badge on Feld 10:15 double booking"]},
-    "B": {"fit": 4, "hierarchy": 4, "identity": 3, "craft": 4, "typography": 4, "platform_a11y": 4,
-          "evidence": []},
-    "R": {"fit": 2, "hierarchy": 2, "identity": 2, "craft": 3, "typography": 2, "platform_a11y": 3,
-          "evidence": ["before.png right panel: patient alerts sit below 12 equal-weight action buttons; status shown only as [A]/[C] letter codes inside type-coloured cells", "before.png top rows: 14 tabs and a toolbar of same-weight buttons, generic early-2000s intranet look", "before.png grid: small text with names cut off mid-word ('BRENNAN, HAROLD 75M F/...', 'NATARAJAN, PRIYA 34F sore...')"]}
+    "A": {
+      "fit": 4,
+      "hierarchy": 4,
+      "identity": 4,
+      "craft": 4,
+      "typography": 4,
+      "platform_a11y": 4,
+      "evidence": []
+    },
+    "B": {
+      "fit": 4,
+      "hierarchy": 4,
+      "identity": 3,
+      "craft": 3,
+      "typography": 3,
+      "platform_a11y": 4,
+      "evidence": []
+    },
+    "R": {
+      "fit": 2,
+      "hierarchy": 2,
+      "identity": 2,
+      "craft": 2,
+      "typography": 2,
+      "platform_a11y": 2,
+      "evidence": [
+        "before.png: day grid, 10:15 Feld shows only 'REYES, LUCAS 3M fever / A...', so the double booking is hidden; colour encodes type, not status",
+        "before.png: right panel, twelve near-identical buttons give Check In no priority, and the patient alerts sit below them",
+        "before.png: whole screen, generic bevelled tabs, grey buttons and pastel type fills that compete with status",
+        "before.png: time column clips '10:00 ...', '11:00 ...' and '12:00 ...'; most appointment reasons are truncated",
+        "before.png: day grid, small uniform-weight uppercase names with abbreviated status codes; reasons are cut off mid-word",
+        "before.png: toolbar and action grid, small, tightly packed desktop controls for all-day use; status depends on tiny bracketed letter codes"
+      ]
+    }
   },
   "pairs": [
-    {"left": "A", "right": "B", "prefer": "left", "reason": "A's selected panel follows the check-in steps as a checklist below labelled alerts, and its bold type codes read faster; B shows more of the day but its panel is a button grid."}
+    {
+      "left": "A",
+      "right": "B",
+      "prefer": "left",
+      "reason": "A turns check-in into a clear checklist with Collect $25.00 dominant and calmer, better-spaced cards; B keeps a uniform action grid and cramped second lines against card edges."
+    }
   ],
-  "notes": "Both redesigns change the structure the same way: queues in a left rail, all four clinician columns, the double booking flagged, and alerts moved up. A's legibility-focused typeface with slashed zeros suits MRNs and times. B's search in the header and full span to 1:30 are strong, but its grid cards drop the visible type code and some meta lines crowd (Soto 'Unconf. ! Insurance'). B's single contrast failure is a screen-reader-only label, so it is not visible text."
+  "notes": "Close pair. B writes status in words, shows the grid to 1:30 and keeps the waitlist visible. However, its slot text is cramped and its arrived banner is oddly right-aligned. A has better spacing, distinctive legible type and a task-shaped check-in panel. Its weaknesses are a grid that stops at lunch, icon-only unconfirmed marks on short cards, a duplicate Messages control, and a type-colour legend with no visible matching colours on the cards."
 }
 ```

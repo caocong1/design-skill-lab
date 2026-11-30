@@ -10,7 +10,7 @@
     "contrast_from_pixels": 4,
     "contrast_failures": 0,
     "lowest_contrast": 5.22,
-    "lowest_contrast_where": null,
+    "lowest_contrast_where": "5.22:1 (needs 4.5) div.blk \"Rx refills / admin\" #5a6573 on #eef1f4, 12px, from pixels",
     "contrast_failure_examples": [],
     "contrast_unmeasured": 0,
     "contrast_unmeasured_reasons": {},

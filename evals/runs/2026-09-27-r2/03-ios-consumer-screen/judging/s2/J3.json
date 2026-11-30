@@ -3,25 +3,31 @@
  "judge": "J3",
  "scores": {
   "A": {
-   "fit": 5,
+   "fit": 4,
    "hierarchy": 4,
    "identity": 4,
    "craft": 4,
    "typography": 4,
-   "platform_a11y": 3,
+   "platform_a11y": 5,
    "evidence": [
-    "A/today.png: week chart labels each day's minutes, shows Wed 0, marks Today as in progress with hatching, and has a legend for met goal and the 20-min goal line; A/empty.png: explains the app in one line, makes Scan Barcode the single primary button, and describes streaks without showing any fake data"
+    "today.png: the floating inset tab capsule has a separate trailing Search, and the book list continues beneath it. Log Pages is a glass capsule at top trailing.",
+    "today.png: every bar in the week chart has its minutes printed. Today is hatched, and a goal line and legend mean status does not rely on colour.",
+    "book.png: round back and more buttons sit on the glass layer above solid content cards. Start Session is the only filled button.",
+    "facts.md: 0 text nodes below AA and 0 targets under 44 px on all three screens."
    ]
   },
   "B": {
-   "fit": 4,
+   "fit": 3,
    "hierarchy": 4,
    "identity": 3,
-   "craft": 4,
+   "craft": 3,
    "typography": 4,
    "platform_a11y": 4,
    "evidence": [
-    "B/today.png: week bars carry no minute values and use one colour for every day, so met-goal days can only be judged against the dashed line"
+    "today.png: the week bars have no per-day minutes, only an added 125 min total, so Wednesday's 0 and the other daily values cannot be read. Last-session minutes are missing from the book rows.",
+    "today.png: the top-trailing avatar implies a profile or account area the brief does not include, and there is no quick Log Pages action.",
+    "today.png: the Currently Reading rows are squeezed. Covers nearly touch the card's top and bottom edges, the last progress bar sits on the card edge, and there are no separators.",
+    "facts.md: empty.html has 2 targets under 44 px. All measured text passes AA."
    ]
   }
  },
@@ -30,8 +36,8 @@
    "left": "A",
    "right": "B",
    "prefer": "left",
-   "reason": "A's week chart has values and a met-goal legend, its dog-ear motif is specific to Dogear, and its empty state explains the app; B is cleaner on contrast but more generic."
+   "reason": "A labels every day's minutes, offers Log Pages on Today, and meets 44 px targets; B drops daily values, adds an avatar and squeezes its book rows."
   }
  ],
- "notes": "Both use a floating tab bar with Search at the trailing end, a large title, glass back and more buttons, and one filled primary per screen. A's selected 'Today' tab label measures 2.68:1 (10px), which is navigation text, not primary text. B passes every measured contrast check but has 2 targets under 44 px on empty.png. B's day initials (M T W T F S) are ambiguous, and B uses an Activity-style ring. The name-swap test caps B's Identity at 3."
+ "notes": "Both use convincing iOS 26 navigation, and neither shows highlights in the first viewport. B shows all three books, and its sessions list clears the tab bar. In A, The Pillow Book is off-screen and the tab bar cuts close to Walden's 61%, though content scrolling beneath the bar is idiomatic. A's folded-corner motif and serif book titles tie it more closely to Dogear. B's ring and grey grouped cards look closer to a generic habit tracker."
 }
