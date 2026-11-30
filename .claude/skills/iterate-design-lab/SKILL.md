@@ -3,7 +3,7 @@ name: iterate-design-lab
 description: "Maintain this lab (the design-skill-lab repository): add or fix catalogue resources, run the link check, refresh catalogue thumbnails, add or re-review a research source, digest usage feedback into skill changes (evolve), run an eval round, cut a release. Repo-local and invoked by the owner. Not for: design work in any project (use design-studio), design reviews (critique-design) or building a design in code (implement-design)."
 disable-model-invocation: true
 metadata:
-  version: 0.4.0
+  version: 0.4.1
   short-description: Maintain this lab
 ---
 
@@ -134,7 +134,8 @@ the owner outweighs any inference.
   `suite 当前 X.Y.Z` and its skill table, the top `## [X.Y.Z] - YYYY-MM-DD` entry of `CHANGELOG.md` (Chinese;
   what changed and why, per file), and `version` in `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json` (gate G7).
   Other skills bump their own `metadata.version` (and their README table row) only when their content changes.
-  `python3 scripts/pack-workbuddy.py --check` passes (the WorkBuddy packages build and meet its rules).
+  `python3 scripts/pack-workbuddy.py --check` and `scripts/pack-skills.py --check` pass (the upload packages build and
+  meet their rules).
 - Gates pass; `npm run smoke` when `docs/` changed. The owner commits, one commit per logical step, staging named
   files (never `git add -A`); branch for anything beyond a catalogue patch; never push or merge unasked.
 - The site is GitHub Pages from `main:/docs`. A page fix is done when

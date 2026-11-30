@@ -436,6 +436,7 @@ http.createServer((req, res) => {
   if (req.url === '/posts') return send(200, String(posts));
   if (req.url === '/archive') return send(200, html('Orders', '<h1>Orders</h1><p>Order 1001 paid</p><p>Order 1002 pending</p><dialog id="d"><p>Archive 3 orders?</p>' +
     '<button onclick="fetch(\\'/api/archive\\',{method:\\'POST\\'}).then(()=>d.close())">Continue</button></dialog><script>d.showModal()</script>'));
+  if (req.url === '/banner') return send(200, html('Orders', '<h1>Orders</h1><p>Order 1001 paid</p><div style="position:fixed;left:0;right:0;bottom:0;height:90px;z-index:20;background:#eee">We use cookies to measure traffic. <button>OK</button></div>'));
   if (req.url === '/noaccess') return send(403, html('Payouts', '<h1>Access denied</h1><p>You need the Finance role to open payouts.</p><button>Request access</button>'));
   if (req.url === '/challenge') return send(200, html('Just a moment...', '<h1>Just a moment...</h1><p>Checking your browser.</p>'));
   send(404, html('404', 'no'));
@@ -450,6 +451,17 @@ http.createServer((req, res) => {
   const n = await posts();
   check('capture --consent auto: an app on app.localhost keeps its dialog and sends no write',
     r.status === 0 && cap && !cap.consent && n === '0', `${r.status} posts ${n} ${JSON.stringify(cap)} ${r.stderr}`);
+  // A run with a login is the user's own app, on a public host too: its banner may be the state under review.
+  // [::ffff:127.0.0.1] reaches this server and is not in capture.mjs's list of local hosts.
+  const state = file('auth-ok.json', '{"cookies":[],"origins":[]}');
+  const banner = (name, ...args) => {
+    const o = join(dir, name);
+    const b = node('capture.mjs', [`http://[::ffff:127.0.0.1]:${port}/banner`, '--out', o, '--viewports', '800x600', '--dpr', '1', '--no-qa', ...args]);
+    return { status: b.status, consent: report(o)?.captures?.[0]?.consent, err: b.stderr };
+  };
+  const anon = banner('shots-anon'), own = banner('shots-own', '--storage-state', state), dis = banner('shots-own-dismiss', '--storage-state', state, '--consent', 'dismiss');
+  check('capture --consent auto: a run with --storage-state keeps its banner on a public host; without a login, or with dismiss, it goes',
+    [anon, own, dis].every((x) => x.status === 0) && /removed/.test(anon.consent) && own.consent === undefined && !!dis.consent && dis.consent !== 'none', JSON.stringify({ anon, own, dis }));
   // "expect": "error" accepts a designed no-access route (HTTP 403, "Access denied"), and nothing else.
   const routes = file('routes-expect.json', JSON.stringify({ base: `http://127.0.0.1:${port}`, viewports: ['800x600'], routes: [
     { id: 'noaccess', path: '/noaccess', expect: 'error' }, { id: 'noaccess-plain', path: '/noaccess' },
@@ -461,6 +473,25 @@ http.createServer((req, res) => {
     e.status === 1 && v.noaccess?.verdict === 'ok' && v.noaccess.expect === 'error' && /http 403/.test(v.noaccess.expected)
       && v['noaccess-plain']?.verdict === 'wall' && v.challenge?.verdict === 'wall', `${e.status} ${JSON.stringify(v)} ${e.stderr}`);
   proc.kill();
+}
+{
+  // A tablet: --touch (or "touch": true on a route) gives 600 px and wider a coarse pointer, as lint.mjs --touch does.
+  const t = file('tablet.html', page('<h1>Tablet</h1><div class="bar"></div>',
+    'body{margin:0}h1{margin:0}.bar{height:500px;width:200px;background:#f00}@media (pointer: coarse) and (hover: none){.bar{width:600px}}'));
+  const wide = async (name, target, ...args) => {
+    const o = join(dir, name);
+    const r = node('capture.mjs', [target, '--out', o, '--dpr', '1', '--no-qa', ...args]);
+    const c = report(o)?.captures?.[0];
+    return { status: r.status, touch: c?.touch, red: c && existsSync(c.path) ? await redRun(c.path, 300) : null, err: r.stderr };
+  };
+  const manifest = file('routes-tablet.json', JSON.stringify({ base: 'tablet.html', viewports: ['820x600'], routes: [{ id: 't', path: '', touch: true }] }));
+  const plain = await wide('tab-plain', t, '--viewports', '820x600'), touch = await wide('tab-touch', t, '--viewports', '820x600', '--touch');
+  const route = await wide('tab-route', manifest), off = await wide('tab-off', manifest, '--no-touch');
+  check('capture --touch at 820: coarse pointer, no hover; off by default; a route can set it and --no-touch overrides it',
+    plain.red === 200 && plain.touch === false && touch.red === 600 && touch.touch === true && route.red === 600 && off.red === 200, JSON.stringify({ plain, touch, route, off }));
+  const full = await wide('tab-full', t, '--viewports', '820x600', '--touch', '--full');
+  check('capture --full with touch warns that Chrome drops the emulation; other runs do not',
+    /--full loses touch emulation/.test(full.err) && !/loses touch/.test(touch.err + plain.err), JSON.stringify({ full, touch }));
 }
 {
   // A local mockup's designed error and no-access states are its design: their words are not a wall.

@@ -9,10 +9,14 @@
 //                          are emulated as a phone (touch, mobile UA)
 //   --no-touch             no phone emulation under 600: a narrow desktop frame (drawer, task pane, side panel,
 //                          small window) keeps a mouse pointer, hover and the desktop UA
+//   --touch                touch at 600 px and wider too (a tablet): coarse pointer, no hover, desktop UA, as lint.mjs
+//                          --touch renders it (under 600 it is the phone above)
 //   --themes list          light,dark (default light) -> prefers-color-scheme
 //   --states list          default and/or query or hash variants, e.g. "default,?state=empty-first,#help"
 //                          (a route's own "states" win)
-//   --full                 full-page capture instead of the viewport
+//   --full                 full-page capture instead of the viewport. Chrome drops touch emulation while it takes one
+//                          taller than the viewport: (pointer: coarse) and (hover: none) rules fall back to the
+//                          pointer layout (a phone's too); for touch layouts, capture the viewport
 //   --dpr n                device scale factor, above 0 (default 2)
 //   --reduced-motion       emulate prefers-reduced-motion: reduce
 //   --forced-colors        emulate forced-colors: active (Windows high contrast); file names gain "-fc"
@@ -29,8 +33,9 @@
 //                          other consent overlays and newsletter prompts, and leave dialogs that do not name
 //                          cookies, GDPR, CCPA or tracking technologies; dismiss: on any host, also click away or
 //                          remove dialogs and promo modals, which can send writes; keep: touch nothing (your own
-//                          app on staging or production). Local hosts keep everything under auto: file:, localhost,
-//                          *.localhost, *.test, *.local, *.internal and private or CGNAT addresses
+//                          app on staging or production). Under auto, a run with --storage-state or --login-script
+//                          (or the routes file's) is your own app and keeps everything, and so do local hosts: file:,
+//                          localhost, *.localhost, *.test, *.local, *.internal and private or CGNAT addresses
 //   --no-qa                skip the blank-frame check (walls and error pages are still detected; a local file's
 //                          words are not read as one, and an http route's designed error screen takes "expect")
 //   --sheet                also write <out>/contact-sheet.png (contact-sheet-1.png, -2.png, ... when one sheet would
@@ -43,7 +48,7 @@
 //
 // Output: <out>/<name>-<state>-<W>x<H>-<theme>.png (state "default", or the variant slugged) and
 // <out>/capture-report.json listing every capture: path, url, http status, verdict, reason, pixel stats, touch
-// (true when it was emulated as a phone), sha256 of the PNG and, for a local file, source_sha256 of that
+// (true when touch was emulated: a phone, or --touch at 600 and wider), sha256 of the PNG and, for a local file, source_sha256 of that
 // file (not of what it links to), and the page's console errors and uncaught errors (console_errors,
 // page_errors: failed loads, a missing font file included). The report carries the run's capture_id, so a
 // finding can name the set it was seen in, its dpr and full flag, and writes: the requests other than GET, HEAD
@@ -62,8 +67,8 @@
 // A local directory base needs no trailing slash; routes resolve inside it, a leading "/" included.
 //   {"base": "frame.html", "routes": [{"id": "a-desktop", "path": "?frame=desktop", "viewports": ["1280x800"]},
 //    {"id": "a-phone", "path": "?frame=phone", "viewports": ["390x844"]}]}
-// A route may name its own "viewports" and "themes", and "touch": false (as --no-touch, for that route; the
-// file may set it for all); --viewports, --themes and --no-touch override them. A route's own "states" and
+// A route may name its own "viewports" and "themes", and "touch": true or false (as --touch or --no-touch, for
+// that route; the file may set it for all); --viewports, --themes, --touch and --no-touch override them. A route's own "states" and
 // "ready" win over --states and --ready, which fill in where a route sets none. Other options override the
 // file's top-level values. "expect": "error" marks a route whose designed state is an error, not-found or
 // no-access screen: its HTTP status (unless a CDN or bot wall sent it) and error words pass, the report
@@ -77,7 +82,7 @@ import {
 } from './lib/capture-core.mjs';
 
 const USAGE = 'usage: node capture.mjs <url|file|routes.json> [--out dir] [--viewports 390x844,1280x800] [--themes light,dark]\n' +
-  '       [--no-touch] [--states "default,?state=empty-first"] [--full] [--dpr 2] [--reduced-motion] [--forced-colors]\n' +
+  '       [--touch | --no-touch] [--states "default,?state=empty-first"] [--full] [--dpr 2] [--reduced-motion] [--forced-colors]\n' +
   '       [--keep-animations] [--ready selector] [--locale zh-CN]\n' +
   '       [--timezone Asia/Shanghai] [--storage-state auth.json]\n' +
   '       [--login-script login.mjs] [--build-stamp text] [--consent auto|dismiss|keep] [--no-qa] [--sheet]\n' +
@@ -98,6 +103,7 @@ for (let i = 0; i < argv.length; i++) {
   else if (a === '--out') opt.out = val();
   else if (a === '--viewports') opt.viewports = list();
   else if (a === '--themes') opt.themes = list();
+  else if (a === '--touch') opt.touch = true;
   else if (a === '--no-touch') opt.touch = false;
   else if (a === '--states') opt.states = list();
   else if (a === '--full') opt.full = true;
@@ -229,7 +235,9 @@ function stateUrl(url, state) {
   return u.href;
 }
 const stateSlug = (state) => (state === 'default' ? 'default' : slug(state.replace(/^[?#]/, '')));
-// Local pages keep their overlays (a dialog may be the state under review); public sites lose cookie banners.
+// Local pages and runs with a login (your own app) keep their overlays (a dialog or a banner may be the state
+// under review); public sites lose cookie banners.
+const ownApp = Boolean(cfg.storageState || cfg.loginScript);
 const isLocal = (url) => {
   const u = new URL(url), h = u.hostname; // lower case already
   return u.protocol === 'file:' || /(^|\.)localhost$|\.(test|local|internal)$|^\[::1\]$|^0\.0\.0\.0$/.test(h)
@@ -241,7 +249,7 @@ for (const route of plan.routes) {
   // A route's own sizes and themes apply unless the command line named some.
   const sizes = !opt.viewports && route.viewports ? route.viewports.map(viewport) : cfg.viewports;
   const themes = !opt.themes && route.themes ? route.themes.map(theme) : cfg.themes;
-  const desktop = (opt.touch ?? route.touch ?? plan.touch) === false; // a narrow frame that is not a phone
+  const touch = opt.touch ?? route.touch ?? plan.touch; // false: a narrow frame that is not a phone; true: a tablet too
   for (const state of route.states || cfg.states) {
     for (const { w, h } of sizes) {
       for (const theme of themes) {
@@ -249,7 +257,8 @@ for (const route of plan.routes) {
         const key = path.normalize('NFC').toLowerCase(), other = paths.get(key);
         if (other) die(`two captures would both write ${path}: route ${other.route.id} state ${other.state} and route ${route.id} ` +
           `state ${state}; give the routes distinct ids, or the states distinct names`);
-        const job = { route, state, url: stateUrl(route.url, state), w, h, theme, path, touch: w < 600 && !desktop };
+        const mobile = w < 600 && touch !== false;
+        const job = { route, state, url: stateUrl(route.url, state), w, h, theme, path, mobile, touch: mobile || touch === true };
         paths.set(key, job);
         jobs.push(job);
       }
@@ -341,10 +350,12 @@ async function capture(job) {
   const rec = { path: job.path, url: job.url, route: job.route.id, state: job.state, viewport: `${job.w}x${job.h}`, theme: job.theme, touch: job.touch };
   if (job.route.expect) rec.expect = job.route.expect;
   const page = await openPage({
-    width: job.w, height: job.h, dpr: cfg.dpr, mobile: job.touch, colorScheme: job.theme, reducedMotion: cfg.reducedMotion, storageState,
+    width: job.w, height: job.h, dpr: cfg.dpr, mobile: job.mobile, colorScheme: job.theme, reducedMotion: cfg.reducedMotion, storageState,
     forcedColors: cfg.forcedColors,
     locale: cfg.locale, timezoneId: cfg.timezone,
   });
+  // As in lint.mjs: the CDP session stays attached, because detaching drops the emulation.
+  if (job.touch && !job.mobile) await (await page.context().newCDPSession(page)).send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
   // An earlier run's report, or its file under this name, would pass for this run's. Only now: a run that stops
   // before its first page (no browser, a failed login, a refused option) leaves the earlier set whole.
   rmSync(reportPath, { force: true });
@@ -387,7 +398,7 @@ async function capture(job) {
     }
     const shoot = () => page.screenshot({ path: job.path, fullPage: cfg.full, animations: cfg.keepAnimations ? 'allow' : 'disabled', timeout: 30000 });
     let png;
-    if (!problem && (cfg.consent === 'dismiss' || (cfg.consent === 'auto' && !isLocal(job.url)))) {
+    if (!problem && (cfg.consent === 'dismiss' || (cfg.consent === 'auto' && !ownApp && !isLocal(job.url)))) {
       ({ png, consent: rec.consent } = await cleanScreenshot(page, shoot, { modals: cfg.consent === 'dismiss' }));
     } else png = await shoot();
     rec.sha256 = sha256(png);
@@ -457,6 +468,9 @@ if (writes.size) {
   console.error('capture: the pages sent requests that may change data (report: writes):');
   for (const [request, count] of [...writes].slice(0, 8)) console.error(`  ${count} x ${request}`);
   console.error('  Diff the data the screens show before and after this run: a change is a bug to report or a side effect to disclose.');
+}
+if (cfg.full && jobs.some((j) => j.touch)) {
+  console.error('capture: --full loses touch emulation on pages taller than the viewport (see --help): check (pointer: coarse) and (hover: none) layouts on a viewport capture.');
 }
 const noisy = results.filter((r) => r.console_errors || r.page_errors);
 if (noisy.length) {

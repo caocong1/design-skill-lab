@@ -191,7 +191,28 @@ listed name counts as that name. Anything else is "foreign" and scored as `none`
   lists: which rows 0.8.0 fixes and which it breaks. A small change in overall accuracy is noise.
 - Report losses as plainly as wins. The run summary goes to `evals/runs/<date>/report.md` and then to `research/field/`.
 
-## Optional: host spot-check (not yet run)
+## Optional: host spot-check
+
+Run once, on 2026-11-30 (proposal P10). Data: [results.jsonl](runs/2026-11-30-trigger-spot-check/results.jsonl), one row
+per session. It is separate from the proxy numbers; never merge them.
+
+- **Setup**: Claude Code 2.1.332, `claude-opus-5-5`, an empty project holding the three skills plus one other installed
+  landing-page design skill. `--setting-sources project --strict-mcp-config` kept user skills and MCP servers out (a
+  test session listed only these four and the host's bundled skills). Tools: `Skill, Read, Glob, Grep`. Each session
+  stopped at its first `Skill` call; one that ended without a call counts as `none`. 54 sessions, all with an answer.
+- **Host D's message** (`hostD` in the data; see P10), 3 sessions per description set, 0.13.0 (before the 0.14.0
+  wording) and 0.21.1: `design-studio` in all 6. The wrong choice from host D did not happen with either set.
+- **The 16 collision rows**, 0.21.1, 3 sessions each: the 15 scored rows matched `expect` in all 45 sessions, the three
+  front-end bug rows (`none`) included. The unscored t038 went to `critique-design` in all 3.
+- **What it does not show**: which skill competed with ours on host D, and which host or model it used, are unknown, so
+  the competing skill here is a guess. It covers one model and one host, the first choice only, short messages in an
+  empty project, and no tool that writes or runs commands. The rows are the regression set, so this is no estimate of
+  trigger rates. The 0.13.0 set ran only host D's message.
+- The first attempt lost all 9 sessions that chose no skill, because the runner crashed while stopping processes that
+  had already ended. The runner was fixed and those 9 were run; the other 45 were not run again. A runner that only
+  records sessions with a `Skill` call hides exactly the `none` answers: check that the row count is complete.
+
+To run it again:
 
 To see whether the proxy's answers match real behaviour, run a subset (for example, every collision row) through the host
 itself. Record the results separately, and never merge them with proxy numbers. A recipe for Claude Code, to verify on your

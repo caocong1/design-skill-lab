@@ -80,7 +80,7 @@ python "$env:USERPROFILE\.codex\skills\design-studio\scripts\feedback_status.py"
 
 | skill | 版本 | 什么时候用 |
 | --- | --- | --- |
-| `design-studio` | 0.21.1（suite 版本） | 一切设计意图：完整设计；单个页面、组件、流程、动效、图标、Logo、海报；多套方案；找灵感；整体重设计；设计系统；交接包 |
+| `design-studio` | 0.22.0（suite 版本） | 一切设计意图：完整设计；单个页面、组件、流程、动效、图标、Logo、海报；多套方案；找灵感；整体重设计；设计系统；交接包 |
 | `critique-design` | 0.5.2 | 评审、走查、打分、无障碍检查、按交接截图验收实现；也是 design-studio 在新上下文里调用的独立评审 |
 | `implement-design` | 0.4.2 | 已经有设计稿、交接包或样稿，要在具体技术栈里实现，并用截图证明还原度 |
 
@@ -98,7 +98,7 @@ python "$env:USERPROFILE\.codex\skills\design-studio\scripts\feedback_status.py"
 
 **迭代用语**：`bolder`、`quieter`、`distill`、`harden`、`clarify`、`typeset`、`recompose`、`colorize`、`streamline`、`delight`。一个词对应一种改法，其余不动。比如"标题区 typeset 一下"。
 
-维护本仓库用的 `iterate-design-lab`（0.3.0）在 `.claude/skills/`，只在本仓库里可用，不随插件安装。
+维护本仓库用的 `iterate-design-lab`（0.4.1）在 `.claude/skills/`，只在本仓库里可用，不随插件安装。
 
 ### 角色：设计师，不是前端工程师
 
@@ -209,12 +209,12 @@ package.json               固定版本的 Playwright 与 axe-core，只给仓�
 
 | 脚本 | 做什么 |
 | --- | --- |
-| `capture.mjs` + `lib/capture-core.mjs` | Playwright 截图：地址 × 视口 × 明暗 × 状态；语言与时区（`--locale`、`--timezone`）；复用登录态、校验构建标记、移除同意弹窗；遇到反爬页、空白页、报错页时以非零码退出；`--sheet` 出联系表；报告里有批次标识和每张图的摘要，`--freeze` 冻结交给评审的那一批；路由表里每条路由可以有自己的视口，一次运行拍完一份样稿的各个帧；整页截图超过 Chrome 能画的高度时判失败；`--keep-animations` 截动效定格帧，`--forced-colors` 截强制颜色 |
+| `capture.mjs` + `lib/capture-core.mjs` | Playwright 截图：地址 × 视口 × 明暗 × 状态；语言与时区（`--locale`、`--timezone`）；触屏平板（`--touch`）；复用登录态（带登录时默认不动任何弹窗和横幅）、校验构建标记、移除同意弹窗；遇到反爬页、空白页、报错页时以非零码退出；`--sheet` 出联系表；报告里有批次标识和每张图的摘要，`--freeze` 冻结交给评审的那一批；路由表里每条路由可以有自己的视口，一次运行拍完一份样稿的各个帧；整页截图超过 Chrome 能画的高度时判失败；`--keep-animations` 截动效定格帧，`--forced-colors` 截强制颜色 |
 | `shot.sh` | 零依赖兜底（Chrome 命令行），检测项比 capture.mjs 少 |
 | `lint.mjs` | 渲染后页面的确定性底线检查。不过就以退出码 1 结束的：文字对比度（计算加实测）、横向溢出、无名控件，加 `--platform` 或 `--touch` 时的点击区域、`--above-fold` 点名的元素没有完整落在首屏（可按视口分别给选择器），加 `--strict` 时的 target-size 与 img-alt；只报警告的：默认情况下的点击区域、被截断的文字、被 html/body 裁掉的横向溢出、`transition: all`、减少动效、中文排版、token 漂移（只在同一次运行内比较，即同一视口、同一主题）等 |
 | `record.mjs` | 给以动效为主的方向录片段：`enter`（入场）、`click`、`scroll` 三种模式，输出 H.264 和封面图；没有 ffmpeg 时保留 `.webm`，退出码 1 |
 | `serve_board.py` | 在局域网上分享方案板（标准库）：默认绑定本机的局域网地址、不带令牌，`--host 127.0.0.1` 只给本机用，`--cert` / `--key` 提供 https |
-| `color_tools.py` | WCAG / APCA 对比度、OKLCH 色阶、色觉模拟 `cvd`、`matrix --from tokens.css` |
+| `color_tools.py` | WCAG / APCA 对比度、OKLCH 色阶、色觉模拟 `cvd`、`matrix --from tokens.css`（一个配对都没查到时退出 2） |
 | `catalog.py` | 查资源目录：`find` / `show` / `route` / `recipes` / `domains`（标准库） |
 | `seed.py` | 发散时的种子抽取：由 brief、轮次和用户种子决定哪些参照上方案板、谁领头；行尾 `pinned` 的用户参照单独占位、退出随机池，避免重复 |
 | `feedback_status.py` | 自检：这份安装的反馈采集是开是关、条目写到哪、为什么（标准库，macOS / Linux / Windows） |
@@ -263,7 +263,7 @@ package.json               固定版本的 Playwright 与 axe-core，只给仓�
 - **缩略图是 1280×800 的首屏。** 站点改版后会过时，每次运行都会复检像素；5 条拿不到可用图的用排字卡。
 - **站点只在 macOS Chrome 上人工看过。** 中文用系统字体，Windows、Android 上的中文字形和行高没有核对过；CI 的冒烟测试在 Linux Chromium 上跑，只检查机械项。唯一的网络字体（拉丁 Source Serif 4）来自 jsDelivr，加载不到时退回系统衬线体。
 - **样机框是结构示意**，不是官方 UI kit。
-- **不支持把单个 skill 上传到 claude.ai 或 Skills API。** 各 SKILL.md 带着 WorkBuddy 需要的 frontmatter 字段，不在这两处允许的字段之内，按官方文档会被拒绝（没有实际上传验证）。
+- **单个 skill 上传到 claude.ai 或 Skills API 没有实测过。** `skills/` 里的 SKILL.md 带着 WorkBuddy 需要的 frontmatter 字段，不能直接上传；要用 `scripts/pack-skills.py` 打出的副本，它们通过了官方 skill-creator 的 `quick_validate.py`，但没有实际上传过。单独安装时找不到相邻的 skill，怎么办写在各 SKILL.md 里。
 
 ## 维护
 
@@ -279,6 +279,7 @@ python3 scripts/build-research-index.py      # 加了或复核了来源之后重
 scripts/collect-feedback.py                  # 聚合反馈（--check / --archive / --import）
 scripts/evolve.sh --dry-run                  # 看无人值守的反馈消化会做什么
 scripts/pack-workbuddy.py                    # 打 WorkBuddy 上传包到 dist/workbuddy/（--check 只校验）
+scripts/pack-skills.py                       # 打单个 skill 的上传包到 dist/skills/，去掉 WorkBuddy 专用字段（--check 只校验）
 ```
 
 按改动类型：
@@ -291,6 +292,6 @@ scripts/pack-workbuddy.py                    # 打 WorkBuddy 上传包到 dist/w
 
 ## 版本与许可
 
-skill 版本记录在各 `SKILL.md` frontmatter 的 `metadata.version`（`design-studio` 的版本就是 suite 版本，suite 当前 0.21.1），遵循语义化版本，作用于契约（模式、交付物、产出目录结构、reference 路径）；`0.x` 期间契约仍在定型。每次迭代都记在 `CHANGELOG.md`；逐来源的抓取日期与复核期限见 `research/INDEX.md`。
+skill 版本记录在各 `SKILL.md` frontmatter 的 `metadata.version`（`design-studio` 的版本就是 suite 版本，suite 当前 0.22.0），遵循语义化版本，作用于契约（模式、交付物、产出目录结构、reference 路径）；`0.x` 期间契约仍在定型。每次迭代都记在 `CHANGELOG.md`；逐来源的抓取日期与复核期限见 `research/INDEX.md`。
 
 原创内容（skill、脚本、目录条目、研究综合、评测、页面）以 [MIT](LICENSE) 许可发布；许可范围和第三方材料的说明见 [NOTICE](NOTICE)。目录里出现的站点名称和商标归各自所有者；`research/sources/` 是第三方作品的转述式学习摘要，原文版权归原作者，其中 `research/sources/shape-of-ai.md` 按其来源的 CC BY-NC-SA 许可提供。

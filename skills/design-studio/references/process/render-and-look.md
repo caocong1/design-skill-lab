@@ -87,8 +87,9 @@ Each was hit in real runs; the first two were re-verified on Chrome 153.
   (in a manifest, `"touch": false` on that route), or its hover styles drop out of the image and a
   critic reads the warnings as failed targets (a 320 px drawer, 2026-10 host round).
   `capture-report.json` records `touch` per capture. At 600 px and wider `lint.mjs --touch` or
-  `--platform` renders a tablet (coarse pointer, no hover, desktop user agent); `capture.mjs` has no
-  such switch and shows the pointer layout there, so the two can differ.
+  `--platform` renders a tablet (coarse pointer, no hover, desktop user agent); capture it with
+  `--touch` (in a manifest, `"touch": true`), or the image shows the pointer layout lint did not judge. `--full` loses touch on pages taller than
+  the viewport, phones included: judge `(pointer: coarse)` and `(hover: none)` layouts on viewport captures.
 - **Readiness.** Wait for `document.fonts.ready`, for lazy images (scroll through the page first)
   and for entrance animations to finish, or disable them. A fixed delay is not readiness.
 - **Fonts.** Confirm in the image that the intended face rendered: look at distinctive glyphs
@@ -136,8 +137,9 @@ Each was hit in real runs; the first two were re-verified on Chrome 153.
   keeps its language in a setting is still switched through the product itself (a URL parameter,
   or a setting the login script saves into the session). The report records both.
 - **Read-only.** Against shared servers a capture navigates and reads; no step submits, deletes or
-  changes data. Capture your own app on a public host (staging, production) with `--consent keep`.
-  There the default `auto` clicks only known consent tools' buttons, but removes overlays it takes
+  changes data. Capture your own app on a public host (staging, production) with `--consent keep`;
+  a run with a login (`--storage-state`, `--login-script`) keeps everything by default. Without one,
+  `auto` clicks only known consent tools' buttons, but removes overlays it takes
   for consent or newsletter prompts by their words (同意, 隐私, 订阅), and dialogs that name cookies:
   a state under review can be gone from the image. Never use `--consent dismiss` on your own app: it
   clicks buttons in any dialog, on local hosts too, which can send a write.

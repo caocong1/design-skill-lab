@@ -23,6 +23,8 @@ workbuddy/
 
 ## 打包与上传
 
+（把单个 skill 传到 claude.ai 或 Skills API，用 `scripts/pack-skills.py`，它会去掉 WorkBuddy 专用字段。）
+
 ```bash
 scripts/pack-workbuddy.py                # 生成 dist/workbuddy/*.zip（含校验）
 scripts/pack-workbuddy.py --check        # 在临时目录里完整打包并校验，不写任何文件

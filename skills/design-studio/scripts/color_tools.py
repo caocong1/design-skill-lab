@@ -48,7 +48,7 @@ matrix    Every fg x bg ratio. With --from, reads custom properties from a CSS f
           Tokens whose name ends in a number (--p-neutral-9, --blue-500) are primitives and are skipped.
           Only the text, ui and surface classes can be forced, with globs: --text 'brand-ink'
           --ui 'chip-edge*' --surface 'hero*'. On-X pairing, fills and exemptions follow the names.
-          Exit 1 when a required pair fails.
+          Exit 1 when a required pair fails, 2 when --from finds no pair to check (nothing was verified).
 scale     11-step OKLCH tonal scale (50-950) from a seed. Chroma follows the sRGB gamut boundary at each
           lightness, scaled by the seed's relative chroma, so yellows and cyans stay bright near their
           natural lightness instead of spiking and collapsing. Light steps lighter than the seed are
@@ -65,7 +65,8 @@ cvd       Simulates protanopia and deuteranopia (Vienot 1999) and tritanopia (Br
           trichromacy. Exit 1 when a pair is confusable: separate it by lightness or add a non-colour
           cue (label, shape, pattern).
 
-Exit: 0 all checks pass, 1 a pair fails (contrast, matrix, cvd), 2 unreadable colour, file or usage.
+Exit: 0 all checks pass, 1 a pair fails (contrast, matrix, cvd), 2 unreadable colour, file or usage, or no pair
+to check (matrix --from).
 
 Status (2026-09): the WCAG 2.x ratio is the conformance number (WCAG 2.2 = ISO/IEC 40500:2025).
 APCA Lc is informational only: APCA is not normative and is not in the current WCAG 3 Working Draft,
@@ -873,7 +874,12 @@ def matrix_from_css(args):
         if not any(r['rows'] for r in report.values()):
             print('No fg/bg colour roles found. Name them (text, bg, surface, border...) or pass '
                   '--text/--ui/--surface globs.')
-    return 1 if failed else 0
+    if failed:
+        return 1
+    if not any(c and c['pass'] is not None for r in report.values() for row in r['rows'] for c in row['cells']):
+        print(f'No pair to check in {args.source}: nothing was verified.', file=sys.stderr)
+        return 2
+    return 0
 
 
 def matrix_rows(roles, mode):

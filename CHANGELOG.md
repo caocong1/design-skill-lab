@@ -12,6 +12,48 @@
 
 各 skill 的当前版本记录在对应 `SKILL.md` frontmatter 的 `metadata.version`；逐来源的抓取日期与复核期限见 `research/INDEX.md`（0.8.0 之前是 `analysis/SOURCE_INDEX.md`，已随 `analysis/` 删除）。下面旧版本条目里提到的路径保持原样，是当时的路径。
 
+## [0.22.0] - 2026-11-30
+
+处理剩下的提案：4 条全部或部分实施（P14、P16–P18），1 条实测后关闭（P10），2 条不做或保持现状（P20、P21），新增 P22。P3、P4、P5、P19 保留。MINOR：`capture.mjs` 有新参数，新增一个打包脚本；模式名、交付物、产出目录与 reference 路径都不变。
+
+可能影响现有用法的变化：
+
+- `color_tools.py matrix --from` 一个配对都没查到时退出 2（原来是 0）。
+- `capture.mjs` 带 `--storage-state` 或 `--login-script`（含路由表里的设置）时，默认的 `--consent auto` 不再移除任何横幅和浮层。登录后截公开网站要去掉横幅，用 `--consent dismiss`；它会点按钮，不要用在自己的应用上。
+
+### 脚本
+
+- `capture.mjs --touch`（路由表里写 `"touch": true`，P17）：600 px 及以上模拟触屏平板（粗指针、无悬停、桌面 UA），和 `lint.mjs --touch` 一致；`--no-touch` 可以覆盖路由表的设置。报告的 `touch` 也记录这种情况。
+- `capture.mjs --full`：整页截图超过视口高度时，Chrome 会丢掉触屏模拟，拍到鼠标布局，手机尺寸也一样。这是原来就有的问题，这次才发现。现在有触屏截图带 `--full` 时会给出提示，`--help` 也写明了；修法见 P22。
+- `capture.mjs`：带登录的运行视为自己的应用（P18）。横幅本身可能就是要评审的状态，自动移除会让它从截图里消失。
+- `color_tools.py matrix --from`：没有查到任何配对时退出 2，并在 stderr 写明什么都没验证（P16）。空文件、读错文件、角色全在被跳过的块里，都不再算通过。
+- 新增 `scripts/pack-skills.py`（P14）：为每个 skill 打一个可单独上传的 zip，放进 `dist/skills/`，SKILL.md 只保留 Agent Skills 规范允许的六个字段。`skills/` 里的源文件不变；`--check` 不写文件，已进 CI。
+
+### 指引
+
+- `process/render-and-look.md`：平板用 `--touch` 截图；触屏布局要看只拍视口的截图；带登录的运行默认不动横幅和浮层。
+- `fundamentals/color.md`：写明 `matrix --from` 退出码 2 的含义。
+- `README.md`：更新脚本表、打包命令和已知局限，`iterate-design-lab` 的版本由过时的 0.3.0 更正。`iterate-design-lab` 0.4.0 → **0.4.1**：发版时两个打包脚本都要通过 `--check`。`workbuddy/README.md` 加一句指向新脚本。
+
+### 触发抽查（P10）
+
+- 第一次在真实宿主里抽查：Claude Code 2.1.332、claude-opus-5-5，共 54 次会话，旁边装着另一个落地页设计 skill。
+  - 宿主 D 的原话，0.13.0 和 0.21.1 的描述各 3 次，6 次都选了 design-studio，没有复现当时的选错。
+  - 16 条冲突行用 0.21.1 的描述各 3 次：计分的 15 条（45 次会话）全部正确；不计分的 t038 三次都选了 critique-design。
+  - 没有复现，所以描述不改。抢先的是哪个 skill 并不知道，这次用的是推测；这些数字不能当作触发率。
+- 抽查脚本第一次跑时，没选 skill 就结束的 9 次会话都没记下结果；只看有结果的会话，会漏掉全部 `none`。修好后补跑了这 9 次。数据和局限见 `evals/run_triggers.md`。
+
+### 验证
+
+- 闸门 G1–G9、`npm run test:scripts`（70/70）、`test-color-tools.py`（18/18）、其余 Python 自测、`npm run test:evals` 和两个打包脚本的 `--check` 全部通过。
+- 换回 0.21.1 的脚本，验证了 P16、P17、P18 各自的新用例都会失败；`--full` 提示的用例没有这样对照过。
+- 官方 skill-creator 的 `quick_validate.py`：打包前三个 skill 都被拒绝，原因正是那 8 个字段；打包后三个副本都通过。解压比对，除 SKILL.md 去掉的字段外，其余文件逐字节相同。
+
+### 未验证
+
+- 没有实际上传到 claude.ai 或 Skills API。
+- 改动只在 macOS 上跑过；Linux 和 Windows 要等 CI。
+
 ## [0.21.1] - 2026-11-30
 
 第二轮评测重评两组（P15，主人批准）。PATCH：更正已发布的评测数据；skill 的内容不变，只改版本号。

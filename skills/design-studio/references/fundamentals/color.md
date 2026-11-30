@@ -115,7 +115,7 @@ changes. What the numbers decide:
 python3 "$S/color_tools.py" contrast "<fg>" "<bg>" ["<fg>" "<bg>" ...]   # WCAG ratio + APCA Lc; exit 1 below --min (4.5)
 python3 "$S/color_tools.py" contrast "<border>" "<bg>" --min 3           # UI boundaries, icons, large text
 python3 "$S/color_tools.py" matrix --fg "<t1>,<t2>" --bg "<b1>,<b2>" --apca
-python3 "$S/color_tools.py" matrix --from tokens.css --mode both          # every role pair, both modes
+python3 "$S/color_tools.py" matrix --from tokens.css --mode both          # every role pair, both modes; exit 2: no pair to check
 ```
 
 `matrix --from` classifies roles by token name (text, ui, on-X, decor, fill, surface) and applies

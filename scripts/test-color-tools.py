@@ -267,11 +267,21 @@ def case_malformed_input_exits_2():
         done = run(*args)
         assert done.returncode == 2 and 'Traceback' not in done.stderr, (args, done.returncode, done.stderr)
     for body in ('light-dark(#111)', 'light-dark()', 'light-dark(#111, #eee, #000)'):
-        done, rep = matrix(f':root {{ --bg: #fff; --text: {body}; }}')
+        done, rep = matrix(f':root {{ --bg: #fff; --text-muted: #595959; --text: {body}; }}')
         assert done.returncode == 0 and 'light-dark() needs two colours' in rep['skipped']['--text'], (body, done.stdout)
     for encoding in ('latin-1', 'utf-16'):
         done = run('matrix', '--from', css(f'{encoding}.css', ':root { --text: #111; /* café */ }', encoding))
         assert done.returncode == 2 and 'Traceback' not in done.stderr and 'not UTF-8' in done.stderr, done.stderr
+
+
+def case_no_pair_to_check_exits_2():
+    """A file with no pair to check (empty, no surface, only unchecked roles) exited 0, the code for a pass."""
+    for text in ('', ':root { --text: #111; }', ':root { --bg: #fff; --border: #ccc; --accent: #06c; }',
+                 '@media (prefers-contrast: more) { :root { --bg: #fff; --text: #000; } }'):
+        done, rep = matrix(text)
+        assert done.returncode == 2 and 'nothing was verified' in done.stderr and rep, (text, done.returncode, done.stderr)
+    assert matrix(':root { --bg: #fff; --text: #111; }')[0].returncode == 0
+    assert matrix(':root { --bg: #fff; --text: #999; }')[0].returncode == 1
 
 
 CASES = [v for k, v in list(globals().items()) if k.startswith('case_')]

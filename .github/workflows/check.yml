@@ -34,10 +34,11 @@ jobs:
           python3 scripts/test-color-tools.py
           python3 scripts/test-catalog.py
           python3 scripts/test-check-links.py
-      - name: Gate self-test and WorkBuddy pack check
+      - name: Gate self-test and package checks
         run: |
           python3 scripts/test-gates.py
           python3 scripts/pack-workbuddy.py --check
+          python3 scripts/pack-skills.py --check
 
   windows:
     runs-on: windows-latest
