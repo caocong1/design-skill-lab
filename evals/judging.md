@@ -281,11 +281,14 @@ Save the result as `runs/<date>/<brief>/<arm>-s<k>/rationale-check.json` (`funct
 ## 12. Registered for round 3 (2026-11-30)
 
 **Status: registered, not run.** On 2026-11-30 the owner chose to register the round-3 scale now (proposal P6 in
-`feedback/proposals.md`). The text below was drafted by agents and the owner has not reviewed it line by line: the
-owner may change it, with a dated note, until the first round-3 run; after that it is fixed.
+`feedback/proposals.md`). The text below was drafted by agents and the owner has not reviewed it line by line. Later
+that day, after round 2's two sets were judged again, the owner left the decision on changes to the agent, which kept
+the rules and added one: "One set of judging conditions" in 12.9. Changes, each with a dated note, are possible until
+the first round-3 run; after that it is fixed.
 It changes nothing about rounds 1 and 2: they were reported under sections 1-11 as they stood, and their numbers
-stay as reported. For round 3, where this section and sections 1-11 differ, this section wins. Round 3 does not start until every item in 12.10 is done and checked. The P5 ablation arm (suite without the
-fresh critic) is out of scope: round 3 has two arms, `no-skill` and the suite at the commit pinned in 12.10, and
+stay as reported. For round 3, where this section and sections 1-11 differ, this section wins.
+Round 3 does not start until every item in 12.10 is done and checked. The P5 ablation arm (suite without the fresh
+critic) is out of scope: round 3 has two arms, `no-skill` and the suite at the commit pinned in 12.10, and
 nothing here prepares a third.
 
 ### 12.1 Why: what round 2 says about the instrument
@@ -508,9 +511,20 @@ anchor examples. The name-swap test stays (section 6) and section 11 keeps flagg
   without alt) and every "not measured" item is opened next to the canonical frame it names. The record,
   `<brief>/judging/s<k>/facts-check.json`, lists item, frame, `confirmed` or `false`, and who checked. No packet is
   built without a complete record. A false fact is a protocol error: fix the tool, add a self-test fixture that fails
-  on the old tool, re-measure every arm of every brief, check again, then build packets. Found after judging: the
-  round-2 rule applies (re-judge all arms of that set, keep the superseded replies). The judges' `facts.md` is
+  on the old tool, re-measure every arm of every brief, check again, then build packets. Found after judging:
+  judge again under "One set of judging conditions" below, and keep the superseded replies. The judges' `facts.md` is
   unchanged in form; the record goes in the report's failures section.
+- **One set of judging conditions** (added 2026-11-30). When two round-2 sets were judged again, the unchanged legacy
+  screen fell from 2.39 to 1.89: scores shift between batches of sessions. So:
+  - Each counted or shadow panel (J or S) judges the whole round in one batch, with one model id and one host version,
+    both recorded. Every prompt is kept verbatim with the replies.
+  - After a protocol error, that panel judges **every** set of the round again in one new batch, not only the affected
+    set. Only the corrected facts, and the prompt if the prompt was the error, may change. The new batch counts whatever
+    it says; the first is kept and reported beside it.
+  - A session that failed (section 8) is not a protocol error: it starts afresh under the same model id, host version
+    and prompt. If the host version or model id is no longer available, the whole panel starts a new batch.
+  - The legacy screen R is scored in brief 06 as before. If a panel judges the round twice, report R from both batches;
+    it shows how far the scale shifted, and no score is adjusted with it.
 - **Metering**: every judge session (both orders, both panels), facts-check session and rationale check records wall
   seconds, tokens and dollars next to its reply; human time in minutes per set. The report's cost section adds
   judging cost per round, per judged set and per panel to design cost per arm.

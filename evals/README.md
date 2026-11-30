@@ -284,7 +284,7 @@ path and sha256 in `run.json`.
 - Publish every round, including losses and embarrassing failures. A brief where no-skill wins is reported in the
   headline, not in a footnote.
 - No cherry-picking. Reruns follow judging.md section 8 only. Never re-judge because a result was disappointing; if a
-  protocol error is found, re-judge all arms of that brief and record why.
+  protocol error is found, re-judge all arms of that brief and record why (round 3: every set, judging.md 12.9).
 - Do not edit a brief or its judge notes after seeing a round's outputs and then re-score that round.
 - The suite's own falsifiability condition applies: if independent judges do not score the suite above no suite, the
   suite is what changes, not the eval. Say so in the CHANGELOG and the README.
