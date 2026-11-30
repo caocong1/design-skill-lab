@@ -9,7 +9,7 @@ review_by: 2027-01-30
 # Colour
 
 A palette becomes a system when every colour has a role and every foreground/background pair that
-can occur has a computed contrast. Compute with `$S/color_tools.py` (`S` = `skills/design-studio/scripts`; run `--help` first; it
+can occur has a computed contrast. Compute with `$S/color_tools.py` (`S`: SKILL.md > Tools; run `--help` first; it
 lists the subcommands your copy has). Never estimate a ratio and never hand-pick a ramp.
 
 Contents: strategy · build the ramps · steps to roles · derived states · contrast · colour vision ·
@@ -58,9 +58,10 @@ Pick the stance before any hue. The `bolder` and `quieter` operators move one ru
    backgrounds takes them from a mix, `color-mix(in oklab, var(--green-500) 12%, var(--neutral-50))`,
    or from a second ramp seeded at lower chroma (`"oklch(0.63 0.08 149)"`). Mix in `oklab`: `in oklch`
    drags the hue when one side is a grey written with hue 0 ([token-formats](../process/token-formats.md)).
-4. Tint neutrals toward the brand hue, warm or cool, never both, and keep them faint (under about
-   5 % HSB saturation; `--neutral` does this). Near-black and near-white for large areas, not
-   `#000` and `#fff`.
+4. Tint neutrals toward the brand hue, warm or cool, never both, and keep them faint: `--neutral`
+   caps OKLCH chroma at 0.02, tapering at the ends. Judge the tint by that chroma, not by HSB
+   saturation, which overstates it on dark steps (about 4-8 % at 50, up to about 24 % at 950).
+   Near-black and near-white for large areas, not `#000` and `#fff`.
 5. Palette colours differ in lightness, not only in hue, so they survive greyscale and colour-vision
    deficiency.
 
@@ -118,9 +119,13 @@ python3 "$S/color_tools.py" matrix --from tokens.css --mode both          # ever
 ```
 
 `matrix --from` classifies roles by token name (text, ui, on-X, decor, fill, surface) and applies
-4.5 or 3 accordingly; force a role it misreads with `--text`, `--ui` or `--surface` globs. Record
-the matrix in DESIGN.md. `$S/lint.mjs` measures contrast on the rendered page, which catches
-pairs the tokens never declared: text on images, translucent layers, hover states.
+4.5 or 3 accordingly. Only the text, ui and surface classes can be forced, with `--text`, `--ui`
+and `--surface` globs; on-X pairing (`on-accent`, `text-on-accent`), inverse text on inverse
+surfaces, fills (scrim, surface-tint, `*-bold`) and the no-minimum rule for `*-disabled` follow the
+token names. Record the matrix in DESIGN.md. `$S/lint.mjs` measures contrast on the rendered page,
+which catches pairs the tokens never declared: text on images, translucent layers. It never
+hovers; its other limits are in `--help` (touch runs sample only the first viewport; generated
+content, field values and input button labels are not checked).
 
 | Pair (WCAG 2.2) | AA minimum |
 | --- | --- |
@@ -136,7 +141,8 @@ pairs the tokens never declared: text on images, translucent layers, hover state
   `rgb(r g b / a)` and composites). Measure glass on the rendered backdrop ([materials](materials.md)).
 - Report APCA (the `Lc` in the output) beside the WCAG ratio, never instead of it: it is not a
   conformance measure (status in [accessibility](accessibility.md)). ARC Bronze rough guide: body
-  text Lc 75 minimum (90 preferred), other content text 60, large text over 36 px 45.
+  text Lc 75 minimum (90 preferred), other content text 60, large text over 36 px 45 (compare
+  |Lc|; a negative Lc means light text on a darker background).
 - `contrast-color()` returns only black or white, and its spec promises about 3:1: verify body text
   yourself.
 - Which law requires which WCAG version in which market: [accessibility](accessibility.md).
@@ -171,6 +177,10 @@ Re-map roles; never invert.
   re-tinted illustration). A white-boxed image on a dark surface is a finding.
 - Increased contrast: Apple platforms expect an increased-contrast variant of every custom colour,
   light and dark; on the web, honour `prefers-contrast: more` with the strong steps.
+- Check each variant block too. `matrix --from` checks the default theme and names the
+  `prefers-contrast`, `forced-colors`, `color-gamut` and named `[data-theme=X]` blocks it left out on
+  "skipped block" lines; check each on its own with `--scope <text from that line>`, for example
+  `--scope prefers-contrast`.
 - Forced colours (Windows contrast themes) replace backgrounds, shadows and gradients with system
   colours. Give every control a border (`1px solid transparent` is enough; forced colours paint it)
   so boundaries survive, and never carry state in background colour alone.
@@ -182,8 +192,9 @@ Re-map roles; never invert.
   areas.
 - Semi-transparent borders and overlays change with what is beneath them: check each surface.
 - Display P3: put accents that exceed sRGB behind `@media (color-gamut: p3)`, with the sRGB value as
-  the default (a linter such as stylelint-gamut can enforce it). Keep text and data colours in sRGB
-  so they read the same on every screen.
+  the default (a linter such as stylelint-gamut can enforce it), and check the block with
+  `--scope color-gamut` (above). Keep text and data colours in sRGB so they read the same on every
+  screen.
 - Gradient text on headings is a dated tell ([anti-slop](anti-slop.md)) and fails contrast at its
   light end.
 

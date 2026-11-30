@@ -8,9 +8,9 @@ review_by: 2027-01-30
 
 # Stack notes
 
-How a finished design lands in each stack. Versions, APIs and support data are perishable, dated
-2026-09-27: confirm them against the host's installed versions (lockfile first). Kit and tooling picks
-without a source id are practice. Design side: [platforms](../../design-studio/references/platforms/README.md),
+How a finished design lands in each stack. Versions and APIs are perishable: confirm them against the
+host's installed versions (lockfile first). Kit and tooling picks without a source id are practice.
+Design numbers live in the linked owner files; this one keeps the API names. Design side: [platforms](../../design-studio/references/platforms/README.md),
 [materials](../../design-studio/references/fundamentals/materials.md); layout and bars per toolkit:
 [portable-mockups](../../design-studio/references/fundamentals/portable-mockups.md). Libraries: `design-studio/scripts/catalog.py find <stack> --domain code`.
 
@@ -40,7 +40,7 @@ web overlays and form controls are in the web primitives table below.
 | toast, snackbar | none on iOS: build the overlay the design draws | `SnackbarHost` + `Snackbar` | `ScaffoldMessenger.showSnackBar` | `promptAction.showToast` | `wx.showToast` (1.5 s; never for errors) |
 | menu, select | `Menu`, `Picker` | `DropdownMenu`, `ExposedDropdownMenuBox` | `MenuAnchor`, `DropdownMenu` | `bindMenu`, `Select` | `picker` |
 | switch | `Toggle` | `Switch` | `Switch.adaptive` | `Toggle({ type: ToggleType.Switch })` | `switch` |
-| segmented control | `Picker` + `.pickerStyle(.segmented)` | connected `ButtonGroup` (1.5 beta); M3 Expressive retires `SegmentedButton` | `SegmentedButton`, `CupertinoSlidingSegmentedControl` | `SegmentButton` | kit tabs (`van-tabs`, `t-tabs`) |
+| segmented control | `Picker` + `.pickerStyle(.segmented)` | connected `ButtonGroup` (material3 1.5); M3 Expressive retires `SegmentedButton` | `SegmentedButton`, `CupertinoSlidingSegmentedControl` | `SegmentButton` | kit tabs (`van-tabs`, `t-tabs`) |
 | search | `.searchable`; `Tab(role: .search)` | `SearchBar`, `DockedSearchBar` | `SearchAnchor` | `Search` | kit search (`van-search`, `t-search`) |
 | date, time | `DatePicker` | `DatePicker`, `TimePicker` | `showDatePicker`, `CupertinoDatePicker` | `DatePicker`, `TimePicker` | `picker mode="date"` / `"time"` |
 
@@ -64,20 +64,20 @@ Status for each row, dated, and what "Baseline YYYY" means for your users: desig
 
 | Need | Use | Fallback and traps |
 | --- | --- | --- |
-| Menu, toggletip, picker, non-modal panel | `popover` (`auto` light-dismiss or `manual`) | top layer, Esc and focus return come free. `popover="hint"` and hover interest invokers are limited: hover tooltips still need JS and must meet WCAG 1.4.13 |
+| Menu, toggletip, picker, non-modal panel | `popover` (`auto` light-dismiss or `manual`) | top layer, Esc and focus return come free. Hover tooltips still need JS and must meet WCAG 1.4.13 |
 | A button opens or closes a dialog or popover | `command` + `commandfor` | a click handler for older engines |
-| Modal | `<dialog>` + `showModal()` | `closedby` is limited (no Safari): keep a close button and Esc |
-| Tooltip, menu, coach-mark placement | anchor positioning + `position-try-fallbacks` | spec and test the fallback order; `position-visibility: anchor-valid / anchor-visible` is Chrome 157 and Safari 27, no Firefox; animating anchored elements is enhancement; older engines get a JS positioner behind `@supports (anchor-name: --a)` |
-| State and shared-element transitions | same-document view transitions | skip under reduced motion; cross-document (MPA) and element-scoped transitions are limited: enhancement only |
-| Enter from `display: none` | `@starting-style` + `transition-behavior: allow-discrete` | exits out of `display: none` and the `overlay` property are limited: exits degrade to an instant hide |
+| Modal | `<dialog>` + `showModal()` | never rely on `closedby`: keep a close button and Esc |
+| Tooltip, menu, coach-mark placement | anchor positioning + `position-try-fallbacks` | spec and test the fallback order; `position-visibility` and animating anchored elements are enhancement; older engines get a JS positioner behind `@supports (anchor-name: --a)` |
+| State and shared-element transitions | same-document view transitions | skip under reduced motion; cross-document (MPA) and element-scoped transitions are enhancement only |
+| Enter from `display: none` | `@starting-style` + `transition-behavior: allow-discrete` | exits out of `display: none` must degrade to an instant hide |
 | Auto-growing textarea, chat composer | `field-sizing: content` + `max-height` | JS autosize for older engines |
-| Light and dark tokens | `color-scheme` + `light-dark()` | engines before Chrome 123, Firefox 120, Safari 17.5 need the light restatement under `@supports not` (tokens.css starter) |
+| Light and dark tokens | `color-scheme` + `light-dark()` | older engines need the light restatement under `@supports not` (tokens.css starter; when to keep it: web section 4) |
 | Hover, pressed, subtle derivatives | relative colour `oklch(from var(--c) ...)`, `color-mix()` | OKLCH is safe everywhere |
-| Text colour on a fill | `contrast-color()` | black or white only, and the spec promises about 3:1: compute 4.5:1 body pairs yourself |
+| Text colour on a fill | `contrast-color()` | black or white only: compute the pairs yourself |
 | Component-scoped styles | `@scope` | if the host already scopes (CSS modules, Vue `scoped`), keep that |
-| A component responds to its container | size container queries; style queries `@container style(--x: y)` | scroll-state queries are Chrome only |
+| A component responds to its container | size container queries; style queries `@container style(--x: y)` | never depend on scroll-state queries |
 | Staggers and distributions | `sibling-index()`, `sibling-count()` | static delays, or none |
-| Optical centring in buttons and badges | `text-box: trim-both cap alphabetic` | edge values lack Firefox data: check the render |
+| Optical centring in buttons and badges | `text-box: trim-both cap alphabetic` | check the render in Firefox |
 | A designed native select | `appearance: base-select`, `::picker(select)` | the classic control must still look right; always set `background-color` and `color` on `<select>` (Windows dark mode) |
 | Animated accordion | `::details-content`, exclusive `<details name>` | - |
 
@@ -87,14 +87,13 @@ motion. Design-side capability table: [web](../../design-studio/references/platf
 
 ### Implementation rules
 
-- `color-scheme` on `html` (scrollbars, form controls); `theme-color` matches the page background.
-  Layout traps: `min-width: 0` on flex children that truncate; `scrollbar-gutter: stable`;
-  `env(safe-area-inset-*)` is 0 without `viewport-fit=cover`; `100dvh` for app shells, `100svh` for heroes.
+- `color-scheme`, `theme-color`, safe-area insets, `dvh` / `svh` and mobile input size: [web](../../design-studio/references/platforms/web.md)
+  section 2. Layout traps: `min-width: 0` on flex children that truncate; `scrollbar-gutter: stable`.
 - Type: `text-wrap: balance` on headings (`pretty` is enhancement); `font-variant-numeric: tabular-nums`
-  in tables; metric-matched fallback fonts; mobile inputs at 16 px or more, or iOS zooms.
+  in tables; metric-matched fallback fonts.
 - CJK: set `lang` on the element (`zh-Hans`, `ja`): line breaking and glyph choice depend on it.
-  `line-break: strict` for UI copy. `text-spacing-trim` is Chromium only and `text-autospace` Firefox
-  and Safari only: enhancement both. Rules: [cjk-typography](../../design-studio/references/fundamentals/cjk-typography.md).
+  `line-break: strict` for UI copy. `text-autospace: normal` / `no-autospace` natively; its finer values
+  and `text-spacing-trim` are enhancement (status: web section 4). Rules: [cjk-typography](../../design-studio/references/fundamentals/cjk-typography.md).
 - Locale through `Intl.*`, never hand-formatted. SSR: output that depends on time, locale or randomness
   matches between server and client; inputs keep focus and value through hydration.
 - Images: `width` / `height` or `aspect-ratio`, `srcset` / `sizes`, lazy below the fold. A muted,
@@ -143,22 +142,19 @@ Behaviour from the kit or a headless layer; the look from tokens through the kit
 - MCP Apps widgets (Claude, ChatGPT, VS Code, M365 Copilot and others): build on the MCP Apps bridge
   (`@modelcontextprotocol/ext-apps`: `App`, `applyHostStyleVariables`, `applyHostFonts`). ChatGPT's
   `window.openai` is only for its extras, behind feature detection.
-- Ship a fallback for every host variable you use (hosts send any subset, often as `light-dark()`);
-  spacing stays yours; set `prefersBorder` explicitly; pad by `safeAreaInsets`; handle `inline`,
-  `fullscreen` and `pip`, including a mode you did not request; fullscreen drops the outer radius.
-- The default CSP blocks remote fonts, images and scripts unless `_meta.ui.csp` declares their origins.
-  Tool arguments can arrive only after the user approves: build that pending state. The resource URI
-  is a cache key (ChatGPT may serve a cached widget for up to an hour): a breaking UI change gets a new URI.
+- Host rules to build to (a fallback per host variable, `prefersBorder`, `safeAreaInsets`, the display
+  modes `inline`, `fullscreen` and `pip`, `_meta.ui.csp` origins, the resource URI as a cache key):
+  [embedded-hosts](../../design-studio/references/platforms/embedded-hosts.md) section 3. Tool
+  arguments can arrive only after the user approves: build that pending state.
 - Single-file artifact hosts: build with Vite or Parcel, then inline everything into one HTML file.
-  Design side: [embedded-hosts](../../design-studio/references/platforms/embedded-hosts.md).
 
 ## Flutter
 
 - `ThemeData(colorScheme:, textTheme:, ...)` with component themes (`FilledButtonThemeData`, ...) and a
   `ThemeExtension` for custom roles (status, spacing, motion); no literal colours or paddings in widgets.
-- Adaptive: `LayoutBuilder` / `MediaQuery.sizeOf`; name Material's breakpoints (compact < 600, medium
-  600-839, expanded 840-1199, large 1200-1599, extra-large >= 1600 dp); `SafeArea`; `NavigationBar` >
-  `NavigationRail` (extended) by width. M3 Expressive no longer recommends the navigation drawer.
+- Adaptive: `LayoutBuilder` / `MediaQuery.sizeOf` with Material's breakpoints named
+  ([layout-and-spacing](../../design-studio/references/fundamentals/layout-and-spacing.md#breakpoints));
+  `SafeArea`; `NavigationBar` > `NavigationRail` (extended) by width, never a drawer.
 - M3 Expressive: Material lists Flutter as unavailable for physics motion. Toolbars, button groups, split
   button, FAB menu: use them only if the installed Material library has them; otherwise build from
   primitives with the tokens, drive springs with `SpringSimulation` from the token values, report the gap.
@@ -173,12 +169,12 @@ Behaviour from the kit or a headless layer; the look from tokens through the kit
 ## SwiftUI and UIKit (iOS, iPadOS, macOS 26-27)
 
 - Colours in the asset catalogue with light, dark and increased-contrast variants; never hard-code
-  system colour values (they change: the iOS blue is now `#0088FF`). Text styles, or custom fonts with
+  system colour values (they change between releases). Text styles, or custom fonts with
   `relativeTo:` for Dynamic Type; SF Symbols at the text's weight; `symbolEffect` for state changes.
-- System containers first (`NavigationStack`, `TabView`, toolbars, sheets, `List`): built with the 26+
-  SDK they adopt Liquid Glass; with the 27 SDKs `UIDesignRequiresCompatibility` is ignored (no opt-out).
-  iOS 27 makes iPhone apps resizable (iPhone Mirroring, iPhone apps on iPad): lay out by size class,
-  never by device or orientation; test in Xcode's Device Hub.
+- System containers first (`NavigationStack`, `TabView`, toolbars, sheets, `List`): built with a current SDK they
+  adopt Liquid Glass; never count on `UIDesignRequiresCompatibility`. Lay out by size class, never by device or
+  orientation; test in Xcode's Device Hub. What each release changed, and the glass, tint and toolbar
+  rules: [ios](../../design-studio/references/platforms/ios.md).
 
 | The design says | SwiftUI | UIKit / AppKit |
 | --- | --- | --- |
@@ -195,8 +191,8 @@ Behaviour from the kit or a headless layer; the look from tokens through the kit
 | concentric corners | `ConcentricRectangle`, `rect(corners:isUniform:)` | `UICornerConfiguration`; AppKit 27 `.containerConcentric` |
 
 - iOS 27 API names changed after WWDC26: take them from the installed SDK. No glass in the content
-  layer, none on glass, no custom blur as glass; tint only the single primary action. iOS 27 `.automatic` scroll edges have their own look: revisit `.soft` / `.hard` overrides. Give
-  every non-text toolbar item a title too: overflow menus and iPhone Duo's vertical bars show it.
+  layer, none on glass, no custom blur as glass; tint only the primary action; a title on every
+  toolbar item. On iOS 27 revisit `.soft` / `.hard` scroll-edge overrides.
 - Check with Reduce Transparency, Increase Contrast and the iOS 27 transparency slider changed. Previews
   for every state, size class, colour scheme and Dynamic Type size.
 - macOS traps (2026-11 host): `.shadow` on a whole panel shadows every subview onto it (neighbours'
@@ -214,19 +210,21 @@ Behaviour from the kit or a headless layer; the look from tokens through the kit
   `MotionScheme.expressive()`. Read springs from `MaterialTheme.motionScheme` (`defaultSpatialSpec()`...),
   never hand-written `spring(...)`; `LocalMotionScheme` was removed in 1.5.0-alpha27.
 
-| material3, as of 2026-11-16 | stable 1.4.0 (2025-09-24) | 1.5.0-rc01 (2026-11-04), API frozen since beta |
+| material3 | 1.4.0 | 1.5.0 |
 | --- | --- | --- |
 | 64 dp flexible nav bar `ShortNavigationBar`; rails `WideNavigationRail`, `ModalWideNavigationRail` | yes | yes |
 | `MotionScheme.expressive()`, `MaterialExpressiveTheme`, emphasized type styles | internal | yes |
 | `HorizontalFloatingToolbar`, `FlexibleBottomAppBar` (docked), `ButtonGroup`, `SplitButtonLayout`, `FloatingActionButtonMenu`, flexible top app bars | no | public, not experimental |
-| `MaterialShapes`, `LoadingIndicator` | no | still experimental |
+| `MaterialShapes`, `LoadingIndicator`, `AppBarWithSearch` | no | experimental (opt in) |
 
-- On stable 1.4.0 with 1.5-only parts in the design: adopt the beta deliberately and record it, or build
-  those parts from primitives and report the gap. Never swap in a retired pattern (drawer, bottom app bar).
+- Which release is stable, dated: [android](../../design-studio/references/platforms/android.md) (code
+  availability). A host on 1.4 with 1.5-only parts in the design: upgrade to 1.5.0 (source-breaking:
+  `onValueChange` in `Slider` / `RangeSlider`, and state renames; read its release notes), or build those
+  parts from primitives and report the gap. Never swap in a retired pattern (drawer, bottom app bar).
 - Views: MDC-Android 1.14.0, the last stable Views release, has the Material3Expressive themes;
   `MotionUtils.resolveThemeSpringForce` reads theme springs (standard values); the FAB menu is unavailable.
 - Icons: Material Symbols vector drawables (fonts.google.com/icons), not `material-icons`. Adaptive: the
-  Material breakpoints listed under Flutter, `currentWindowAdaptiveInfo()`, edge-to-edge with insets,
+  same breakpoints (link under Flutter), `currentWindowAdaptiveInfo()`, edge-to-edge with insets,
   predictive back; dp for sizes, sp for text; test font scale 2.0.
 
 ## HarmonyOS (ArkUI, ArkTS)
@@ -235,27 +233,18 @@ Behaviour from the kit or a headless layer; the look from tokens through the kit
   referenced as `$r('app.color.surface')`. Use system resources (`$r('sys.color.font_primary')`) where the
   design uses system roles; material `colorInvert` only flips those. vp for layout, fp for text (fp
   follows the user's font scale).
-- Breakpoints by window, not device: `getWindowWidthBreakpoint()` (XS < 320, SM < 600, MD < 840,
-  LG < 1440, XL >= 1440 vp) and `getWindowHeightBreakpoint()` (aspect ratio < 0.8, < 1.2, >= 1.2);
-  `GridRow` defaults 320 / 600 / 840 vp; 4 / 8 / 12 columns.
-- 沉浸光感 (Immersive Light), from the design's material role:
-
-| Role in the design | `uiMaterial.ImmersiveStyle` |
-| --- | --- |
-| top floating bar | `ULTRA_THIN` + gradient blur |
-| bottom floating bar | `THIN` + gradient colour mask |
-| transient pop-up | `THICK` |
-| half-modal sheet, dialog | `ULTRA_THICK` |
-
-- Apply with `uiMaterial.ImmersiveMaterial` + `systemMaterial()`, or HDS `hdsMaterial` (`ADAPTIVE`). Device
-  tier (`MaterialLevel` EXQUISITE / GENTLE / SMOOTH) is separate from thickness: check `getSystemMaterialTypes()`.
-  Low-compute devices fall back to background, border and shadow: that fallback must look right. App switch:
-  `MaterialState` in `module.json5` metadata. `hdsMaterial`, floating `HdsTabs`: 6.1.0(23); MiniBar 6.1.1(24).
-- Bottom tabs: `HdsTabs` floating (56 vp capsule) or flat (48 vp); plain `Tabs` blurs with
-  `barOverlap(true)` + `barBackgroundBlurStyle` + a translucent `barBackgroundColor`. The guide's
-  floating widths for 2-3 tabs (168 / 184, 248 / 272 vp) differ from the HdsTabs default formula: set
-  the width from the design.
-- Immersive pages: `expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])`; title 56 vp, large 112.
+- Design numbers (breakpoints, material level per role, bar sizes, the API level each part needs):
+  [harmonyos](../../design-studio/references/platforms/harmonyos.md).
+- Breakpoints by window, not device: `getWindowWidthBreakpoint()` and `getWindowHeightBreakpoint()`.
+  `GridRow`'s own defaults stop at 320 / 600 / 840 vp: add the design's wider breakpoint.
+- 沉浸光感 (Immersive Light): set the design's level (`uiMaterial.ImmersiveStyle`) with
+  `uiMaterial.ImmersiveMaterial` + `systemMaterial()`, or HDS `hdsMaterial` (`ADAPTIVE`), plus its edge
+  treatment. Device tier (`MaterialLevel`) is separate from the level: check `getSystemMaterialTypes()`,
+  and build the low-compute fallback the design draws. App switch: `MaterialState` in `module.json5` metadata.
+- Bottom tabs: `HdsTabs`, floating or flat; plain `Tabs` blurs with `barOverlap(true)` +
+  `barBackgroundBlurStyle` + a translucent `barBackgroundColor`. The HdsTabs default width is not the
+  guide's: set the width from the design.
+- Immersive pages: `expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])`.
 - Icons: HarmonyOS Symbol (`SymbolGlyph`); the selected tab bounces with `BounceSymbolEffect`. HarmonyOS
   Sans is the system face: use it, never bundle a modified copy.
 
@@ -265,9 +254,9 @@ Behaviour from the kit or a headless layer; the look from tokens through the kit
   `wx.getMenuButtonBoundingClientRect()`, status bar and safe area from `wx.getWindowInfo()` (not the
   unmaintained `wx.getSystemInfo`). Tokens as CSS variables on `page`; dark mode via `"darkmode": true`
   in `app.json`, a `theme.json` and `@media (prefers-color-scheme: dark)` in WXSS.
-- 适老化: read `fontSizeScaleFactor` / `fontSizeSetting` from `wx.getAppBaseInfo()`. Care mode scales
-  type, graphics and buttons 1.4x with spacing fixed. Custom navigation bars (x1.18 above standard) and
-  custom tab bars must be adapted by hand. Icon hit areas +12 pt; floor 40 x 40 pt.
+- 适老化: read `fontSizeScaleFactor` / `fontSizeSetting` from `wx.getAppBaseInfo()` and scale to the
+  factors in [mini-programs](../../design-studio/references/platforms/mini-programs.md); custom
+  navigation and tab bars must be adapted by hand.
 - Kits (WeUI, Vant Weapp, TDesign) themed through their CSS variables; uni-app and Taro: check how they
   convert rpx and px. Package-size limits: compress images, host large media, don't bundle CJK fonts.
   Skyline renderer: check each CSS feature. Preview on real iOS and Android devices. Alipay (`my.`)
@@ -282,8 +271,9 @@ Behaviour from the kit or a headless layer; the look from tokens through the kit
 - WinUI 3 (Windows App SDK 2.6.5, 2026-11-03; docs say "WinUI" and "WinUI 3"): `Window.SystemBackdrop =
   new MicaBackdrop()` (`BaseAlt` under tabbed title bars) once as the base, transparent layers above;
   `DesktopAcrylicBackdrop` or a `SystemBackdrop` on flyouts; `SystemBackdropElement` for one panel. Radii
-  `ControlCornerRadius` 4, `OverlayCornerRadius` 8. Title bar 32 px (48 with search or a person picture);
-  `TitleBar` has drag regions. Agent plugin: `/plugin install winui@awesome-copilot`.
+  `ControlCornerRadius` 4, `OverlayCornerRadius` 8; `TitleBar` has drag regions (its height and the rest:
+  [desktop](../../design-studio/references/platforms/desktop.md)). Microsoft's agent plugin:
+  `winui@winappcli`, marketplace `microsoft/WinAppCli` (Claude Code, Copilot CLI, Codex).
 - No simulator or preview (egui and other immediate-mode GUIs): shoot an offscreen render with services
   stubbed, at the design's logical size and scale, never an app joined to a live network or account;
   egui: `egui_kittest` (`wgpu` + `snapshot`, `Harness::snapshot`; 0.36, 2026-10). Name the harness.
@@ -292,9 +282,8 @@ Behaviour from the kit or a headless layer; the look from tokens through the kit
 
 - Assets come from the handoff's manifest (`handoff.json` `assets`) in the formats, scales and player
   versions it names; never re-export, substitute or drop a provenance record.
-- Fonts ship with their licence file. OFL families (Source Han / Noto CJK, LXGW WenKai, Smiley Sans,
-  Sarasa) may be subset for the web; rename the subset when the family has a Reserved Font Name (LXGW
-  WenKai's extra permission lets web-only subsets keep it). Free-to-use vendor fonts (HarmonyOS Sans,
-  MiSans, OPPO Sans, Alibaba PuHuiTi) forbid modification: never subset or convert them; use the system
-  install or the vendor's unmodified files. HarmonyOS Sans, MiSans and OPPO Sans also require a
-  "uses <font>" notice in the app. Details: [licensing](../../design-studio/references/fundamentals/licensing.md).
+- Fonts ship with their licence file. Before you subset, convert, self-host or bundle one, check that
+  exact step: CJK faces in the matrix in [cjk-typography](../../design-studio/references/fundamentals/cjk-typography.md)
+  (vendor "free" faces are never subset or converted, and some may not be self-hosted or bundled even
+  unmodified), the rest in [licensing](../../design-studio/references/fundamentals/licensing.md). Build in the
+  renames and in-app notices they require.

@@ -29,12 +29,12 @@
 ```bash
 git clone https://github.com/caocong1/design-skill-lab
 cd design-skill-lab
-mkdir -p ~/.claude/skills                       # Codex：~/.codex/skills
+mkdir -p ~/.claude/skills                       # Codex：下面的 ~/.claude/skills 都换成 ~/.agents/skills
 for d in skills/*/; do ln -sfn "$PWD/${d%/}" ~/.claude/skills/"$(basename "$d")"; done
 python3 ~/.claude/skills/design-studio/scripts/feedback_status.py   # 自检：反馈采集开着吗，为什么
 ```
 
-最好整套装：critique-design 和 implement-design 会读 design-studio 的参考文件和脚本。单独装时，它们的 SKILL.md 也能独立使用。用符号链接安装还有一个好处：`git pull` 就是升级，反馈也能写回本仓库（见下文"使用反馈"）。拷贝安装得到的是副本，升级要重装，反馈采集默认是关着的；宿主自带的安装器也可能是拷贝（2026-09 观察到 Codex 的 skill-installer 是整目录拷贝）。副本也能开采集：把环境变量 `DESIGN_SKILL_LAB_INBOX` 设成一个已存在的文件夹，条目就写到那里。任何安装方式装完都可以跑上面那条自检。
+最好整套装：critique-design 和 implement-design 会读 design-studio 的参考文件和脚本。单独装时，它们的 SKILL.md 也能独立使用。用符号链接安装还有一个好处：`git pull` 就是升级，反馈也能写回本仓库（见下文"使用反馈"）。拷贝安装得到的是副本，升级要重装，反馈采集默认是关着的；宿主自带的安装器也可能是拷贝（2026-09 观察到 Codex 的 skill-installer 是整目录拷贝）。副本也能开采集：把环境变量 `DESIGN_SKILL_LAB_INBOX` 设成一个已存在的文件夹，条目就写到那里。任何安装方式装完都可以跑上面那条自检。Codex 的旧位置 `~/.codex/skills` 已弃用，但仍会读取；它自带的 skill-installer 目前也还装到那里。
 
 **Windows 上的 Codex**（2026-09-29 在 Windows 11、Python 3.14、Node 24 上验证）：让 Codex 用它自带的 skill-installer 安装，agent 实际执行的是下面第一条；得到的是副本。
 
@@ -80,9 +80,9 @@ python "$env:USERPROFILE\.codex\skills\design-studio\scripts\feedback_status.py"
 
 | skill | 版本 | 什么时候用 |
 | --- | --- | --- |
-| `design-studio` | 0.20.0（suite 版本） | 一切设计意图：完整设计；单个页面、组件、流程、动效、图标、Logo、海报；多套方案；找灵感；整体重设计；设计系统；交接包 |
-| `critique-design` | 0.5.1 | 评审、走查、打分、无障碍检查、按交接截图验收实现；也是 design-studio 在新上下文里调用的独立评审 |
-| `implement-design` | 0.4.1 | 已经有设计稿、交接包或样稿，要在具体技术栈里实现，并用截图证明还原度 |
+| `design-studio` | 0.21.0（suite 版本） | 一切设计意图：完整设计；单个页面、组件、流程、动效、图标、Logo、海报；多套方案；找灵感；整体重设计；设计系统；交接包 |
+| `critique-design` | 0.5.2 | 评审、走查、打分、无障碍检查、按交接截图验收实现；也是 design-studio 在新上下文里调用的独立评审 |
+| `implement-design` | 0.4.2 | 已经有设计稿、交接包或样稿，要在具体技术栈里实现，并用截图证明还原度 |
 
 **模式**（契约，名字不变）：`full`、`piece`、`options`（可以叠加在任何模式上）、`inspire`、`critique`、`redesign`、`handoff`、`implement`。"整体 UI 优化""改版"按 `redesign` 处理，从产品的功能重新出发，而不是打磨细节。
 
@@ -104,7 +104,7 @@ python "$env:USERPROFILE\.codex\skills\design-studio\scripts\feedback_status.py"
 
 - **它负责**：读懂需求、找参考、出方向、定系统、画页面与全部状态、做动效 / 图标 / 品牌 / 平面、写交接规格、评审与验收。实现是 coding agent 或开发者的事；同一个 agent 被要求顺便实现时，交给 implement-design。
 - **契约媒介是 HTML / CSS / SVG**，按目标的逻辑尺寸画，渲染成 PNG 再看。它能描述任何目标：Web、iOS、Android、鸿蒙、小程序、桌面、大屏、对话宿主。宿主有生图模型时，可以用它出方向效果图和位图素材，但必须记录模型、提示词、日期和授权，HTML 仍是契约。
-- **目标平台只改变画框、惯例和约束**，不改变方法和标准。平台参考在 `skills/design-studio/references/platforms/`（iOS 26–27 Liquid Glass、Android 16 / Material 3 Expressive、HarmonyOS 5/6、小程序、桌面、Web、嵌入宿主），样机套件在 `skills/design-studio/assets/mockup-kit/`。
+- **目标平台只改变画框、惯例和约束**，不改变方法和标准。平台参考在 `skills/design-studio/references/platforms/`（iOS 26–27 Liquid Glass、Android 16–17 / Material 3 Expressive、HarmonyOS 6–7、小程序、桌面、Web、嵌入宿主），样机套件在 `skills/design-studio/assets/mockup-kit/`。
 - **能算的不估**：对比度、色阶、色觉模拟用 `color_tools.py` 算；截图和联系表用 `capture.mjs`；渲染后的页面用 `lint.mjs` 做确定性底线检查（见下文"脚本"）。
 
 ### 产出目录
@@ -211,7 +211,9 @@ package.json               固定版本的 Playwright 与 axe-core，只给仓�
 | --- | --- |
 | `capture.mjs` + `lib/capture-core.mjs` | Playwright 截图：地址 × 视口 × 明暗 × 状态；语言与时区（`--locale`、`--timezone`）；复用登录态、校验构建标记、移除同意弹窗；遇到反爬页、空白页、报错页时以非零码退出；`--sheet` 出联系表；报告里有批次标识和每张图的摘要，`--freeze` 冻结交给评审的那一批；路由表里每条路由可以有自己的视口，一次运行拍完一份样稿的各个帧；整页截图超过 Chrome 能画的高度时判失败；`--keep-animations` 截动效定格帧，`--forced-colors` 截强制颜色 |
 | `shot.sh` | 零依赖兜底（Chrome 命令行），检测项比 capture.mjs 少 |
-| `lint.mjs` | 渲染后页面的确定性底线检查。不过就以退出码 1 结束的：文字对比度（计算加实测）、横向溢出、无名控件；只报警告的：点击区域、`transition: all`、减少动效、中文排版、token 漂移（只在同一主题内比较）等；`--above-fold` 可按视口分别给选择器 |
+| `lint.mjs` | 渲染后页面的确定性底线检查。不过就以退出码 1 结束的：文字对比度（计算加实测）、横向溢出、无名控件，加 `--platform` 或 `--touch` 时的点击区域、`--above-fold` 点名的元素没有完整落在首屏（可按视口分别给选择器），加 `--strict` 时的 target-size 与 img-alt；只报警告的：默认情况下的点击区域、被截断的文字、被 html/body 裁掉的横向溢出、`transition: all`、减少动效、中文排版、token 漂移（只在同一次运行内比较，即同一视口、同一主题）等 |
+| `record.mjs` | 给以动效为主的方向录片段：`enter`（入场）、`click`、`scroll` 三种模式，输出 H.264 和封面图；没有 ffmpeg 时保留 `.webm`，退出码 1 |
+| `serve_board.py` | 在局域网上分享方案板（标准库）：默认绑定本机的局域网地址、不带令牌，`--host 127.0.0.1` 只给本机用，`--cert` / `--key` 提供 https |
 | `color_tools.py` | WCAG / APCA 对比度、OKLCH 色阶、色觉模拟 `cvd`、`matrix --from tokens.css` |
 | `catalog.py` | 查资源目录：`find` / `show` / `route` / `recipes` / `domains`（标准库） |
 | `seed.py` | 发散时的种子抽取：由 brief、轮次和用户种子决定哪些参照上方案板、谁领头；行尾 `pinned` 的用户参照单独占位、退出随机池，避免重复 |
@@ -225,14 +227,20 @@ package.json               固定版本的 Playwright 与 axe-core，只给仓�
 | `check-lab-invariants.sh` → `gates.py` | 完成的定义，G1–G9 九道闸门：资源目录与生成物 · 缩略图清单 · 来源头部与 INDEX · skill frontmatter、行数预算、reference frontmatter、链接与路径 · 反馈条目 · 触发测试集 · 版本一致 · `docs/` 不手写目录数字、链接可达 · 不跟踪杂散文件 |
 | `build-catalog.py`（+ `site_pages.py`） | 校验目录并重建全部生成物；`--check` 只校验 |
 | `check-links.py` | 用 curl 验链，结果追加到 `catalog/observed.jsonl`；识别挑战页、停放域名、软 404；按主机串行 |
-| `shoot-catalog.mjs` | 缩略图：GitHub 仓库用社交卡，其余截图，截图失败或质检不过时退到 og:image，再退到排字卡；每次运行都复检已有文件 |
+| `shoot-catalog.mjs` | 缩略图：GitHub 仓库用社交卡，其余截图，截图失败或质检不过时退到 og:image（页面已被判定失效时不取，除非 `shot-overrides.json` 指定了图片），再退到排字卡；每次运行都复检已有文件 |
 | `smoke-site.mjs` | 站点冒烟测试：控制台无报错、axe 无严重问题、390 和 320 宽无横向溢出、图片与链接可达、搜索黄金用例、首页体积预算、旧链接跳转、生成区块与数据一致 |
 | `build-research-index.py` | 校验来源头部并生成 `research/INDEX.md` |
 | `collect-feedback.py` · `evolve.sh` | 聚合反馈 · 无人值守的反馈消化（只出提案分支） |
-| `test-feedback-status.py` | skill 脚本 `feedback_status.py` 的自测：链接、拷贝、插件、环境变量四种安装各该怎么回答；CI 在 Linux 和 Windows 上跑 |
-| `test-seed.py` | `seed.py` 的自测：六方向去重、确定性、pinned 参考退出随机池且与 rolled 合并后不重复；CI 在 Linux 和 Windows 上跑 |
+| `test-feedback-status.py` | skill 脚本 `feedback_status.py` 的自测：链接、拷贝、插件（cache 与 marketplaces 两种布局）、放在名为 plugins 的文件夹里的检出、环境变量（含与链接同时存在时的优先级、只读文件夹）各该怎么回答；CI 在 Linux 和 Windows 上跑 |
+| `test-seed.py` | `seed.py` 的自测：六方向去重、确定性、pinned 参考退出随机池且与 rolled 合并后不重复、固定的种子键与方案板（跨版本可复核）、`--seed` 与 `--round` 生效、两条警告、带 BOM 的文件与 UTF-16 文件；CI 在 Linux 和 Windows 上跑 |
+| `test-catalog.py` | `catalog.py` 的自测：复数词干、中文虚词不成对、只有停用词的查询、过滤值大小写与未知值提示；CI 在 Linux 和 Windows 上跑 |
+| `test-color-tools.py` | `color_tools.py` 的自测：哪些区块算默认主题、按名字认角色与配对、比值向下取整、`color-mix()` 与浏览器一致、错误输入以退出码 2 结束；CI 在 Linux 和 Windows 上跑 |
+| `test-serve-board.py` | `serve_board.py` 的自测（只在 127.0.0.1 上起服务）：字节范围、连接保持、不列目录、不提供点文件、128 个并发请求、https（没有 openssl 时跳过）；CI 在 Linux 和 Windows 上跑 |
+| `test-check-links.py` | `check-links.py` 在本机夹具上的自测（需要 curl）：重定向的响应头、标题规则、`--only` 的选择范围；CI 在 Linux 上跑 |
+| `test-gates.py` | 闸门和它们调用的生成脚本的自测（`gates.py`、`build-research-index.py`、`build-catalog.py`、`collect-feedback.py`）：每个用例在仓库的临时副本上改坏一处，看闸门是否拦下；CI 在 Linux 上跑 |
+| `test-skill-scripts.mjs`（`npm run test:scripts`） | `capture.mjs`、`lint.mjs`、`shot.sh`、`record.mjs` 在小夹具上的回归测试，每个用例写明守住哪个缺陷；需要 Playwright；CI 在 Linux 上跑 |
 
-依赖分三层，各管各的：skill 脚本只要 Python 标准库和一个 Chromium 系浏览器；`capture.mjs` 和 `lint.mjs` 需要 Playwright，项目里装了就用，没装时给出固定版本的 `npx` 命令，从不拉取未固定的版本。仓库工具里的 Python 全部只用标准库，截图和冒烟测试用 `package.json` 里固定版本的 Playwright。`evolve.sh` 需要本机装好 claude CLI。
+依赖分三层，各管各的：skill 脚本只要 Python 标准库和一个 Chromium 系浏览器（`shot.sh` 会在 macOS 的应用程序文件夹和 PATH 里找，也可以用 `CHROME` 指定；它不支持 Windows 的 Git Bash / MSYS，Windows 上用 `capture.mjs`）；`capture.mjs` 和 `lint.mjs` 需要 Playwright，项目里装了就用，没装时给出固定版本的 `npx` 命令，从不拉取未固定的版本。仓库工具里的 Python 全部只用标准库，截图和冒烟测试用 `package.json` 里固定版本的 Playwright。`evolve.sh` 需要本机装好 claude CLI。
 
 ## 这个项目不做什么
 
@@ -247,14 +255,15 @@ package.json               固定版本的 Playwright 与 axe-core，只给仓�
 
 - **输出评测的评审是模型，brief 只有 6 份。** 评审和设计用的是同一个模型，没有人类评审；评分被压缩在 3–5 分之间。6 份 brief 是本仓库自己写的，0.8.1 的改动又来自第一轮在这 6 份上输掉的地方，第二轮等于在出题的卷子上复测；缺一套没读过 skill 的人写的留出 brief。两轮按事先登记的规则都是“没有明确差别”。以 `evals/runs/` 和套件页为准，包括输的部分。
 - **触发评测是代理。** 模型只看三份描述、被要求必须选一个，所以会高估触发率，也看不出"该触发却没触发"；真实宿主还会看到其他已装的 skill 和项目上下文。结果只能叫"触发评测（代理）"，不是触发率。
-- **平台事实是有日期的。** iOS 26–27、Android 16–17、HarmonyOS 6–7、Web Baseline 等内容写于 2026-09-27，2026-11-01 复核过一次；易腐来源 90 天后到期，到期后闸门变红，直到有人复核。到期之前平台也可能已经变了。
+- **平台事实是有日期的。** iOS 26–27、Android 16–17、HarmonyOS 6–7、Web Baseline 等内容写于 2026-09-27，2026-11-01 做了季度复核，2026-11-16 按上游变化再复核；易腐来源 90 天后到期，到期后闸门变红，直到有人复核。到期之前平台也可能已经变了。
 - **证据等级不均。** 平台规范、标准、token 格式、动效有一手摘要；品牌、平面、营销站点的不少规则仍是业内共识（`evidence: practice`）。
 - **deep 档依赖子 agent。** 隔离发散和独立评审要求宿主能开子 agent；不能开时 agent 在单一上下文里跑完并声明这一点，效果会打折扣。
-- **宿主反馈只有三个项目**：前两个来自主人自己的项目；第三个（2026-09-29）在另一台机器上用拷贝安装的套件跑完后回顾补录，当时没有自动采集。
+- **宿主反馈的来源有限**：来自十来个项目（以 `feedback/log.md` 为准），多数条目由宿主会话写回或转述，本仓库没有见到原始会话。
 - **目录档位是单人判断。** agent 可达性是维护者网络下 curl 的一次观测，换一个网络结果会变；国内资源（106 条）明显少于全球资源。
 - **缩略图是 1280×800 的首屏。** 站点改版后会过时，每次运行都会复检像素；5 条拿不到可用图的用排字卡。
 - **站点只在 macOS Chrome 上人工看过。** 中文用系统字体，Windows、Android 上的中文字形和行高没有核对过；CI 的冒烟测试在 Linux Chromium 上跑，只检查机械项。唯一的网络字体（拉丁 Source Serif 4）来自 jsDelivr，加载不到时退回系统衬线体。
 - **样机框是结构示意**，不是官方 UI kit。
+- **不支持把单个 skill 上传到 claude.ai 或 Skills API。** 各 SKILL.md 带着 WorkBuddy 需要的 frontmatter 字段，不在这两处允许的字段之内，按官方文档会被拒绝（没有实际上传验证）。
 
 ## 维护
 
@@ -275,13 +284,13 @@ scripts/pack-workbuddy.py                    # 打 WorkBuddy 上传包到 dist/w
 按改动类型：
 
 - **加资源**：写进 `catalog/resources.jsonl`（必须有 `zh`）→ `check-links.py --ids` → `npm run shoot -- --ids` → `build-catalog.py` → 闸门。
-- **改 skill**：守住行数预算（design-studio 的 SKILL.md 200 行，另外两个 150 行，每份 reference 300 行）；reference 的 frontmatter 写好来源和复核期限；一条规则只在一个文件里写。
+- **改 skill**：守住行数预算（SKILL.md 只数正文、不含 frontmatter：design-studio 200 行，另外两个 150 行；reference 按整份文件 300 行）；reference 的 frontmatter 写好来源和复核期限；一条规则只在一个文件里写。
 - **改站点**：`docs/` 里的目录数字只能由 `build-catalog.py` 写进 `<!-- gen:* -->` 区块；跑 `npm run smoke`；GitHub Pages 从 `main:/docs` 发布，Pages 构建显示 `built` 才算上线。
 - **复核来源**：更新 `research/sources/<id>.md` 的 `fetched` / `review_by`，同步引用它的 reference，重建 INDEX，在 `research/log.md` 记一笔。
 - **发版**：每次非琐碎提交都当场判断要不要升版本，一个闭环一个版本；suite 版本在 `skills/design-studio/SKILL.md`、本 README、`CHANGELOG.md` 顶部条目和 `.claude-plugin/` 两个清单里保持一致（闸门 G7）。
 
 ## 版本与许可
 
-skill 版本记录在各 `SKILL.md` frontmatter 的 `metadata.version`（`design-studio` 的版本就是 suite 版本，suite 当前 0.20.0），遵循语义化版本，作用于契约（模式、交付物、产出目录结构、reference 路径）；`0.x` 期间契约仍在定型。每次迭代都记在 `CHANGELOG.md`；逐来源的抓取日期与复核期限见 `research/INDEX.md`。
+skill 版本记录在各 `SKILL.md` frontmatter 的 `metadata.version`（`design-studio` 的版本就是 suite 版本，suite 当前 0.21.0），遵循语义化版本，作用于契约（模式、交付物、产出目录结构、reference 路径）；`0.x` 期间契约仍在定型。每次迭代都记在 `CHANGELOG.md`；逐来源的抓取日期与复核期限见 `research/INDEX.md`。
 
 原创内容（skill、脚本、目录条目、研究综合、评测、页面）以 [MIT](LICENSE) 许可发布；许可范围和第三方材料的说明见 [NOTICE](NOTICE)。目录里出现的站点名称和商标归各自所有者；`research/sources/` 是第三方作品的转述式学习摘要，原文版权归原作者，其中 `research/sources/shape-of-ai.md` 按其来源的 CC BY-NC-SA 许可提供。

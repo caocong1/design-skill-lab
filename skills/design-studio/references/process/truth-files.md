@@ -31,13 +31,14 @@ Before any file or question, find what already decides the design, so nothing is
 | Structure (redesign) | routes, API schema, data models, permissions | The function map ([redesign](redesign.md)) |
 
 ```sh
-rg --files -g '!node_modules' | rg -i '(^|/)design\.md$|tokens?\.(json|css)$|tailwind\.config|theme\.(ts|js|json)$|(^|/)app\.json$|module\.json5$|\.woff2?$|logo[^/]*\.svg$'
-rg -o --no-filename -g '*.{css,scss,less}' -g '!node_modules' -e '--[a-z0-9-]+:' | sort | uniq -c | sort -rn | head -40
+rg --files --hidden -g '!.git' -g '!node_modules' | rg -i '(^|/)design\.md$|tokens?\.(json|css)$|tailwind\.config|theme\.(ts|js|json)$|(^|/)app\.json$|module\.json5$|\.woff2?$|logo[^/]*\.svg$'
+rg -o --no-filename --hidden -g '*.{css,scss,less}' -g '!.git' -g '!node_modules' -e '--[a-z0-9-]+:' . | sort | uniq -c | sort -rn | head -40
 ```
 
 Write one line per finding into PRODUCT.md > Constraints, e.g. "System of record: `src/theme.ts`
 (antd tokens) + `src/styles/vars.css`". In a redesign, inspect code and assets now; screenshots of
-the current UI wait until the directions are sketched ([redesign](redesign.md)).
+the current UI wait until the directions' coordinates are fixed, before any drawing
+([redesign](redesign.md) section 1).
 
 ## 2. Which file holds what
 
@@ -45,7 +46,7 @@ the current UI wait until the directions are sketched ([redesign](redesign.md)).
 | --- | --- | --- | --- |
 | [PRODUCT.md](../../templates/PRODUCT.md) | changes when the product changes | roles, jobs with frequency, constraints, voice, what never changes silently, evidence, non-goals | visual decisions, this round's asks |
 | [brief.md](../../templates/brief.md) | one per round or feature | design read, referent, scene, attributes, content, references, deliverables, assumptions, questions | product facts: link PRODUCT.md |
-| [surfaces/&lt;surface&gt;.md](../../templates/surface-contract.md) | one per surface; completed after converge | visitor mode, thesis, own-world, story, first viewport, form + seed, finish line | shipped code; product facts |
+| [surfaces/&lt;surface&gt;.md](../../templates/surface-contract.md) | one per surface; completed after converge, or by step 6 without options | visitor mode, thesis, own-world, story, first viewport, task cost (Operate surfaces), form + seed, finish line | shipped code; product facts |
 | [function-map.md](../../templates/function-map.md) | redesign or a complex product | objects, relationships, actions, attributes, equity, migration | visuals |
 | [decisions.md](../../templates/decisions.md) | append-only | decisions, rejected options, seeds, deviations | reasoning nobody will reread |
 
@@ -143,7 +144,13 @@ Write one [surface contract](../../templates/surface-contract.md) per surface wi
 route family, a screen family, a page), not per state:
 
 - At step 2: visitor mode, thesis, story, first viewport. After converge: own-world (with its one
-  memorable idea) and form + seed, taken from the chosen direction card and decisions.md.
+  memorable idea) and form + seed, taken from the chosen direction card and decisions.md. Without
+  options: own-world at step 2 from the brief's referent (section 4), form at step 6 with the tokens
+  that implement it, seed `-`.
+- Task cost (Operate surfaces; [interaction](../disciplines/interaction.md) section 1): today's path at
+  step 2 when a product exists; the design's path after converge (without options, before drawing).
+- Tag every contract change made at or after converge with who made it, `(user)` or `(author)`.
+  The critic's rule for the tags: [critic-brief](../../../critique-design/templates/critic-brief.md).
 - The finish line is 3-6 conditions a critic can check on screenshots. Include the primary task at
   the smallest target and the one memorable idea. "Feels premium" is not checkable; "the queue count
   and the next deadline read at arm's length in the 1280 shot" is.

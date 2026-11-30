@@ -57,6 +57,7 @@ components:
     padding: 12px
   button-primary-hover:
     backgroundColor: "{colors.on-surface}"
+    textColor: "{colors.on-primary}"
   input:
     backgroundColor: "{colors.surface-raised}"
     textColor: "{colors.on-surface}"
@@ -64,6 +65,7 @@ components:
     rounded: "{rounded.control}"
     padding: 8px
   input-helper:
+    backgroundColor: "{colors.surface}"
     textColor: "{colors.muted}"
     typography: "{typography.label-md}"
 ---
@@ -71,10 +73,10 @@ components:
 <!-- Template: copy the structure, not the values. Every token value above is a placeholder
      (achromatic, system font) to be replaced from the chosen direction; tokens.css implements the
      same roles. Write or update this file from what was actually built, then lint it if the
-     DESIGN.md CLI is available. The first eight sections follow the DESIGN.md spec order; the rest
-     are extra sections, which consumers preserve. Every typography level keeps all five properties,
-     written as references/process/system.md says, so the DTCG export stays valid. Delete these
-     comments. -->
+     DESIGN.md CLI is available. Overview to Do's and Don'ts follow the DESIGN.md spec order (see
+     references/process/system.md section 6); the rest are extra sections, which consumers
+     preserve. Every typography level keeps all five properties, written as that
+     section says, so the DTCG export stays valid. Delete these comments. -->
 
 # <System name>
 
@@ -109,6 +111,11 @@ System materials by role (for example functional-layer glass is drawn by the pla
 <Radius logic: which elements get which step, which shape type nested elements take
 (fundamentals/layout-and-spacing.md > Shape and radius); border widths.>
 
+## Motion
+
+<Personality in one line, duration or spring tokens, what never animates (actions repeated many
+times a day), reduced-motion behaviour.>
+
 ## Components
 
 <Per component: purpose and when not to use it, anatomy, variants, states (default, hover,
@@ -119,11 +126,6 @@ pattern it follows), tokens used.>
 
 - Do <a rule a reviewer can check on a screenshot>
 - Don't <...>
-
-## Motion
-
-<Personality in one line, duration or spring tokens, what never animates (actions repeated many
-times a day), reduced-motion behaviour.>
 
 ## Modes and themes
 

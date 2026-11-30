@@ -1,6 +1,6 @@
 # 03 界面工艺与现代 Web 平台
 
-> 元数据：更新于 2026-11-16 · 依据：vercel-web-interface-guidelines、web-baseline-2026、wcag-22、laws-of-ux、nng-heuristics、klm-kieras、wai-aria-apg、ui-events-ime、rauno-interaction-details、carbon-notification-tooltip、apple-hig-liquid-glass、apple-hig-bars、apple-macos-touch、harmonyos-design、fluent-2、impeccable、impeccable-slop-rules、chinese-copywriting-guidelines（旧分析 03 已并入）· 复核期限：2027-01-30（另有两个触发点：2026-11-13 之后第一次 web-features 发版看 `light-dark()` 是否转为"广泛可用"；第一份带 Firefox 159 数据的发版看滚动驱动动画）
+> 元数据：更新于 2026-11-30 · 依据：vercel-web-interface-guidelines、web-baseline-2026、wcag-22、laws-of-ux、nng-heuristics、klm-kieras、wai-aria-apg、ui-events-ime、rauno-interaction-details、carbon-notification-tooltip、apple-hig-liquid-glass、apple-hig-bars、apple-macos-touch、harmonyos-design、fluent-2、impeccable、impeccable-slop-rules、chinese-copywriting-guidelines（旧分析 03 已并入）· 复核期限：2027-01-30（原先的两个提前触发点都已处理：滚动驱动动画随 3.45.0，`light-dark()` 随 3.47.0）
 
 这一篇回答两件事。第一，交互工艺——焦点、目标尺寸、加载、表单、状态这类几百个“有没有想到”的小决定——怎样保证不漏。第二，2024–2026 年进入 Baseline 的 HTML / CSS 原语怎样改变“设计稿该画什么、规格该写什么”。视觉规则（Hobday、排版、色阶、圆角）归 05；token 的 CSS 作用域与 `light-dark()` 组织法归 06；动效归 04。
 
@@ -29,7 +29,7 @@
 17. **组件行为要写到"模式名没决定的部分"。** 组合框的补全类型、弹出时机、空查询显示什么；菜单的勾选项、子菜单斜向移动不关闭；toast 只放信息与成功、带操作或报错就不自动消失、说过的话事后找得到；tooltip 只放名称和非必要说明，带链接或按钮就换成 toggletip。依据：wai-aria-apg #9–11，carbon-notification-tooltip #1–7，emil-kowalski-animation #2（首个 tooltip 延迟、相邻即时）。一手资料 + 业内共识（子菜单斜向容差无一手来源）。
 18. **"舒心"主要是不打扰和不丢东西。** 手势效果从第一像素跟手、途中可反悔，可逆操作可在手势中触发、破坏性操作只在松手时生效；高频操作不做动画；新到内容不把用户正在操作的行挤走；记住上次的选择、筛选、视图；草稿不丢。依据：rauno-interaction-details #2、#4、#5、#7，nng-heuristics #3–5，motion 的频率门（emil-kowalski-animation #6）。一手资料 + 推论。
 
-19. **"新近可用"不等于"不需要回退"：`light-dark()` 是实例。** 引擎不认识 `light-dark()` 时，自定义属性仍把它当文本保存，所有读这个 token 的颜色声明在计算值阶段失效，主按钮变成透明底配白字（宿主反馈 2026-10-27，本仓库 2026-11-01 在 Chromium 里模拟复现）；在同一自定义属性上再写一个普通值不能当回退。可行的回退是 `@supports not (color: light-dark(#000, #fff))` 块里给出浅色主题全量角色。微信等应用内浏览器和 iOS 17.5 之前的 Safari 都在受众里，所以公开页面在 3.44.0 仍标"新近"之前都要带这个块。（一手资料：web-baseline-2026 #13；实测）
+19. **"新近可用"不等于"不需要回退"：`light-dark()` 是实例。** 引擎不认识 `light-dark()` 时，自定义属性仍把它当文本保存，所有读这个 token 的颜色声明在计算值阶段失效，主按钮变成透明底配白字（宿主反馈 2026-10-27，本仓库 2026-11-01 在 Chromium 里模拟复现）；在同一自定义属性上再写一个普通值不能当回退。可行的回退是 `@supports not (color: light-dark(#000, #fff))` 块里给出浅色主题全量角色。微信等应用内浏览器和 iOS 17.5 之前的 Safari 都在受众里，所以公开页面要不要带这个块看受众的浏览器，不看 Baseline 标签：3.47.0（2026-11-19）起它已标"广泛可用"，只要受众里还有这两类就保留。（一手资料：web-baseline-2026 #13、#37；实测）
 20. **数据集之外的进展要单独记，不提前改档。** Firefox 159（2026-10-27）已发布滚动驱动动画，但 3.44.0 与其后的开发版都还没有 Firefox 条目，所以规格里仍按增强处理；grid lanes 在 3.40.0 里的 Safari 26.4 条目被撤回，现在没有任何引擎。（一手资料：web-baseline-2026 #9、#26）
 21. **输入法：结论 16 的"Safari 27 已修"被推翻。** WebKit 2026-04 打开了正确的事件顺序，2026-06 因回归报告太多又全局关掉；web-features 3.41.0 起撤回 `isComposing` 的 Baseline，BCD 8.1.7 把 Safari 标成部分支持。`isComposing || keyCode === 229` 的双重判断对所有 Safari 版本都要保留。（一手资料：ui-events-ime #4–5）
 22. **APG 的复合组件补齐了。** 列表框（五项以上要 Home/End、七项以上要逐字跳转，选择是否随焦点由设计决定）、网格（方向键到边停、Enter 或 F2 进入编辑、Esc 退出且可撤销）、标签页（面板预加载时才自动激活）、树（右键展开再进第一个子项、左键收起再回父项）。interaction.md 的组件表据此补了三行。（一手资料：wai-aria-apg #12–22）
@@ -66,7 +66,6 @@
 - `position-anchor` 兼容键的 Baseline 日期是 2026-09-14（Chrome 151），而 Chrome 125 就发布了锚点定位；疑为兼容数据修订，未查。
 - NN/g 十条启发式、Vercel 仓库里的 `AGENTS.md` 与 vercel.com 发布页未做摘要或比对。
 - 我们的截图流程（`capture.mjs` / `shot.sh`）在无头浏览器里截“打开状态的 popover / dialog”是否稳定（顶层渲染、`@starting-style` 的首帧），没有测过；可移植稿改用原生弹层前应先测一次。
-- 2026-11-13 之后第一次 web-features 发版时看 `light-dark()` 是否转为广泛可用；即使转了，应用内浏览器与旧 iOS 的回退块是否还要保留，取决于宿主的浏览器矩阵（结论 19）。
 - KLM 没有触屏操作符（点按、滑动、捏合）；套件把一次点按近似为 P，未读触屏 KLM 扩展。
 - 子菜单"斜向移动容差"、拖拽的键盘拾取（Space 拿起、方向键移动）目前是业内共识，没有一手来源；Android 输入法的按键事件形态未读。
 - IME 规则只读了 Web 规范；UIKit、Android、HarmonyOS、小程序 `input` 的组字模型未读。WebKit 接替 311717 / 317127 的新跟踪 bug 还没有链接出来，Safari 何时重新打开正确顺序未知。
@@ -93,3 +92,4 @@
 - 2026-09-28 补充：新增结论 14–18（交互成本与 KLM、键盘与快捷键、中文输入法、组件行为、顺手默认值），依据新增的 nng-heuristics、klm-kieras、wai-aria-apg、ui-events-ime、rauno-interaction-details、carbon-notification-tooltip 与 wcag-22 #32；对 skill 的约束加 interaction.md 与 surface contract 的 Task cost 块。NN/g 十条启发式此前只在 laws-of-ux 摘要里提到名字，现在有了单独摘要。
 - 2026-11-01 复核：web-features 3.40.0 → 3.44.0，引用状态不变；新增结论 19（`light-dark()` 回退与宿主事故）、20（Firefox 159 与 grid lanes）、21（推翻"Safari 27 已修输入法顺序"）、22（APG 复合组件）、23（触控 Mac）；未决问题更新。
 - 2026-11-16 复核：web-features 3.44.0 → 3.46.0，新增结论 24；新增结论 25（输入法防护的独立印证与四点补充）。
+- 2026-11-30 更新：web-features 3.46.0 → 3.48.0，`light-dark()` 与 `text-wrap: balance` 自 3.47.0 起广泛可用；结论 19 的回退条件改为只看受众浏览器，对应的未决问题关闭。

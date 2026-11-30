@@ -91,6 +91,7 @@ Keep README, handoff.json and the shots in the same change.
   S="<directory of the design-studio SKILL.md>/scripts"
   node "$S/capture.mjs" mockups/queue.html --name queue --viewports 390x844 --themes light,dark \
     --states "default,?state=empty-first" --out ../../shots/queue
+  mkdir -p shots
   for f in ../../shots/queue/queue-*-390x844-*.png; do
     n=$(basename "$f"); n=${n/-state-/-}; cp "$f" "shots/${n/-390x844-/-web-sm-}"
   done   # queue-state-empty-first-390x844-dark.png > shots/queue-empty-first-web-sm-dark.png
@@ -139,7 +140,11 @@ section of README.md (`## Build plan`), so it can be run without judgement calls
   - the host's styling approach and component library;
   - three existing screens to imitate, by path;
   - where the tokens land;
-  - commands to build, test and serve.
+  - commands to build, test and serve;
+  - in a redesign, the Migration rows this build implements (redirects, label aliases, phase flags;
+    [redesign](redesign.md) section 8). Each is a build-plan step with a Verify command or manual
+    check, not an Accept region: `curl -sI <old URL>` -> a redirect status and `Location: <new URL>`. A "what moved" tip
+    and the switch back to the old UI are drawn states with their own shots.
 - **Small steps, each verifiable.** Every step names its files and ends in commands with their
   expected output: exit codes, "no output", a listed file. A step without a check is not a step.
 - **STOP conditions.** Stop and ask when:

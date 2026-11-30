@@ -30,7 +30,7 @@ steps in brackets):
 3. Answer each top job from first principles (section 2, step 7).
 4. Research references ([research](research.md)) [3].
 5. Rut, referents, roll, coordinates, theses; no drawing yet ([directions](directions.md)
-   sections 1-5) [4a].
+   sections 0-5) [4a].
 6. Only now capture the current product (section 4); run critique-design in mode `redesign-brief`
    for the Baseline (section 5); audit equity (section 6).
 7. Spawn one subagent per direction with the Baseline in its packet, plus the canon; board,

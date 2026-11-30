@@ -118,8 +118,11 @@ A token matrix cannot know what scrolls under the glass. Measure on the rendered
 1. Expose the worst case as the scrolled state (`?state=scrolled`, the kit's
    `data-state="scrolled"`): under the bar, the lightest content, the most saturated brand block and
    a photo, in each theme.
-2. Run `node "$S/lint.mjs" "<file>?state=scrolled"` (`S` = `skills/design-studio/scripts`; add `--dark`). It hides the text, samples the
-   pixels under each line and fails the line unless 90 % of them meet the minimum.
+2. Run `node "$S/lint.mjs" "<file>?state=scrolled"` (`S`: SKILL.md > Tools; add `--dark`). It hides the
+   text, samples the pixels under each line (text in a fixed bar included) and fails the line unless
+   90 % of them meet the minimum. Touch runs (a phone width, `--touch`, `--platform`) sample only the
+   first viewport at scroll 0, and text below keeps its computed ratio: the scrolled state must
+   bring glass that sits further down into the first viewport.
 3. Over photos and video, also take the extremes: capture with the bar's text set to
    `color: transparent`, read the lightest and darkest pixel inside each label's box, and run
    `python3 "$S/color_tools.py" contrast "<text>" "<lightest>" "<text>" "<darkest>"`. Both must
@@ -145,7 +148,7 @@ A token matrix cannot know what scrolls under the glass. Measure on the rendered
 
 - **Recipe**: two layers, an ambient shadow with no offset and a key shadow offset downward; the key
   blur is twice its offset (`0 n/2 n`). Fluent's opacities: 14 % ambient and 14 % key up to n = 16;
-  from n = 28 an 8 px ambient at 24 % and the key at 20 %. Tint the shadow colour toward the
+  from n = 28 the key at 24 % and an 8 px ambient at 20 %. Tint the shadow colour toward the
   background hue, never pure black at high opacity.
 - **Tokens**: `light-dark()` takes colours (and images), not shadows: `box-shadow: light-dark(<a>,
   <b>)` is invalid and computes to `none` (measured, Chromium 147). Switch the shadow's colour
@@ -153,8 +156,8 @@ A token matrix cannot know what scrolls under the glass. Measure on the rendered
 
   ```css
   :root {
-    --shadow-ambient: light-dark(oklch(0.3 0.02 250 / 0.14), oklch(0 0 0 / 0.28));
-    --shadow-key:     light-dark(oklch(0.3 0.02 250 / 0.14), oklch(0 0 0 / 0.14));
+    --shadow-ambient: light-dark(oklch(0.3 0.02 250 / 0.14), oklch(0 0 0 / 0.14));
+    --shadow-key:     light-dark(oklch(0.3 0.02 250 / 0.14), oklch(0 0 0 / 0.28));
     --elevation-4:  0 0 2px var(--shadow-ambient), 0 2px 4px var(--shadow-key);
     --elevation-16: 0 0 2px var(--shadow-ambient), 0 8px 16px var(--shadow-key);
   }
@@ -164,7 +167,7 @@ A token matrix cannot know what scrolls under the glass. Measure on the rendered
 - **Dark themes raise with lightness.** Closer surfaces are lighter, in light and dark alike, so a
   raised surface in dark is a lighter step, not a shadow; the brightness steps between layers are
   in [color](color.md). Default to no shadows in dark: they vanish or look loud. Where a platform
-  keeps them (Fluent), the ambient needs about double its light opacity (28 % vs 14 %) to register.
+  keeps them (Fluent), the key needs about double its light opacity (28 % vs 14 %) to register.
   Borders on dark: [layout-and-spacing](layout-and-spacing.md), Shape and radius.
 - **Platforms draw their own depth.** Windows outlines objects with strokes rather than key shadows
   (window and dialog 128, flyout 32, tooltip 16, card 8, control 2, 1 when pressed). M3 separates by

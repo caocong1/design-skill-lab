@@ -22,6 +22,10 @@ import sys
 from pathlib import Path
 
 ENV = "DESIGN_SKILL_LAB_INBOX"
+# Where the hosts keep installed plugins: ~/.claude/plugins/cache/<marketplace>/<plugin>/<version>,
+# ~/.claude/plugins/marketplaces/<marketplace> (a full clone) and ~/.codex/plugins/cache/...
+# A checkout that merely sits in some folder named "plugins" is not one of them.
+PLUGIN_DIRS = ("cache", "marketplaces")
 
 
 def from_env():
@@ -40,7 +44,8 @@ def from_env():
 def from_checkout(skill):
     """(inbox, problem): the inbox of the lab this skill is linked from, or what kind of install it is."""
     lab = skill.parent.parent
-    if "plugins" in lab.parts:
+    parts = lab.parts
+    if any(a == "plugins" and b in PLUGIN_DIRS for a, b in zip(parts, parts[1:])):
         return None, f"plugin install: {skill} is a copy managed by the host"
     inbox = lab / "feedback" / "inbox"
     if (lab / ".git").exists() and inbox.is_dir():

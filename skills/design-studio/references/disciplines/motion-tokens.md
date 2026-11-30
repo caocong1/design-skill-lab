@@ -187,9 +187,9 @@ Exits take 70-80% of the entrance. Most UI motion stays under 300 ms.
 | Tooltip group | first after a hover delay; neighbours instant with no transition while the group is active |
 | Dialog | scrim fade `base`; panel opacity + scale 0.96 > 1 or an 8-16 px rise, `slow` or spatial default; centred, no origin |
 | Sheet, drawer | translate from its edge, spatial default or slow, or `--ease-drawer`; draggable ones follow the finger and settle on a spring with the release velocity |
-| Toast | 8-16 px from its edge + fade, `base`; stack reflow animated; leaves by the same edge; auto-dismiss pauses on hover and focus |
+| Toast | 8-16 px from its edge + fade, `base`; stack reflow animated; leaves by the same edge; auto-dismiss pauses on hover and focus. A library toast that runs about 400 ms may keep it ([motion](motion.md) §1) |
 | Collapse, expand | `grid-template-rows: 0fr > 1fr` or `::details-content`, `base`; content fades in slightly after |
-| List insert, remove, reorder | FLIP or a view transition, spatial default; stagger 30-50 ms capped near 300 ms: `sibling-index()` for a list that enters as a whole, the index within the batch for inserts |
+| List insert, remove, reorder | FLIP or a view transition, spatial default; stagger 30-80 ms capped near 300 ms: `sibling-index()` for a list that enters as a whole, the index within the batch for inserts |
 | Skeleton to content | cross-fade `fast`; shimmer slow and faint, or none |
 | Page, view | fade-through, or shared axis 8-24 px, spatial slow; a shared element when one object continues |
 | Number change | cross-fade or roll the digits, `base`, tabular figures |
@@ -224,7 +224,7 @@ withAnimation(.snappy(duration: 0.3)) { isOpen.toggle() }
 
 ```kotlin
 // Material: take specs from the theme (check the API is public in your material3 version);
-// MaterialExpressiveTheme (material3 1.5.0, beta on 2026-11-01) switches to the expressive scheme
+// MaterialExpressiveTheme (material3 1.5.0; status: platforms/android.md) switches to the expressive scheme
 val spec = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
 val scale by animateFloatAsState(if (pressed) 0.97f else 1f, spec)
 AnimatedVisibility(visible, enter = fadeIn() + scaleIn(initialScale = 0.96f), exit = fadeOut())

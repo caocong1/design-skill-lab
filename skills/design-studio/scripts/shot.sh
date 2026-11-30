@@ -11,11 +11,13 @@
 #
 # Output: <out>/<base>[--<query-or-hash>]-<W>x<H>[-dark].png, one path per line on stdout.
 #   <base> is the file name without extension unless --name is given; the query or #fragment is
-#   slugged into the name so state variants never overwrite each other.
+#   slugged into the name so state variants never overwrite each other (a checksum of it is added
+#   when the slug drops characters, e.g. ?tab=全部).
 # --dark   emulate prefers-color-scheme: dark (light is forced otherwise: headless Chrome inherits
 #          the OS scheme, so an unforced "light" capture on a dark-mode machine comes out dark)
 # --full   full-page capture through Playwright (npx, pinned to capture-core's version, system
-#          Chrome; always DPR 1). Without npx: a 6000 px tall window, which distorts vh layouts.
+#          Chrome; always DPR 1). Without npx: a 6000 px tall window (under 500 px wide, a 6000 px
+#          tall iframe), which distorts vh layouts.
 # --wait   virtual time budget in ms for fonts, images and entrance animation (default 4000)
 # --dpr    device scale factor, integer 1-4 (default 2). Use 1 for exact-pixel artboards (OG images).
 #
@@ -25,6 +27,9 @@
 # unreachable fails with exit 2; an HTTP error status is reported (the PNG may show an error or
 # challenge page); a site that refuses framing (X-Frame-Options, CSP frame-ancestors) would render as
 # Chrome's "refused to connect" page below 500 px, so those sizes are skipped with exit 3.
+# Browser: $CHROME when set, else Chrome, Chromium, Edge or Brave in /Applications or ~/Applications,
+# else google-chrome, google-chrome-stable, chromium, chromium-browser or microsoft-edge on PATH. Not on
+# Windows (Git Bash, MSYS, Cygwin): Chrome there cannot open the POSIX paths this script builds.
 # Exit: 0 all written, 2 usage, no browser or unreachable, 3 some size could not be captured truthfully.
 set -euo pipefail
 
@@ -71,17 +76,33 @@ esac
 if [ -z "$base" ]; then
   page="${target%%[?#]*}"; page="${page%/}"; base="$(basename "$page")"; base="${base%.*}"; base="${base:-page}"
   case "$target" in *[?#]*)
-    variant="$(printf '%s' "${target#*[?#]}" | tr -c 'A-Za-z0-9._-' '-' | tr -s '-' | sed 's/^-//; s/-$//' | cut -c1-60)"
+    raw="${target#*[?#]}"
+    variant="$(printf '%s' "$raw" | LC_ALL=C tr -c 'A-Za-z0-9._-' '-' | tr -s '-' | sed 's/^-//; s/-$//' | cut -c1-60)"
+    # Characters the slug drops or cuts (全部 and 已读 both vanish) would let two variants share a file.
+    if printf '%s' "$raw" | LC_ALL=C grep -q '[^A-Za-z0-9._=&-]' || [ ${#variant} -ge 60 ]; then
+      variant="${variant:+$variant-}$(printf '%s' "$raw" | cksum | cut -d' ' -f1)"
+    fi
     [ -z "$variant" ] || base="$base--$variant" ;;
   esac
 fi
 
+case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*)
+  die "shot.sh does not run on Windows: Chrome there cannot open the POSIX file paths it builds. Use capture.mjs (Playwright)" ;;
+esac
 browser=""
-for candidate in \
+if [ -n "${CHROME:-}" ]; then
+  [ -x "$CHROME" ] || command -v "$CHROME" >/dev/null 2>&1 || die "CHROME=$CHROME is not an executable browser"
+  browser="$CHROME"
+fi
+[ -n "$browser" ] || for candidate in \
   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
   "/Applications/Chromium.app/Contents/MacOS/Chromium" \
   "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge" \
   "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser" \
+  "$HOME/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
+  "$HOME/Applications/Chromium.app/Contents/MacOS/Chromium" \
+  "$HOME/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge" \
+  "$HOME/Applications/Brave Browser.app/Contents/MacOS/Brave Browser" \
   google-chrome google-chrome-stable chromium chromium-browser microsoft-edge; do
   if [ -x "$candidate" ] || command -v "$candidate" >/dev/null 2>&1; then browser="$candidate"; break; fi
 done
@@ -129,24 +150,25 @@ for size in "${sizes[@]}"; do
       --viewport-size "$w,$h" --wait-for-timeout "$wait" "$url" "$file" >/dev/null \
       || { echo "shot.sh: playwright screenshot failed for $size" >&2; status=3; continue; }
   else
-    [ -n "$browser" ] || die "no Chromium-family browser found; install Chrome, or use capture.mjs (Playwright)"
-    win_w="$w" win_h="$h" shot_url="$url" wrapper=""
+    [ -n "$browser" ] || die "no Chromium-family browser found in /Applications, ~/Applications or on PATH; set CHROME=/path/to/chrome, install Chrome, or use capture.mjs (Playwright)"
+    frame_h="$h"
     if [ $full -eq 1 ]; then
-      win_h=6000
-      echo "note: no npx; using a ${win_h}px-tall window for $size - vh-based layouts will look wrong" >&2
+      frame_h=6000
+      echo "note: no npx; using a ${frame_h}px-tall window for $size - vh-based layouts will look wrong" >&2
     fi
-    if [ "$w" -lt 500 ] && [ $full -eq 0 ]; then
+    win_w="$w" win_h="$frame_h" shot_url="$url" wrapper=""
+    if [ "$w" -lt 500 ]; then
       if [ -n "$frame_deny" ]; then
         echo "shot.sh: $url refuses to be framed ($frame_deny), so it cannot be rendered narrower than 500 px here." >&2
-        echo "  Skipped $size. Use: node $here/capture.mjs \"$url\" --viewports $size (true $w px viewport)" >&2
+        echo "  Skipped $size. Use: node \"$here/capture.mjs\" \"$url\" --viewports $size (true $w px viewport)" >&2
         status=3; continue
       fi
       # The iframe sits at (1,1) because sips ignores a crop offset of 0 0 (it centres the crop instead),
       # so every crop starts at (dpr,dpr) device px. sandbox blocks frame-busting scripts from navigating
       # the wrapper away (headers are checked above; scripts cannot be).
       wrapper="$out/.shot-wrapper-$w-$$.html"
-      printf '<!doctype html><meta charset="utf-8"><style>html,body{margin:0;background:#fff}iframe{position:absolute;left:1px;top:1px;border:0;width:%spx;height:%spx}</style><iframe sandbox="allow-scripts allow-same-origin allow-forms" src="%s"></iframe>' "$w" "$h" "$url" > "$wrapper"
-      shot_url="file://$(cd "$out" && pwd)/$(basename "$wrapper")" win_w=500 win_h=$((h + 1))
+      printf '<!doctype html><meta charset="utf-8"><style>html,body{margin:0;background:#fff}iframe{position:absolute;left:1px;top:1px;border:0;width:%spx;height:%spx}</style><iframe sandbox="allow-scripts allow-same-origin allow-forms" src="%s"></iframe>' "$w" "$frame_h" "$url" > "$wrapper"
+      shot_url="file://$(cd "$out" && pwd)/$(basename "$wrapper")" win_w=500 win_h=$((frame_h + 1))
     fi
     flags=(--headless=new --disable-gpu --hide-scrollbars --force-device-scale-factor="$dpr"
            --window-size="$win_w,$win_h" --virtual-time-budget="$wait" --screenshot="$file"
@@ -155,7 +177,7 @@ for size in "${sizes[@]}"; do
     [ -z "$wrapper" ] || rm -f "$wrapper"
     [ -s "$file" ] || { echo "shot.sh: Chrome wrote no screenshot for $size" >&2; status=3; continue; }
     if [ -n "$wrapper" ]; then
-      cw=$((w * dpr)) ch=$((h * dpr))
+      cw=$((w * dpr)) ch=$((frame_h * dpr))
       if command -v magick >/dev/null 2>&1; then magick "$file" -crop "${cw}x${ch}+${dpr}+${dpr}" +repage "$file"
       elif command -v convert >/dev/null 2>&1; then convert "$file" -crop "${cw}x${ch}+${dpr}+${dpr}" +repage "$file"
       elif command -v sips >/dev/null 2>&1; then sips -c "$ch" "$cw" --cropOffset "$dpr" "$dpr" "$file" >/dev/null

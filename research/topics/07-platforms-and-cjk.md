@@ -1,6 +1,6 @@
 # 07 平台规范与中文排版
 
-> 元数据：更新于 2026-11-16 · 依据：apple-hig-liquid-glass、apple-hig-bars、apple-app-icons、apple-macos-touch、material-3-expressive、harmonyos-design、harmonyos-motion-curves、fluent-2、wechat-miniprogram-design-guidelines、alipay-miniprogram-design、cn-mini-program-douyin-kuaishou、baidu-smartprogram-design、embedded-host-guidelines、clreq-chinese-text-layout、jlreq、chinese-copywriting-guidelines、cjk-font-licensing、ant-design-spec、tdesign-spec、arco-design-spec、wcag-22、accessibility-law、web-baseline-2026 · 复核期限：2027-01-30（Compose material3 1.5.0 正式版、GB/T 47523 正文可读时提前复核）
+> 元数据：更新于 2026-11-30 · 依据：apple-hig-liquid-glass、apple-hig-bars、apple-app-icons、apple-macos-touch、material-3-expressive、harmonyos-design、harmonyos-motion-curves、fluent-2、wechat-miniprogram-design-guidelines、alipay-miniprogram-design、cn-mini-program-douyin-kuaishou、baidu-smartprogram-design、embedded-host-guidelines、clreq-chinese-text-layout、jlreq、chinese-copywriting-guidelines、cjk-font-licensing、ant-design-spec、tdesign-spec、arco-design-spec、wcag-22、accessibility-law、web-baseline-2026 · 复核期限：2027-01-30（原定的两个提前复核条件已于 2026-11-30 处理，见结论 22）
 
 一句话：2026 年一张“像那个平台”的稿子，必须画对三样东西——浮在内容上的导航层、按角色指定的系统材质、各平台自己的尺寸与字阶；中文稿子还要过标点、间距、字体授权三关。本篇列出每个目标平台必须画什么、不能再画什么，以及中文排版与字体授权的可执行规则。应用图标（Icon Composer 六种外观、鸿蒙双层图标）的细节归图标主题，本篇只在对照表里点到。
 
@@ -13,7 +13,7 @@
 3. **iOS / iPadOS 26–27。** 用 27 SDK 构建时系统忽略 `UIDesignRequiresCompatibility`，不能再退出新设计；iOS 27 里 iPhone 应用在可缩放环境中可自由缩放，排版必须由 size class 驱动。HIG 不再给设备尺寸表，也从未给出标签栏、工具栏的高度——这些只在官方 UI Kit 里（本轮未读），样机数值一律标“近似”。2026-11-01 复核：27.0.1（09-28）与 27.2（10-26）发布，HIG 相关页面没有新改动；iPhone Duo 2026-10-23 上市，2027-04 起提交须带 Duo 截图。依据：apple-hig-liquid-glass #19–20、#30、#34，apple-hig-bars #11、#29。一手资料。
 4. **Android（M3 Expressive）：规范领先于稳定代码。** 依据：material-3-expressive #5、#12、#23–27、#30、#35–38。一手资料。
    - 规范层：抽屉与底部应用栏“不再推荐”，改用展开式导航栏（220–360 dp）与停靠 / 浮动工具栏（64 dp，不与导航栏同时出现）；连接式按钮组取代分段按钮；expressive 动效是多数场景的默认。
-   - 代码层：Compose 稳定版 1.4.0 只带 64 dp 导航栏与宽 / 模态导航栏；工具栏、按钮组、分裂按钮、FAB 菜单、加载指示器都在 1.5.0（2026-10 进入 beta，API 冻结，除形状库与加载指示器外都已公开）；1.4.0 的动效方案 API 全是 `internal`，代码默认是 standard，只有 `MaterialExpressiveTheme` 才默认 expressive；Views 需 MDC 1.14.0，这是 Views 库最后一个稳定版（维护模式）。
+   - 代码层：Compose material3 1.4.0 只带 64 dp 导航栏与宽 / 模态导航栏；工具栏、按钮组、分裂按钮、FAB 菜单、加载指示器都在 1.5.0（2026-11-18 转稳定版；形状库、加载指示器与 `AppBarWithSearch` 等仍是实验性 API）；1.4.0 的动效方案 API 全是 `internal`，代码默认是 standard，只有 `MaterialExpressiveTheme` 才默认 expressive；Views 需 MDC 1.14.0，这是 Views 库最后一个稳定版（维护模式）。
    - 平台：Android 17（2026-06-16）对目标 API 37 的应用取消大屏方向与尺寸的豁免，所有界面都要适配大屏。
 5. **HarmonyOS 6.1+。** 依据：harmonyos-design #11–22。一手资料。
    - 底部页签分平铺式（48 vp，模糊材质）与悬浮式（56 vp 胶囊，沉浸光感）。悬浮式宽度按断点计算：≥ 5 项最宽 360 vp，4 项 328 vp，3 项 248 / 272 vp，2 项 168 / 184 vp，平板整体 ×1.15；不支持滑动内容切换页签。
@@ -68,6 +68,13 @@
    - 工具：妙多（Motiff）已于 2026-07-31 停服、11-01 删除数据；Qoder 0.5.5 加了带批注的 Sites 设计画布。
    - 国内团队带测量数字的 AI + UI 文章这一轮仍没找到。微信公众号是这些团队的主要发布渠道，现有工具检索不到，所以只能说"没找到"，不能说"没有"。
 
+22. **2026-11-30：三件等着的事有了结果（取代结论 21 里 Compose 与 GB/T 47523 的两条）。**
+   - Compose material3 1.5.0 于 11-18 转稳定版，交接写"需要 material3 1.5.0 或更高版本"。依据：material-3-expressive #44。
+   - GB/T 47523-2026 正文可在 openstd 在线预览，已读第 1–4 章和 5.2.2（只有判定部分）至 5.3.4 的测试方法。除点名适老版的条款外都是整个应用的共性要求。它在适老版点击区（首页 48×48、其他页 44×44）、最大字号和关闭按钮位置上比工信部规范宽；多出三条时间下限（条款阅读不限时、支付不少于 15 分钟、短信验证码不少于 5 分钟）和应用商店安装时的引导。两者不同时取更严的。依据：accessibility-law #31。
+   - GB/T 37668-2026 于 10-30 发布、2027-02-01 实施，非等效采用 WCAG 2.2，没有在线正文。依据：accessibility-law #30。
+
+   （一手资料）
+
    （一手资料：clreq-chinese-text-layout 15、harmonyos-motion-curves 复核、material-3-expressive 43、fluent-2 复核、a2ui 24、accessibility-law 28；工具与文章为 CN 核查读数）
 
 ## 论证
@@ -106,7 +113,7 @@ Web 与跨端自绘产品不应在内容层模仿平台玻璃：平台玻璃是�
 
 **张力与取舍。**
 - 苹果的品牌色规则是“强调色只给主操作与状态，品牌表达移进内容层”（2026-09-09 更新），ChatGPT 宿主也不许品牌字体和渐变。两处指向同一件事：平台控件层越来越不归品牌所有，品牌要在内容里表达。
-- M3 规范说 expressive 是默认，代码默认却是 standard，稳定版缺多数新组件。画了按钮组、FAB 菜单的安卓稿，交接时必须注明“Compose 需 material3 1.5.0-alpha，Views 需 MDC 1.14.0”。
+- M3 规范说 expressive 是默认，代码默认却是 standard，1.5.0 之前的版本缺多数新组件。画了按钮组、FAB 菜单的安卓稿，交接时必须注明“Compose 需 material3 1.5.0 或更高版本，Views 需 MDC 1.14.0”。
 - 鸿蒙指南与接口默认值、Fluent 设计站与 React v9 代码（圆角 Large 8 vs 6 px，Subtitle 1 行高 26 vs 28）都有出入。原则：画稿以设计指南为目标，嵌入式与 Web 实现以代码为准，出入写进交接。
 - 中西文间距：手打空格在原生 App 与小程序文案里仍是唯一可控的办法；Web 上可交给 `text-autospace`，但 Chromium 默认关闭、关键字值不跨浏览器。所以“空格是渲染层的事”是方向，“一个产品一种约定”才是今天可执行的规则。手打的 U+0020 在苹方 16 px 下约 1/3 em，比 clreq 的 1/4 em 默认值宽，但在其允许的 1/2 em 上限之内。
 - `word-break: break-all` 常被当作中文页面的“防溢出”通用写法，它会拆开数字与单位；长串 URL 或代码的溢出应改用 `overflow-wrap: anywhere`（只在溢出时断行；本轮未逐项实测）。
@@ -126,7 +133,7 @@ Web 与跨端自绘产品不应在内容层模仿平台玻璃：平台玻璃是�
 - M3 按设备类别变化的弹簧值未公开；连接式按钮组 XS 内圆角页面写 4 dp、token 解析为 8 dp。
 - HarmonyOS：断点图、五级材质示意、九种图标配色方向、排版正误示例只在图片里；接口版本“26.0.0”对应哪一版 HarmonyOS 未见一手说明；`background_primary` 深色值疑似文档笔误。
 - 微信大屏适配已读（未适配时按 414×736 或 768×1024 渲染）；无障碍子指南未读；配色、列表、表单、按钮规格为图片。支付宝的色彩、字体、间距规格同样只在图里。
-- GB/T 47523-2026《移动互联网应用程序适老化技术规范》已于 2026-11-01 生效，但 openstd 的预览与下载都要验证码，正文仍未读到；GB/T 45395-2025 小程序无障碍、GB/T 46070-2025 同样未读。
+- GB/T 37668-2026 没有在线正文；GB/T 45395-2025 小程序无障碍、GB/T 46070-2025 同样未读。
 - 在网站上提供**未修改**的厂商字体文件，算“随软件分发”还是“单独分发”，许可证文本都没有说清；OPPO 明文禁止“提供其他下载渠道”，倾向于否。
 - 国内产品界面文案是否普遍不加中西文空格，需要系统抽样。
 - （2026-11-01 已补：clreq 版心行距、Ant Design / TDesign / Arco / Semi 的字阶与间距，见结论 12。）每行 25–40 字仍缺一手依据。
@@ -137,7 +144,7 @@ Web 与跨端自绘产品不应在内容层模仿平台玻璃：平台玻璃是�
 
 - `skills/design-studio/references/platforms/README.md`：姿态表（原生 / 品牌化原生 / 自定义）与“不混用惯用法”；“目标平台只改画框、惯例、约束”；跨平台清单（导航放哪、搜索放哪、动作不进标签栏、材质按角色）；DTCG `px` 对应 Android dp / iOS pt、`rem` 对应 16 sp；在中国上架的 App 列出适老化与 AI 标识的上架检查（后者见 08 篇）。
 - `platforms/ios.md`：结论 2–3 与“必画 / 不再画”表的 iOS 行；27 SDK 不能退出、iPhone 可缩放、size class 排版；所有栏高标“近似，出自 UI Kit”；颜色用 2025 起的系统色值。
-- `platforms/android.md`：Expressive 结构（64 dp 栏、展开导航栏替代抽屉、工具栏替代底部应用栏且不与导航栏共存、按钮组、FAB 菜单）；断点用新名称 breakpoints；代码可用性与交接标注（1.5.0-alpha / MDC 1.14.0）。
+- `platforms/android.md`：Expressive 结构（64 dp 栏、展开导航栏替代抽屉、工具栏替代底部应用栏且不与导航栏共存、按钮组、FAB 菜单）；断点用新名称 breakpoints；代码可用性与交接标注（material3 1.5.0 或更高版本 / MDC 1.14.0）。
 - `platforms/harmonyos.md`：删除所有“待核对”措辞，换成结论 5 的数字；保留指南与接口宽度冲突的说明；沉浸光感三档强度、五级厚度与场景映射，设备档位独立于厚度。
 - `platforms/mini-programs.md`：结论 6 全部；375 / 390 的选择；适老化数字；列出 GB/T 45395-2025 小程序无障碍国标（正文未读，只列名）。
 - `platforms/desktop.md`：Windows 与 macOS 两节按结论 7；WinUI 命名（不再叫 WinUI 3）。
@@ -157,3 +164,4 @@ Web 与跨端自绘产品不应在内容层模仿平台玻璃：平台玻璃是�
 - 2026-09-27 重写：由旧分析 08 迁入并全文重写，吸收审计报告 research-knowledge §1–4、§9。新增 iOS 26–27、M3 Expressive、HarmonyOS 6.1、Windows 11 / Fluent 2、macOS 26–27 的一手事实与“必画 / 不再画”表、材质角色对照、点击区对照、jlreq、中文字体授权三档；更正“开放许可字体”与“平台资料不可抓取”两处错误；把中文正文数值降为业内共识；补充 Chrome 153 的禁则与 `text-autospace` 实测；删除仪式性小节。
 - 2026-11-01 复核：结论 3、4、12 改写（iOS 27.x 与 Duo 日期、Compose 1.5.0 beta 与 Views 维护模式、Android 17、中文正文数值改为有出处）；新增结论 17（其他小程序宿主）、18（嵌入宿主的一手规范）、19（桌面与鸿蒙版本）、20（中文字体版本与新字体）；四条未决问题更新或关闭。
 - 2026-11-16 复核：新增结论 21（clreq 分割一节发布、鸿蒙与小程序无变化、Compose rc01、A2UI 小程序渲染器、GB/T 47523 状态、妙多停服）。
+- 2026-11-30 更新：新增结论 22（Compose 1.5.0 稳定版、GB/T 47523-2026 正文、GB/T 37668-2026 发布）；结论 4 的代码层一条、交接措辞和一条未决问题随之更新。

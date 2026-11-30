@@ -70,8 +70,9 @@ made the same rule in 2026-10:
 
 ## 4. Provenance (every generated raster)
 
-- Write a sidecar `<file>.provenance.json` next to the asset, and the same data in the handoff.json
-  asset row (`generated`):
+- Write a sidecar `<file>.provenance.json` next to the asset: the full record. The handoff.json asset
+  row carries a summary: `generated` (model, prompt, date, label), with the provider's terms in
+  `licence` and `licence_url`.
 
   ```json
   { "generated": true, "model": "<model and version>", "provider": "<who runs it>",

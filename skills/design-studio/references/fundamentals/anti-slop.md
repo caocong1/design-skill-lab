@@ -158,7 +158,7 @@ breaks zoom), not the ban.
 Part of this can be checked without judgement. Run a detector on the rendered page at step 8
 (render + floor) and before any critique.
 
-- `node "$S/lint.mjs" --help` (`S` = `skills/design-studio/scripts`) first. It checks the floor on a rendered page: counts of distinct
+- `node "$S/lint.mjs" --help` (`S`: SKILL.md > Tools) first. It checks the floor on a rendered page: counts of distinct
   colours, font sizes, radii and shadows; computed text contrast; overflow at 390 px; tap targets;
   missing alt text and labels; `transition: all`; reduced-motion handling.
 - Optional: `npx impeccable detect <dir|file|url> --json` (Impeccable 4.9, Apache-2.0; 62 rules, 16

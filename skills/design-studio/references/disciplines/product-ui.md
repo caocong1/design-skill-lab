@@ -161,7 +161,7 @@ capture round shoots all of them ([render-and-look](../process/render-and-look.m
 - Mark the minority: mark optional fields when most are required. Chinese enterprise products expect a red asterisk on required fields; follow the host.
 - Help text is visible before the error. A placeholder is an example value, never the label.
 - Validate on blur; once a field shows an error, re-validate as the user types. On submit, focus the first error, summarise on long forms, keep every value.
-- Never pre-disable submit. When the request starts, disable it and keep its label with an indicator.
+- Never pre-disable submit. When the request starts, disable it and keep its label with an indicator. Exception, generative UI: a Button given checks is disabled by the renderer while one fails; draw that state with its validation message ([ai-experience](ai-experience.md) §3.3).
 - Accept forgiving input and normalise it: spaces and dashes in phone numbers, full-width digits and punctuation from Chinese input methods, pasted codes with spaces; trim.
 - Pre-fill what the user already gave in this flow (WCAG 3.3.7). Sign-in allows paste and password managers; no puzzle CAPTCHA without an alternative (3.3.8).
 - Long forms: section navigation, autosave or an explicit draft, an unsaved-changes guard, a sticky action bar. Dangerous settings sit in a separate danger zone.
@@ -181,7 +181,7 @@ capture round shoots all of them ([render-and-look](../process/render-and-look.m
 | located in space | map plus a synced list | the list carries details and the keyboard path |
 
 - Cards for comparable records are the SaaS default and defeat comparison. Equal cards for things without images are a list pretending.
-- A desktop table on a phone becomes a list with two or three key fields, or scrolls horizontally with a sticky identifier. Decide per table and draw it.
+- A desktop table on a phone: the narrow-width rule in [data-dense-ui](data-dense-ui.md), Tables.
 
 ## Density
 

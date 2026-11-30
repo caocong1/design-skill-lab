@@ -13,10 +13,10 @@ examples_en:
 - "Implement this handoff package in my React project"
 - "Rebuild this Figma screen as a Vue component"
 - "Fix the fidelity drift between this build and its design shots"
-version: 0.4.1
+version: 0.4.2
 author: "caocong1"
 metadata:
-  version: 0.4.1
+  version: 0.4.2
   short-description: Build an existing design in code, verified by screenshots
 ---
 
@@ -100,6 +100,8 @@ content > motion > accessibility pass > targets and breakpoints pass.
 ## 4. Verify by looking
 
 Build everything first; then one batched capture round, one fix batch, at most one confirm round.
+Installed alone, design-studio's scripts are missing: capture with the project's own tools, check
+overflow, names and contrast with axe, computed styles or a contrast calculator, and name what you used.
 
 1. Run the app, preview or simulator. Capture every row of the handoff's shot list at the same size,
    scale, theme, state and content into `.design/handoff/<feature>/build/`, named like the design shots
@@ -137,6 +139,9 @@ you do not grade yourself.
 - Issued findings are never rewritten. Answer each: fixed (with the re-captured shot), or a deviation
   recorded in decisions.md with the reason.
 - No subagents: re-read only the handoff and the shots, run it yourself, and say it was single-context.
+- critique-design not installed: the critic (or you, single-context) compares region by region, sorts
+  deviations as above and writes acceptance.md: build under test, coverage, deviations, checks a still
+  cannot show, accepted compromises, disposition. Say it was done without critique-design's procedure.
 
 ## 6. Make fidelity durable
 

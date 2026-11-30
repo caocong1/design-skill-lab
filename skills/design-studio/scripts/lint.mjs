@@ -15,12 +15,15 @@
 //   node lint.mjs landing.html --viewports 390x844 --above-fold 'h1, [data-component=PrimaryAction]'
 //
 // Floor (exit 1)
-//   contrast         text under 4.5:1, or 3:1 at >= 24px or >= 18.66px bold. Computed from the element
-//                    and ancestor colours (group opacity included) and measured on the render: text made
-//                    transparent, background pixels under each line sampled, the ratio 90% of them meet.
+//   contrast         text under 4.5:1, or 3:1 at >= 24px or >= 18.67px (14pt) bold. Computed from the
+//                    element and ancestor colours (group opacity included) and measured on the render: text
+//                    made transparent, background pixels under each line sampled, the ratio 90% of them meet.
 //                    The measurement wins when the two disagree (images, gradients, overlapping layers).
 //                    Lines a fixed or sticky layer paints over at scroll 0 (a bottom tab bar) are not
-//                    sampled; text wholly under one keeps the computed ratio.
+//                    sampled; text wholly under one keeps the computed ratio. A full-screen layer that
+//                    takes no pointer events (grain, tint) counts as backdrop, the toasts and panels in
+//                    it do not. Touch runs measure the first
+//                    viewport only (a full-page shot drops touch emulation); text below keeps the computed ratio.
 //   overflow         the page scrolls sideways at any viewport; names the element that sticks out.
 //   unnamed-control  a button, link, field or other control with an empty name in Chrome's a11y tree.
 //   above-fold       with --above-fold: a listed selector matches nothing, is not rendered, or an element
@@ -42,25 +45,29 @@
 //   identical under prefers-reduced-motion: reduce), cjk-lang (CJK text without a zh/ja/ko lang),
 //   cjk-font (Chinese in a Japanese-first stack, or rendered by a Japanese font), cjk-synthetic (italic
 //   or faux-bold CJK), input-zoom (fields under 16px at touch sizes: iOS zooms), token-drift
-//   (near-duplicate values), vocabulary (more distinct values than a constrained system uses).
+//   (near-duplicate values within one run), vocabulary (more distinct values in one run than a
+//   constrained system uses).
 // Inventory: colours, font sizes, weights, line heights, families, radii, shadows, spacing, z-index and
-//   durations actually used across all runs, with near-duplicate clusters.
+//   durations actually used across all runs, with near-duplicate clusters (each run, one size and theme).
 // --strict      target-size and img-alt also fail the floor.
 // --scope       only elements inside this selector are checked and inventoried (overflow and
 //               --above-fold stay page-wide).
 // --above-fold  comma-separated selectors whose every rendered match must end inside the first viewport;
-//               per viewport as the surface contract writes it: '1280x800=h1, .map; 390x844=h1'.
+//               per viewport as the surface contract writes it: '1280x800=h1, .map; 390x844=h1'. A size
+//               that no run uses is a usage error while some run has no list (pass --viewports to match).
 // --platform    the frames are native screens: every run is a touch run with that minimum, and without
 //               --viewports the platform's default frame is used (portable-mockups.md): ios 402x874,
 //               android 412x915, harmonyos 366x809, miniprogram 375x812.
 // --touch       a touch-first web target: every run is a touch run at 44 px (pass only touch sizes).
+//               Touch runs at 600 px and wider get a coarse pointer and no hover with the desktop UA (a tablet).
 // --no-touch    the frames are desktop surfaces at any width (a drawer, task pane, side panel or small
 //               window drawn alone): no phone emulation under 600, so the page keeps a mouse pointer,
 //               hover and the desktop UA, and touch-target and input-zoom are not reported.
 // --auth        a Playwright storage-state file (saved login) for routes behind sign-in.
 // Not checked: non-text contrast (borders, icons, focus rings: color_tools.py matrix --from checks the
-//   token pairs), focus visibility, keyboard order, requestAnimationFrame motion, text inside images,
-//   iframes. Those stay with the critique and the screenshots.
+//   token pairs), contrast of generated content (::before/::after), field values, textarea and select
+//   text and input button labels (submit, button, reset), focus visibility, keyboard order,
+//   requestAnimationFrame motion, text inside images, iframes. Those stay with the critique and the screenshots.
 // Exit: 0 floor passes, 1 floor fails, 2 usage error, Playwright missing, or the page did not load.
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve as resolvePath } from 'node:path';
@@ -70,7 +77,7 @@ import { launch, newPage, gotoReady, detectWall, PLAYWRIGHT_VERSION } from './li
 const SELF = fileURLToPath(import.meta.url);
 const FLOOR = new Set(['contrast', 'overflow', 'unnamed-control', 'above-fold']);
 const RULES = {
-  contrast: 'text below 4.5:1 (3:1 at >= 24px or >= 18.66px bold)',
+  contrast: 'text below 4.5:1 (3:1 at >= 24px or >= 18.67px bold)',
   overflow: 'the page scrolls sideways',
   'unnamed-control': 'controls with no accessible name',
   'above-fold': 'listed elements missing or ending below the first viewport (--above-fold)',
@@ -93,7 +100,7 @@ const RULES = {
   'token-drift': 'near-duplicate values: merge them into one token',
   vocabulary: 'more distinct values than a constrained vocabulary uses',
 };
-// Soft budgets across all runs (practice, not a standard): above them the scale is probably not a scale.
+// Soft budgets per run (practice, not a standard): above them the scale is probably not a scale.
 const BUDGET = { fontSize: 10, fontWeight: 4, family: 3, lineHeight: 6, radius: 6, shadow: 6, duration: 6, zIndex: 10 };
 const SHOT_CAP = 12000; // px of page height measured on pixels; text below falls back to computed colours
 // Touch minimum per --platform (CSS px = pt / dp / vp). Owned by references/fundamentals/layout-and-spacing.md.
@@ -138,6 +145,11 @@ function parseArgs(argv) {
   o.viewports = o.viewports || (o.platform ? [PLATFORM_VIEWPORT[o.platform]] : ['1280x800', '390x844']);
   o.touchMin = o.platform ? TOUCH_MIN[o.platform] : o.touch ? 44 : 0; // 0: no touch floor, 44 px warnings under 600
   if (!o.viewports.every((v) => /^\d+x\d+$/.test(v))) usage('--viewports takes WxH,WxH (e.g. 1280x800,390x844)');
+  if (o.aboveFoldBy) { // a size no run uses would be skipped silently while a run goes unchecked: say so
+    const unused = Object.keys(o.aboveFoldBy).filter((k) => !o.viewports.includes(k));
+    const bare = o.viewports.filter((v) => !o.aboveFoldBy[v]);
+    if (unused.length && bare.length) usage(`--above-fold names ${unused.join(', ')} but the runs are ${o.viewports.join(', ')}: pass --viewports with the same sizes`);
+  }
   if (!Number.isInteger(o.max) || o.max < 1) usage('--max takes a positive integer');
   if (o.auth && !existsSync(o.auth)) usage(`no such storage-state file: ${o.auth}`);
   return o;
@@ -164,7 +176,7 @@ function parseAboveFold(o, text) {
   for (const part of text.split(';').map((x) => x.trim()).filter(Boolean)) {
     const m = part.match(/^(\d+x\d+)\s*=\s*(.*)$/);
     if (!m) usage(`--above-fold: "${part}" should look like 390x844=h1, .cta`);
-    o.aboveFoldBy[m[1]] = splitSelectors(m[2]);
+    o.aboveFoldBy[m[1]] = [...(o.aboveFoldBy[m[1]] || []), ...splitSelectors(m[2])]; // a repeated size adds to its list
   }
   o.aboveFold = [...new Set(Object.values(o.aboveFoldBy).flat())];
 }
@@ -226,6 +238,15 @@ function PAGE([mode, opt = {}]) {
     if (document.body) { out.push(document.body); walk(document.body); }
     return out;
   };
+  const nth = new Map(); // element -> [index among same-tag siblings, how many], filled once per parent
+  const nthOf = (n) => {
+    if (!nth.has(n)) {
+      const by = new Map();
+      for (const c of n.parentElement.children) (by.get(c.localName) || by.set(c.localName, []).get(c.localName)).push(c);
+      for (const same of by.values()) same.forEach((c, i) => nth.set(c, [i + 1, same.length]));
+    }
+    return nth.get(n);
+  };
   const sel = (el) => {
     const parts = [];
     for (let n = el, depth = 0; n && n.nodeType === 1 && depth < 4; n = n.parentElement, depth++) {
@@ -234,8 +255,8 @@ function PAGE([mode, opt = {}]) {
       const cls = [...n.classList].filter((c) => /^[A-Za-z_][\w-]*$/.test(c) && c.length < 32).slice(0, 2);
       if (cls.length) p += '.' + cls.join('.');
       if (n.parentElement) {
-        const same = [...n.parentElement.children].filter((c) => c.localName === n.localName);
-        if (same.length > 1) p += `:nth-of-type(${same.indexOf(n) + 1})`;
+        const [i, of] = nthOf(n);
+        if (of > 1) p += `:nth-of-type(${i})`;
       }
       parts.unshift(p);
       if (p.startsWith('body')) break;
@@ -300,11 +321,15 @@ function PAGE([mode, opt = {}]) {
         const cond = r.conditionText || (r.media && r.media.mediaText) || '';
         if (/prefers-reduced-motion/.test(cond)) reducedMotionCss = true;
         if (r.cssRules) walkRules(r.cssRules);
+        if (r instanceof CSSImportRule) { try { walkRules(r.styleSheet.cssRules); } catch { /* unreadable */ } }
       }
     }
   };
   const sheets = [...document.styleSheets, ...(document.adoptedStyleSheets || [])];
   for (const el of elements()) if (el.shadowRoot) sheets.push(...el.shadowRoot.styleSheets, ...(el.shadowRoot.adoptedStyleSheets || []));
+  for (const text of opt.css || []) { // sheets the page may not read (a <link> on file://, cross-origin): text from CDP
+    try { const sh = new CSSStyleSheet(); sh.replaceSync(text); sheets.push(sh); } catch { /* unparsable */ }
+  }
   for (const sh of sheets) { try { walkRules(sh.cssRules); } catch { /* cross-origin sheet */ } }
   const animProps = (a) => {
     try { return a.effect.getKeyframes().flatMap((k) => Object.keys(k)).filter((p) => !/^(offset|computedOffset|easing|composite)$/.test(p)); } catch { return []; }
@@ -377,16 +402,16 @@ function PAGE([mode, opt = {}]) {
   };
   // The colour on screen of `top` drawn inside el (or of el's background when top is null).
   const screen = (el, top) => {
-    let c = top, image = false, fixed = false, glass = false, opaque = false;
+    let c = top, image = false, behind = false, fixed = false, glass = false, opaque = false; // behind: an image outside el
     for (let n = el; n; n = parentOf(n)) {
       const L = layer(n);
-      if (!opaque && L.img) image = true;
+      if (!opaque && L.img) { image = true; behind = behind || n !== el; }
       c = c ? over(c, L.bg) : L.bg;
       if (L.op < 1) c = [c[0], c[1], c[2], c[3] * L.op];
       opaque = c[3] >= 0.999;
       if (L.fixed) { fixed = true; if (!opaque) glass = true; }
     }
-    return { c: over(c, canvasBg), image, fixed, glass };
+    return { c: over(c, canvasBg), image, behind, fixed, glass };
   };
   const clipRect = (el, r) => { // intersect with the element and every clipping ancestor; null when < 2px is left
     let [x1, y1, x2, y2] = [r.left, r.top, r.right, r.bottom];
@@ -440,28 +465,49 @@ function PAGE([mode, opt = {}]) {
   // Fixed and sticky layers sit over the first viewport of the full-page screenshot the contrast is measured
   // on: a line they paint over at scroll 0 (a tab bar over a list) is not sampled. Hit testing skips
   // pointer-events: none, so every element takes hits while the text is collected.
+  // A full-screen layer that takes no pointer events (grain, tint, vignette) is backdrop, and so is full-screen
+  // paint inside it (a canvas, an svg): its paint is in the sampled pixels. Anything else in it (a toast, a panel)
+  // still covers text. Read pointer-events before hitAll overrides it.
+  const overlays = elements().filter((el) => /^(fixed|sticky)$/.test(cs(el).position) && visible(el)).map((el) => [el, el.getBoundingClientRect()]);
+  const decor = new Set(overlays.flatMap(([o]) => [o, ...o.querySelectorAll('*')]).filter((el) => {
+    if (cs(el).pointerEvents !== 'none') return false;
+    const b = el.getBoundingClientRect();
+    return b.width >= innerWidth * 0.9 && b.height >= innerHeight * 0.9;
+  }));
   const hitAll = document.createElement('style');
   hitAll.textContent = '*, *::before, *::after { pointer-events: auto !important; }';
   (document.head || document.documentElement).appendChild(hitAll);
-  const overlays = elements().filter((el) => /^(fixed|sticky)$/.test(cs(el).position) && visible(el)).map((el) => [el, el.getBoundingClientRect()]);
   const covered = (el, r) => overlays.some(([o, b]) => {
     if (o.contains(el)) return false;
     const x1 = Math.max(r.left, b.left), y1 = Math.max(r.top, b.top), x2 = Math.min(r.right, b.right), y2 = Math.min(r.bottom, b.bottom);
     if (x2 - x1 < 1 || y2 - y1 < 1) return false;
-    const hit = document.elementFromPoint((x1 + x2) / 2, (y1 + y2) / 2);
+    const hit = document.elementsFromPoint((x1 + x2) / 2, (y1 + y2) / 2).find((h) => !decor.has(h));
     return !!hit && o.contains(hit);
   });
   const addText = (el, fgText, extra = {}) => {
     const s = cs(el), size = parseFloat(s.fontSize), weight = parseInt(s.fontWeight, 10) || 400;
     const fg = rgba(fgText);
-    let alpha = fg[3];
-    for (let n = el; n; n = parentOf(n)) alpha *= layer(n).op;
+    let alpha = fg[3], inner = alpha, base = null, group = false; // base: the innermost element that paints behind the text
+    for (let n = el; n; n = parentOf(n)) {
+      const L = layer(n);
+      if (!base && (L.bg[3] > 0 || L.img)) { base = n; inner = alpha; }
+      if (L.op < 1) { alpha *= L.op; group = group || !!base; }
+    }
     const gradient = fg[3] === 0 && /text/.test(s.webkitBackgroundClip || s.backgroundClip || '');
     if (!gradient && alpha < 0.05) return null;
     const T = screen(el, fg), B = screen(el, null);
-    const t = { id: id++, sel: sel(el), text: extra.text, size, weight, large: size >= 24 || (size >= 18.66 && weight >= 700),
-      fg: [fg[0], fg[1], fg[2], alpha], txt: T.c, bg: B.c, image: B.image, fixed: B.fixed, glass: B.glass, rects: extra.rects || [],
-      under: !!extra.under, placeholder: !!extra.placeholder, unverified: gradient ? 'gradient text (background-clip: text)' : null };
+    // Inside a translucent group with its own background the sampled pixel is already faded. Where the colours
+    // behind the group are known, the text is its colour faded with the group (ink), at the alpha it has inside
+    // it, over the pixel: the group's own background may be anything, images included. Over an image behind the
+    // group, text on a solid background adds T - B to the pixel; on any other background it cannot be measured.
+    const faded = group ? screen(base, [fg[0], fg[1], fg[2], 1]) : null;
+    const solid = group && layer(base).bg[3] >= 0.999 && !layer(base).img;
+    const ink = faded && !faded.behind ? [...faded.c.slice(0, 3), inner] : null;
+    const delta = faded && faded.behind && solid ? [0, 1, 2].map((i) => T.c[i] - B.c[i]) : null;
+    const t = { id: id++, sel: sel(el), text: extra.text, size, weight, large: size >= 24 || (size * 3 >= 56 && weight >= 700), // 14pt
+      fg: [fg[0], fg[1], fg[2], alpha], ink, delta, txt: T.c, bg: B.c, image: B.image, fixed: B.fixed, glass: B.glass, rects: extra.rects || [],
+      under: !!extra.under, placeholder: !!extra.placeholder, unverified: gradient ? 'gradient text (background-clip: text)'
+        : faded && !ink && !delta ? 'text in a translucent group over an image' : null };
     out.texts.push(t);
     return t;
   };
@@ -491,14 +537,15 @@ function PAGE([mode, opt = {}]) {
     count(inv.lineHeight, s.lineHeight === 'normal' ? 'normal' : Math.round(parseFloat(s.lineHeight) / t.size * 100) / 100);
     count(inv.family, (s.fontFamily.split(',')[0] || '').trim().replace(/^["']|["']$/g, ''));
     if (HAN.test(text) || KANA.test(text) || HANGUL.test(text)) {
-      const langEl = el.closest('[lang]');
+      let langEl = el; // the nearest lang, crossing shadow hosts (closest() stops at the shadow root)
+      while (langEl && !langEl.hasAttribute('lang')) langEl = parentOf(langEl);
       const lang = (langEl ? langEl.getAttribute('lang') : '').toLowerCase();
       const script = /^(zh|ja|ko)/.test(lang) ? lang.slice(0, 2) : KANA.test(text) ? 'ja' : HANGUL.test(text) ? 'ko' : 'zh';
       const fams = s.fontFamily.toLowerCase().split(',').map((f) => f.trim().replace(/^["']|["']$/g, ''));
       const jp = fams.findIndex((f) => JP_FONT.test(f)), zh = fams.findIndex((f) => ZH_FONT.test(f));
       const entry = { id: t.id, sel: t.sel, text: t.text, lang, script, weight: t.weight,
         jpFirst: script === 'zh' && jp >= 0 && (zh < 0 || jp < zh) ? fams[jp] : null,
-        italic: s.fontStyle !== 'normal' && s.fontSynthesisStyle !== 'none' };
+        italic: s.fontStyle !== 'normal' && s.fontSynthesisStyle !== 'none', synthBold: s.fontSynthesisWeight !== 'none' };
       if (opt.markCjk && out.marks < 30) { el.setAttribute('data-lint-cjk', String(out.cjk.length)); out.marks++; entry.marked = true; }
       out.cjk.push(entry);
     }
@@ -543,10 +590,13 @@ function PAGE([mode, opt = {}]) {
   // clipped to the box (seen in fixed-width table cells): compare scrollWidth with clientWidth.
   const clippedSel = new Set(out.clipped.map((c) => c.sel));
   for (const [el] of byParent) {
+    if (el.closest('[aria-hidden="true"]')) continue;
     for (let n = el; n && n !== document.body; n = parentOf(n)) {
       if (n.nodeType !== 1) continue;
       const s = cs(n);
       if (s.textOverflow !== 'ellipsis' || !/hidden|clip/.test(s.overflowX)) continue;
+      const b = n.getBoundingClientRect();
+      if (b.right <= 0 || b.left >= vwText) break; // off-canvas, as in the first pass
       if (n.scrollWidth > n.clientWidth + 1 && n.clientWidth >= 4 && visible(n) && !clippedSel.has(sel(el))) {
         clippedSel.add(sel(el));
         out.clipped.push({ sel: sel(el), why: `width cut by ellipsis${n === el ? '' : ` on ${sel(n)}`} (needs ${n.scrollWidth}px, has ${n.clientWidth}px)`,
@@ -575,7 +625,7 @@ function PAGE([mode, opt = {}]) {
 
   // Placeholders count as text (WCAG 1.4.3).
   for (const el of all) {
-    if (!/^(input|textarea)$/.test(el.localName) || !el.placeholder || el.value || !visible(el)) continue;
+    if (!/^(input|textarea)$/.test(el.localName) || !el.placeholder || el.value || !visible(el) || el.closest(':disabled, [aria-disabled="true"], [inert]')) continue;
     const r = el.getBoundingClientRect();
     addText(el, getComputedStyle(el, '::placeholder').color, { text: `placeholder "${el.placeholder.slice(0, 40)}"`, placeholder: true,
       rects: [[r.left + scrollX, r.top + scrollY, r.width, r.height]] });
@@ -625,14 +675,17 @@ function PAGE([mode, opt = {}]) {
       });
     }
     // Images and form fields.
-    if (el.localName === 'img' && !el.hasAttribute('alt') && el.getAttribute('aria-hidden') !== 'true' && !/^(presentation|none)$/.test(el.getAttribute('role') || '')) {
+    // An image named another way (aria-label, aria-labelledby, title, an SVG <title>) or hidden from the a11y tree passes.
+    const named = () => (el.getAttribute('aria-label') || '').trim() || el.getAttribute('aria-labelledby') || (el.getAttribute('title') || '').trim()
+      || el.closest('[aria-hidden="true"], [inert]');
+    if (el.localName === 'img' && !el.hasAttribute('alt') && !named() && !/^(presentation|none)$/.test(el.getAttribute('role') || '')) {
       const src = el.currentSrc || el.src || '';
       out.images.push({ sel: sel(el), src: src.startsWith('data:') ? 'data: URL' : src.split(/[?#]/)[0].split('/').pop().slice(0, 40) });
     }
-    if (el.getAttribute('role') === 'img' && !(el.getAttribute('aria-label') || '').trim() && !el.getAttribute('aria-labelledby') && !(el.getAttribute('title') || '').trim()) {
+    if (el.getAttribute('role') === 'img' && !named() && ![...el.children].some((c) => c.localName === 'title' && c.textContent.trim())) {
       out.images.push({ sel: sel(el), src: 'role="img" without a name' });
     }
-    if (el.localName === 'input' && el.type === 'image' && !el.alt) out.images.push({ sel: sel(el), src: 'input type=image' });
+    if (el.localName === 'input' && el.type === 'image' && !el.alt && !named()) out.images.push({ sel: sel(el), src: 'input type=image' });
     if (opt.touch && (el.localName === 'textarea' || el.localName === 'select' ||
       (el.localName === 'input' && !/^(checkbox|radio|range|color|file|submit|button|image|reset|hidden)$/.test(el.type)))) {
       const size = parseFloat(s.fontSize);
@@ -648,19 +701,28 @@ function PAGE([mode, opt = {}]) {
   // Targets (WCAG 2.5.8: 24x24 px, with the inline and spacing exceptions).
   const TARGET = 'a[href], button, input:not([type="hidden"]), select, textarea, summary, [role="button"], [role="link"], [role="checkbox"], [role="radio"], [role="switch"], [role="tab"], [role="menuitem"], [role="option"], [tabindex]:not([tabindex="-1"])';
   const targets = [];
-  // A ::before/::after overlay with px insets on a positioned target extends its hit area (layout-and-spacing:
-  // "extend the hit area with padding or an overlay").
+  // A ::before/::after overlay with px insets extends the target's hit area (layout-and-spacing: "extend the hit
+  // area with padding or an overlay"), measured in its containing block: the target when positioned, else the
+  // nearest positioned or transformed ancestor (a stretched card link), else the viewport.
   const hitArea = (el, r) => {
-    if (cs(el).position === 'static' || cs(el).display === 'inline') return r;
+    const positioned = cs(el).position !== 'static';
+    if (positioned && cs(el).display === 'inline') return r;
+    let cb = positioned ? el : null;
+    for (let n = parentOf(el); !cb && n && n !== document.documentElement; n = parentOf(n)) {
+      const s = cs(n);
+      if (s.position !== 'static' || s.transform !== 'none' || s.filter !== 'none') cb = n;
+    }
+    const b = cb ? cb.getBoundingClientRect() : null;
+    const [x, y, w, h] = cb ? [b.left + cb.clientLeft, b.top + cb.clientTop, cb.clientWidth, cb.clientHeight]
+      : [-scrollX, -scrollY, document.documentElement.clientWidth, document.documentElement.clientHeight];
     let { left, top, right, bottom } = r;
-    const b = el.getBoundingClientRect(), x = b.left + el.clientLeft, y = b.top + el.clientTop;
     for (const p of ['::before', '::after']) {
       const s = getComputedStyle(el, p);
       if (/^(none|normal)$/.test(s.content) || s.position !== 'absolute' || s.display === 'none' || s.pointerEvents === 'none') continue;
       const [t, rt, bt, lt] = [s.top, s.right, s.bottom, s.left].map((v) => (v.endsWith('px') ? parseFloat(v) : NaN));
       if ([t, rt, bt, lt].some(Number.isNaN)) continue;
       left = Math.min(left, x + lt); top = Math.min(top, y + t);
-      right = Math.max(right, x + el.clientWidth - rt); bottom = Math.max(bottom, y + el.clientHeight - bt);
+      right = Math.max(right, x + w - rt); bottom = Math.max(bottom, y + h - bt);
     }
     return { left, top, right, bottom };
   };
@@ -679,10 +741,18 @@ function PAGE([mode, opt = {}]) {
     targets.push({ el, r, w, h, cx: r.left + w / 2, cy: r.top + h / 2, inline, small: !inline && (w < 24 || h < 24) });
   }
   const distToRect = (x, y, r) => Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom));
+  // Spacing only fails against a target within 24 px of the centre: file each target in the 24 px cells its rect
+  // grown by 24 px covers, and look up the centre's cell (very large targets are always compared).
+  const cells = new Map(), wide = [], cell = (x, y) => `${Math.floor(x / 24)},${Math.floor(y / 24)}`;
+  for (const o of targets) {
+    const [i1, j1, i2, j2] = [o.r.left - 24, o.r.top - 24, o.r.right + 24, o.r.bottom + 24].map((v) => Math.floor(v / 24));
+    if ((i2 - i1 + 1) * (j2 - j1 + 1) > 400) { wide.push(o); continue; }
+    for (let i = i1; i <= i2; i++) for (let j = j1; j <= j2; j++) (cells.get(`${i},${j}`) || cells.set(`${i},${j}`, []).get(`${i},${j}`)).push(o);
+  }
   for (const t of targets) {
     if (t.inline) continue;
     if (t.small) {
-      const spaced = targets.every((o) => o === t || o.el.contains(t.el) || t.el.contains(o.el) ||
+      const spaced = [...(cells.get(cell(t.cx, t.cy)) || []), ...wide].every((o) => o === t || o.el.contains(t.el) || t.el.contains(o.el) ||
         (distToRect(t.cx, t.cy, o.r) >= 12 && (!o.small || Math.hypot(t.cx - o.cx, t.cy - o.cy) >= 24)));
       if (!spaced) out.targets.push({ sel: sel(t.el), text: snippet(t.el), w: Math.round(t.w), h: Math.round(t.h) });
     }
@@ -720,9 +790,9 @@ function PAGE([mode, opt = {}]) {
   };
   for (const el of all) {
     if (!(el instanceof HTMLElement) || wrapped.some((w) => w.contains(el))) continue;
+    const code = /^(code|kbd)$/.test(el.localName); // inline code is one token at any length
     const text = (el.textContent || '').replace(/\s+/g, ' ').trim();
-    if (!text || text.length > 40) continue;
-    const code = /^(code|kbd)$/.test(el.localName);
+    if (!text || (!code && text.length > 40)) continue;
     if (code ? el.closest('pre') : !(el.matches(LABEL) || [...el.classList].some((c) => LABEL_CLASS.test(c)) || TIME.test(text))) continue;
     if (!code && (text.split(' ').length > 4 || text.length > (HAN.test(text) ? 12 : 30))) continue;
     const time = TIME.test(text);
@@ -739,8 +809,16 @@ function PAGE([mode, opt = {}]) {
     const decls = [];
     const walkStyles = (rules) => {
       for (const r of rules) {
-        if (r.style && r.selectorText) for (let i = 0; i < r.style.length; i++) decls.push([r.selectorText, r.style[i], r.style.getPropertyValue(r.style[i])]);
+        if (r.style && r.selectorText) {
+          for (let i = 0; i < r.style.length; i++) decls.push([r.selectorText, r.style[i], r.style.getPropertyValue(r.style[i])]);
+          // a shorthand holding env() or var() leaves its longhands empty in the CSSOM: read the shorthands too
+          for (const p of ['padding', 'padding-block', 'margin', 'margin-block', 'inset', 'inset-block']) {
+            const v = r.style.getPropertyValue(p);
+            if (v) decls.push([r.selectorText, p, v]);
+          }
+        }
         if (r.cssRules) walkStyles(r.cssRules);
+        if (r instanceof CSSImportRule) { try { walkStyles(r.styleSheet.cssRules); } catch { /* unreadable */ } }
       }
     };
     for (const sh of sheets) { try { walkStyles(sh.cssRules); } catch { /* cross-origin sheet */ } }
@@ -782,8 +860,11 @@ function PAGE([mode, opt = {}]) {
   }
 
   // Horizontal overflow: the outermost elements that stick out of a parent that fits.
-  const de = document.documentElement, vw = de.clientWidth;
-  const sw = Math.max(de.scrollWidth, document.body ? document.body.scrollWidth : 0);
+  // The viewport scrolls by html's overflow, or by body's when html's is visible on both axes. Otherwise body's
+  // overflow is its own: it clips what it contains, so its scroll width is not the page's.
+  const de = document.documentElement, vw = de.clientWidth, body = document.body;
+  const root = body && cs(de).overflowX === 'visible' && cs(de).overflowY === 'visible' ? body : de;
+  const sw = Math.max(de.scrollWidth, body && (root === body || cs(body).overflowX === 'visible') ? body.scrollWidth : 0);
   const culprits = [];
   const scroller = (el) => { for (let n = parentOf(el); n && n !== de && n !== document.body; n = parentOf(n)) if (layer(n).clips || layer(n).fixed) return true; return false; };
   for (const el of all) {
@@ -794,10 +875,13 @@ function PAGE([mode, opt = {}]) {
     const pr = p ? p.getBoundingClientRect().right + scrollX : 0;
     if ((!p || p === de || pr <= vw + 1) && !scroller(el)) culprits.push({ sel: sel(el), right: Math.round(r.right + scrollX), width: Math.round(r.width) });
   }
-  const hidden = [de, document.body].some((n) => n && /hidden|clip/.test(cs(n).overflowX));
-  out.overflow = { vw, sw, scrolls: sw > vw + 1, hidden, culprits: culprits.sort((a, b) => b.right - a.right).slice(0, 6) };
+  const hidden = [de, body].some((n) => n && /hidden|clip/.test(cs(n).overflowX));
+  // overflow-x hidden/clip on the viewport stops the sideways scroll, except where a phone's layout viewport
+  // widens to the content (innerWidth grows past clientWidth) and the page still pans.
+  out.overflow = { vw, sw, scrolls: sw > vw + 1 && (!/hidden|clip/.test(cs(root).overflowX) || innerWidth > vw + 1), hidden, culprits: culprits.sort((a, b) => b.right - a.right).slice(0, 6) };
   out.docHeight = Math.max(de.scrollHeight, document.body ? document.body.scrollHeight : 0);
   out.vw = vw;
+  out.vh = innerHeight;
   out.inventory = inv;
   out.reducedMotionCss = reducedMotionCss;
   return out;
@@ -810,16 +894,16 @@ async function SAMPLE([b64, items]) {
   g.drawImage(bmp, 0, 0);
   const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
   const L = (r, gg, b) => 0.2126 * lin(r) + 0.7152 * lin(gg) + 0.0722 * lin(b);
-  return items.map(({ id, rects, fg }) => {
+  return items.map(({ id, rects, fg, delta }) => {
     const samples = [];
-    for (const [x, y, w, h] of rects) {
+    for (const [x, y, w, h] of rects) { // only the part inside the shot: a skip link above the page has none
       const X = Math.max(0, Math.floor(x)), Y = Math.max(0, Math.floor(y));
-      const W = Math.min(bmp.width - X, Math.ceil(w)), H = Math.min(bmp.height - Y, Math.ceil(h));
+      const W = Math.min(bmp.width, Math.ceil(x + w)) - X, H = Math.min(bmp.height, Math.ceil(y + h)) - Y;
       if (W < 1 || H < 1) continue;
       const d = g.getImageData(X, Y, W, H).data, step = Math.max(1, Math.floor(Math.sqrt((W * H) / 400)));
       for (let yy = 0; yy < H; yy += step) for (let xx = 0; xx < W; xx += step) {
         const k = (yy * W + xx) * 4, a = fg[3];
-        const t = [0, 1, 2].map((i) => fg[i] * a + d[k + i] * (1 - a));
+        const t = [0, 1, 2].map((i) => (delta ? Math.max(0, Math.min(255, d[k + i] + delta[i])) : fg[i] * a + d[k + i] * (1 - a)));
         const l1 = L(t[0], t[1], t[2]), l2 = L(d[k], d[k + 1], d[k + 2]);
         samples.push([(Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05), d[k], d[k + 1], d[k + 2]]);
       }
@@ -833,9 +917,17 @@ async function SAMPLE([b64, items]) {
 
 // ------------------------------------------------------------------ one run
 
-async function lintRun(browser, url, run, o, first) {
+async function openPage(browser, run, o, reducedMotion) {
   const page = await newPage(browser, { width: run.width, height: run.height, dpr: 1, colorScheme: run.scheme,
-    reducedMotion: 'no-preference', storageState: o.auth || undefined, mobile: o.noTouch ? false : undefined });
+    reducedMotion, storageState: o.auth || undefined, mobile: run.mobile });
+  // A touch run without phone emulation (600 px and wider, a tablet): a coarse pointer and no hover with the
+  // desktop UA. The CDP session stays attached, because detaching drops the emulation.
+  if (run.touch && !run.mobile) await (await page.context().newCDPSession(page)).send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+  return page;
+}
+
+async function lintRun(browser, url, run, o, first) {
+  const page = await openPage(browser, run, o, 'no-preference');
   try {
     const nav = await gotoReady(page, url, { settle: 0.6 });
     if (nav.status && nav.status >= 400) throw Object.assign(new Error(`${url} answered HTTP ${nav.status}`), { load: true });
@@ -845,47 +937,94 @@ async function lintRun(browser, url, run, o, first) {
       if (w.walled) wall = `${w.kind}: ${w.reason}`;
     }
     const scope = o.scope;
-    const motion = await page.evaluate(PAGE, ['motion', { scope }]);
+    const css = await sheetTexts(page);
+    const motion = await page.evaluate(PAGE, ['motion', { scope, css }]);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.waitForTimeout(150);
-    const reduced = await page.evaluate(PAGE, ['motion', { scope }]);
+    const reduced = await page.evaluate(PAGE, ['motion', { scope, css }]);
     await page.emulateMedia({ reducedMotion: 'no-preference' });
+    // Motion still unchanged: the page may read the preference only at load. Load it once under reduce; what
+    // stays after both is reported (an error page on the second load says nothing).
+    if (motion.sig.some((x) => reduced.sig.includes(x))) {
+      const again = await openPage(browser, run, o, 'reduce');
+      try {
+        const nav2 = await gotoReady(again, url, { settle: 0.6 });
+        const loaded = await again.evaluate(PAGE, ['motion', { scope, css }]);
+        if (!(nav2.status >= 400)) reduced.sig = reduced.sig.filter((x) => loaded.sig.includes(x));
+      } finally {
+        await again.context().close().catch(() => {});
+      }
+    }
     await page.evaluate(PAGE, ['finish']);
-    const data = await page.evaluate(PAGE, ['collect', { touch: run.touch ? run.touchMin : 0, markCjk: first, scope,
+    const data = await page.evaluate(PAGE, ['collect', { touch: run.touch ? run.touchMin : 0, markCjk: first, scope, css,
       aboveFold: o.aboveFoldBy ? o.aboveFoldBy[`${run.width}x${run.height}`] || [] : o.aboveFold, safeArea: run.safeArea ? HOME_INDICATOR : 0 }]);
     if (data.error) throw Object.assign(new Error(data.error), { load: true });
     data.wall = wall;
     data.motion = motion;
     data.reduced = reduced;
-    data.samples = await sampleContrast(page, data);
+    // Names and fonts before the screenshot: a full-page shot can drop touch emulation for the rest of the run.
     data.unnamed = await unnamedControls(page, scope);
     data.fonts = first && data.marks ? await cjkFonts(page, data) : [];
+    data.samples = await sampleContrast(page, data);
     return data;
   } finally {
     await page.context().close().catch(() => {});
   }
 }
 
+// Text of the main document's sheets the page cannot read itself (a <link> on file://, a cross-origin or
+// @import-ed sheet behind one), from CDP, so keyframes and safe-area rules in them count.
+async function sheetTexts(page) {
+  const readable = new Set(await page.evaluate(() => {
+    const out = [];
+    const walk = (sh) => {
+      try { for (const r of sh.cssRules) if (r instanceof CSSImportRule && r.styleSheet) walk(r.styleSheet); } catch { return; }
+      if (sh.href) out.push(sh.href);
+    };
+    for (const sh of document.styleSheets) walk(sh);
+    return out;
+  }));
+  const cdp = await page.context().newCDPSession(page);
+  const headers = [], texts = [];
+  cdp.on('CSS.styleSheetAdded', (e) => headers.push(e.header));
+  try {
+    await cdp.send('DOM.enable');
+    await cdp.send('CSS.enable');
+    const { frameTree } = await cdp.send('Page.getFrameTree');
+    for (const h of headers) {
+      if (h.isInline || h.isConstructed || h.origin !== 'regular' || !h.sourceURL || h.frameId !== frameTree.frame.id || readable.has(h.sourceURL)) continue;
+      try { texts.push((await cdp.send('CSS.getStyleSheetText', { styleSheetId: h.styleSheetId })).text); } catch { /* sheet went away */ }
+    }
+  } finally {
+    await cdp.detach().catch(() => {});
+  }
+  return texts;
+}
+
 async function sampleContrast(page, data) {
-  // Line boxes under 8px tall are dominated by anti-aliasing; they keep the computed ratio.
-  const items = data.texts.filter((t) => !t.fixed && !t.placeholder && t.rects.length)
-    .map((t) => ({ id: t.id, fg: t.fg, rects: t.rects.filter(([, y, , h]) => h >= 8 && y + h <= SHOT_CAP) }))
-    .filter((t) => t.rects.length);
-  if (!items.length) return {};
   const layoutState = () => page.evaluate(() => [matchMedia('(pointer: coarse)').matches, matchMedia('(hover: hover)').matches, innerWidth, innerHeight].join());
   const before = await layoutState();
+  // A full-page shot (captureBeyondViewport) drops touch emulation: the page re-lays out without its
+  // (pointer: coarse) rules. A viewport shot keeps it, so touch runs measure the first viewport only.
+  const touch = before.startsWith('true');
+  const bottom = touch ? data.vh : SHOT_CAP;
+  // Line boxes under 8px tall are dominated by anti-aliasing; they keep the computed ratio.
+  const items = data.texts.filter((t) => !t.placeholder && t.rects.length)
+    .map((t) => ({ id: t.id, fg: t.ink || t.fg, delta: t.delta, rects: t.rects.filter(([, y, , h]) => h >= 8 && y + h <= bottom) }))
+    .filter((t) => t.rects.length);
+  if (!items.length) return {};
   await page.evaluate(PAGE, ['hide']);
   let shot;
   try {
-    const tall = data.docHeight > SHOT_CAP;
-    shot = await page.screenshot({ fullPage: true, animations: 'disabled', caret: 'hide', scale: 'css', type: 'png',
+    const tall = !touch && data.docHeight > SHOT_CAP;
+    shot = await page.screenshot({ fullPage: !touch, animations: 'disabled', caret: 'hide', scale: 'css', type: 'png',
       ...(tall ? { clip: { x: 0, y: 0, width: data.vw, height: SHOT_CAP } } : {}) });
   } finally {
     await page.evaluate(PAGE, ['show']);
   }
-  // Some Playwright builds drop touch emulation for a full-page shot, so the page re-lays out without its
-  // (pointer: coarse) rules: pixels would be read from a different layout than the rects. Keep computed ratios.
-  if ((await layoutState()) !== before) { data.sampleNote = 'layout changed during the full-page shot: computed ratios only'; return {}; }
+  // Should a build still re-lay out the page for the shot, pixels would come from a different layout than the
+  // rects. Keep computed ratios.
+  if ((await layoutState()) !== before) { data.sampleNote = 'layout changed during the screenshot: computed ratios only'; return {}; }
   const tool = await (await page.context().browser().newContext()).newPage();
   try {
     const res = await tool.evaluate(SAMPLE, [shot.toString('base64'), items]);
@@ -966,8 +1105,9 @@ function analyse(run, data, add) {
     const j = judgeContrast(t, data.samples[t.id]);
     if (j.unverified) { add('contrast-unverified', r, t.sel, j.unverified, t.text); continue; }
     if (j.ratio < j.min) {
-      add('contrast', r, t.sel, `${j.ratio.toFixed(2)} < ${j.min}  ${hex(t.fg)} on ${hex(j.bg)}  ${Math.round(t.size * 10) / 10}px/${t.weight}  ${j.basis}`, t.text,
-        { ratio: Math.round(j.ratio * 100) / 100, min: j.min, fg: hex(t.fg), bg: hex(j.bg), size: t.size, weight: t.weight, basis: j.basis });
+      const ratio = Math.floor(j.ratio * 100) / 100;  // rounded down, so 4.4999 never reads as a passing 4.5
+      add('contrast', r, t.sel, `${ratio.toFixed(2)} < ${j.min}  ${hex(t.fg)} on ${hex(j.bg)}  ${t.size}px/${t.weight}  ${j.basis}`, t.text,
+        { ratio, min: j.min, fg: hex(t.fg), bg: hex(j.bg), size: t.size, weight: t.weight, basis: j.basis });
     }
   }
   const ov = data.overflow;
@@ -1011,13 +1151,13 @@ function analyse(run, data, add) {
       add('cjk-font', r, entry.sel, `rendered with ${name}, a Japanese font`, entry.text);
     }
     const boldFace = fonts.some((f) => /(bold|semibold|demi|heavy|black|medium|w[6-9])$/i.test(f.postScriptName || ''));
-    if (entry.weight >= 600 && !boldFace && !main.isCustomFont && /(^|[-_ ])(regular|light|thin|book|normal|w[1-5])$/i.test(main.postScriptName || '')) {
+    if (entry.weight >= 600 && entry.synthBold && !boldFace && !main.isCustomFont && /(^|[-_ ])(regular|light|thin|book|normal|w[1-5])$/i.test(main.postScriptName || '')) {
       add('cjk-synthetic', r, entry.sel, `weight ${entry.weight} drawn with ${name}: faux bold`, entry.text);
     }
   }
 }
 
-// Near-duplicate clusters and budgets over the merged inventory.
+// Near-duplicate clusters and budgets over one inventory (a run's, or the merged one for display).
 function inventorySummary(merged) {
   const out = {};
   const numeric = (bucket, near) => {
@@ -1054,6 +1194,10 @@ function inventorySummary(merged) {
   return out;
 }
 
+// A continuous scale (a heatmap of divs) makes hundreds of pairs: print the first 12, the JSON inventory keeps all.
+const clusterText = (clusters, sep) => clusters.slice(0, 12).map((c) => c.join(sep)).join(', ')
+  + (clusters.length > 12 ? ` +${clusters.length - 12} more` : '');
+
 // ------------------------------------------------------------------ report
 
 function printReport(report, o) {
@@ -1078,7 +1222,8 @@ function printReport(report, o) {
   section(`FLOOR  ${report.floor} finding(s)${report.floor ? ' -> exit 1' : ''}`, 'floor');
   section('WARN', 'warn');
   if (!report.floor) {
-    w(`\nFLOOR  passes: contrast, overflow, accessible names${o.aboveFold.length ? ', above the fold' : ''}${o.touchMin ? `, touch targets >= ${o.touchMin}px` : ''}`);
+    const fold = o.aboveFoldBy ? `, above the fold (${o.viewports.filter((v) => o.aboveFoldBy[v]).join(', ')})` : o.aboveFold.length ? ', above the fold' : '';
+    w(`\nFLOOR  passes: contrast, overflow, accessible names${fold}${o.touchMin ? `, touch targets >= ${o.touchMin}px` : ''}`);
   }
   w('\nINVENTORY  distinct values used across all runs; "near" = near-duplicates (token drift)');
   const label = { color: 'text colour', background: 'background', border: 'border colour', fontSize: 'font-size', fontWeight: 'font-weight',
@@ -1087,11 +1232,11 @@ function printReport(report, o) {
     const numericSort = ['fontSize', 'fontWeight', 'lineHeight', 'spacing', 'zIndex', 'duration'].includes(name);
     const shown = (numericSort ? s.values.slice().sort((a, b) => parseFloat(a.v) - parseFloat(b.v)) : s.values).slice(0, 14)
       .map((x) => (name === 'shadow' ? `[${x.n}x]` : name === 'family' ? `"${x.v}"` : x.v)).join(' ');
-    const over = s.budget && s.count > s.budget ? `  (over ${s.budget})` : '';
-    const near = s.clusters.length ? `  near: ${s.clusters.map((c) => c.join('~')).join(', ')}` : '';
+    const over = s.budget && s.most > s.budget ? `  (over ${s.budget} in one run)` : '';
+    const near = s.clusters.length ? `  near: ${clusterText(s.clusters, '~')}` : '';
     w(`  ${label[name].padEnd(17)} ${String(s.count).padStart(3)}${over}  ${shown}${s.values.length > 14 ? ' ...' : ''}${near}`);
   }
-  w('\nNot checked: non-text contrast (color_tools.py matrix --from), focus visibility, keyboard order, rAF motion, text in images, iframes.');
+  w('\nNot checked: non-text contrast (color_tools.py matrix --from), contrast of ::before/::after content, field values and input button labels, focus visibility, keyboard order, rAF motion, text in images, iframes.');
 }
 
 // ------------------------------------------------------------------ main
@@ -1104,7 +1249,7 @@ async function main() {
     for (const v of o.viewports) {
       const [width, height] = v.split('x').map(Number);
       runs.push({ id: `${width} ${scheme}`, width, height, scheme, touch: o.touchMin > 0 || (width < 600 && !o.noTouch), touchMin: o.touchMin || 44,
-        safeArea: o.touchMin > 0 && width < 1024 });
+        mobile: width < 600 && !o.noTouch, safeArea: o.touchMin > 0 && width < 1024 });
     }
   }
   let browser;
@@ -1120,7 +1265,7 @@ Without Node: shot.sh renders; color_tools.py contrast / matrix --from tokens.cs
   }
   const findings = new Map();
   const merged = {};
-  const byScheme = {}; // near-duplicates are compared within one theme: light and dark values never meet
+  const byRun = []; // near-duplicates and budgets are judged within one run: other themes and sizes never meet
   const meta = [];
   const strict = new Set([...FLOOR, ...(o.strict ? ['target-size', 'img-alt'] : []), ...(o.touchMin ? ['touch-target'] : [])]);
   const add = (rule, run, sel, detail, text, data) => {
@@ -1139,27 +1284,27 @@ Without Node: shot.sh renders; color_tools.py contrast / matrix --from tokens.cs
         process.stderr.write(`lint.mjs: ${e.load ? e.message : `could not lint ${url}: ${String(e.message).split('\n')[0]}`}\n`);
         process.exit(2);
       }
-      meta.push({ ...run, url: data.url, lang: data.lang, texts: data.texts.length, measured: Object.keys(data.samples).length });
+      meta.push({ ...run, url: data.url, lang: data.lang, texts: data.texts.length, measured: Object.values(data.samples).filter((x) => x.ratio != null).length });
       analyse(run, data, add);
-      const theme = (byScheme[run.scheme] = byScheme[run.scheme] || {});
+      byRun.push(data.inventory);
       for (const [name, bucket] of Object.entries(data.inventory)) {
         merged[name] = merged[name] || {};
-        theme[name] = theme[name] || {};
-        for (const [v, n] of Object.entries(bucket)) { merged[name][v] = (merged[name][v] || 0) + n; theme[name][v] = (theme[name][v] || 0) + n; }
+        for (const [v, n] of Object.entries(bucket)) merged[name][v] = (merged[name][v] || 0) + n;
       }
     }
   } finally {
     await browser.close().catch(() => {});
   }
   const inventory = inventorySummary(merged);
-  const perScheme = Object.values(byScheme).map(inventorySummary);
+  const perRun = byRun.map(inventorySummary);
   for (const [name, s] of Object.entries(inventory)) {
     const seen = new Set();
-    s.clusters = perScheme.flatMap((p) => (p[name] ? p[name].clusters : [])).filter((c) => !seen.has(c.join()) && seen.add(c.join()));
+    s.clusters = perRun.flatMap((p) => (p[name] ? p[name].clusters : [])).filter((c) => !seen.has(c.join()) && seen.add(c.join()));
+    s.most = Math.max(0, ...perRun.map((p) => (p[name] ? p[name].count : 0))); // distinct values in the busiest run
   }
   for (const [name, s] of Object.entries(inventory)) {
-    if (s.clusters.length) add('token-drift', 'all', name, s.clusters.map((c) => c.join(' ~ ')).join(', '));
-    if (s.budget && s.count > s.budget) add('vocabulary', 'all', name, `${s.count} distinct (budget ${s.budget})`);
+    if (s.clusters.length) add('token-drift', 'all', name, clusterText(s.clusters, ' ~ '));
+    if (s.budget && s.most > s.budget) add('vocabulary', 'all', name, `${s.most} distinct in one run (budget ${s.budget})`);
   }
   const list = [...findings.values()];
   const report = { tool: 'lint.mjs', target: o.target, url, date: new Date().toISOString().slice(0, 10), runs: meta,
@@ -1167,7 +1312,9 @@ Without Node: shot.sh renders; color_tools.py contrast / matrix --from tokens.cs
     floor: list.filter((f) => f.level === 'floor').length, warnings: list.filter((f) => f.level === 'warn').length, findings: list, inventory };
   if (o.json) process.stdout.write(JSON.stringify(report, null, 2) + '\n');
   else printReport(report, o);
-  process.exit(report.floor ? 1 : 0);
+  // Exit once the report is flushed: at once, it would be cut at 64 KB on a pipe; waiting for an idle event loop
+  // would sit out the timers the page-readiness code leaves behind.
+  process.stdout.write('', () => process.exit(report.floor ? 1 : 0));
 }
 
 main().catch((e) => { process.stderr.write(`lint.mjs: ${e.stack || e}\n`); process.exit(2); });

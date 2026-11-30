@@ -1,6 +1,6 @@
 # DESIGN.md format (Google Labs): spec "alpha", @google/design.md CLI 0.4.0, and how Stitch consumes it
-- id: design-md-spec · url: https://github.com/google-labs-code/design.md · fetched: 2026-11-16 · method: repo@1ed38aa
-- review_by: 2027-02-14 (perishable +90d) · licence note: paraphrased digest, not a mirror (source is Apache-2.0)
+- id: design-md-spec · url: https://github.com/google-labs-code/design.md · fetched: 2026-11-30 · method: repo@db977b3
+- review_by: 2027-02-28 (perishable +90d) · licence note: paraphrased digest, not a mirror (source is Apache-2.0)
 > 中文导语：DESIGN.md 是给 agent 读的设计系统文件。YAML front matter 写 token，Markdown 正文按固定顺序写设计理由。规范版本号是 "alpha"，0.4.0 是 CLI 的版本号。本文记录规范、PHILOSOPHY、CLI 的 lint/diff/export 行为，其中导出实测有损：广色域被压成 sRGB，引用被展开，em 单位会生成非法的 DTCG。另外记录 Stitch 如何读写 DESIGN.md。写 DESIGN.md 模板、做系统互通或交接之前先读本文。
 
 Re-read on 2026-11-01: GitHub API (repo, commits, tags, releases, pulls); `compare/9bf8eae…6e5da53` with patches; raw `README.md` and `packages/cli/src/linter/spec-config.yaml` at `6e5da53`; the npm registry; the Stitch MCP tool schemas as served to a Claude Code session (`upload_design_md`, `create_design_system_from_design_md`, `create_design_system`, `update_design_system`); `google-labs-code/stitch-skills` HEAD. The Stitch docs pages returned only their JavaScript shell, so facts 26, 27 and 29 stand as read on 2026-09-27; the CLI was not re-run.
@@ -163,7 +163,15 @@ Re-checked 2026-11-16 at `1ed38aa` (2026-11-06; 4 commits since `6e5da53`), by t
 35. **Spec text unchanged** (no file under `docs/` or the spec generator changed); still `version: alpha`. The motion section (#182), voice and content (#183), grouped tokens (#179), `@`-references (#180), component sub-tokens (#176) and physical units (#164) are all still open.
 36. **Stitch.** The host moved to `stitch.google.com` (302 from the old host, deep links included; no announcement found). The Stitch MCP server exposes 18 tools in this session (`apply_design_system`, `create_design_system`, `create_design_system_from_design_md`, `create_project`, `delete_project`, `download_file`, `edit_screens`, `generate_screen_from_text`, `generate_variants`, `get_project`, `get_screen`, `list_design_systems`, `list_projects`, `list_screens`, `update_design_system`, `update_project`, `update_screen`, `upload_design_md`); the `DesignTheme` schema is identical to the 2026-11-01 reading.
 
+Re-checked 2026-11-30 at `db977b3` (2026-11-18; 4 commits since `1ed38aa`): the list of changed files, `spec-config.yaml`, the schema, external-reference, section-order and motion parts of `docs/spec.md`, the known-key list in `token-like-ignored.ts`, a search of the exporter diffs for motion, pull requests #164, #176, #179, #180, #182 and #183, and the npm registry. The CLI was not run; the Stitch pages were not re-read.
+37. **Four pull requests merged, none released.** #182 (Motion & Micro-interaction) and #183 (Voice & Content Strategy) on 2026-11-17, #180 (external `@`-references) and #179 (grouped tokens) on 2026-11-18. #164 and #176 are still open. npm still serves **0.4.0**; `package.json` on main says 0.4.1. This supersedes fact 35.
+    - **Ten sections**: Overview, Colors, Typography, Layout, Elevation & Depth, Shapes, **Motion & Micro-interaction** (aliases "Motion & Micro-interactions", "Motion"), **Voice & Content Strategy**, Components, Do's and Don'ts. Sections may be omitted; those present "should appear" in this order.
+    - **A top-level `motion:` map** of named tokens with `duration` and `delay` (in `ms`) and `timingFunction`; main lists motion as a known category. The Tailwind v3 exporter gains a motion mapping; the DTCG and Tailwind v4 exporter diffs do not mention motion. The spec's type has no spring.
+    - **`@`-references**: an inline code span holding only `@path.ext#fragment`. An absolute path, or one outside the DESIGN.md folder, is an error; a missing file, or a missing Markdown or HTML anchor, is a warning.
+    - **Grouped tokens**: colors, typography, rounded and spacing accept nested maps, flattened to dotted paths; names that flatten to the same custom property are errors.
+
 ## What it changes for the skills
+- 2026-11-30: templates/DESIGN.md puts Motion between Shapes and Components, and process/system.md gives the ten-section order. The ban on `motion:` YAML stays while npm serves 0.4.0, which warns about the key and drops it on export; main defines it.
 - 2026-11-16: skills/design-studio/references/process/system.md notes that the repository's unreleased 0.4.1 fixes the `lineHeight` and `letterSpacing` export losses; the quoting rule stays while npm serves 0.4.0.
 - **skills/design-studio/references/process/system.md**
   - DESIGN.md *describes* the system. `tokens.css`, `*.tokens.json` and `*.resolver.json` *implement* it. Say "spec alpha, CLI 0.4.0".
@@ -178,7 +186,7 @@ Re-checked 2026-11-16 at `1ed38aa` (2026-11-06; 4 commits since `6e5da53`), by t
 - **skills/design-studio/references/process/truth-files.md and process/directions.md**
   - Replace adjective lists and tone sliders with one specific referent sentence ("a point, not a region") plus an intentional Do's/Don'ts list (PHILOSOPHY).
 - **skills/design-studio/references/disciplines/motion-tokens.md**
-  - DESIGN.md has no motion vocabulary, and a custom `motion:` YAML block warns in 0.4.0 and is dropped by exporters. Motion lives in DTCG / `tokens.css` (see `dtcg-2025-10`) and is described in prose.
+  - DESIGN.md has no released motion vocabulary: a `motion:` YAML block warns in 0.4.0 and is dropped by exporters (main defines one, without springs: fact 37). Motion lives in DTCG / `tokens.css` (see `dtcg-2025-10`) and is described in prose.
 - **skills/design-studio/references/process/handoff.md and platforms/embedded-hosts.md (hosted design-system interop)**
   - For Stitch: put the file at `.stitch/DESIGN.md` and upload it with the two MCP tools.
   - Expect Stitch to reduce the system to a seed colour, variant, 3 enum fonts and 4 roundness levels, plus optional spacing and typography maps whose import path is untested (fact 28). A project default does not restyle existing screens.
@@ -187,6 +195,7 @@ Re-checked 2026-11-16 at `1ed38aa` (2026-11-06; 4 commits since `6e5da53`), by t
   - `design.md lint` JSON can be one evidence input. Its findings are not a pass on accessibility or quality.
 
 ## Not verified / open
+- Correction vs the previous version (2026-11-30): fact 35's "all still open" holds only for #164 and #176 (fact 37). Not verified: what a CLI built from main reports; whether a release will keep these sections unchanged.
 - Correction vs the previous version (2026-11-16): fact 4's open #177 merged (fact 34); 0.4.1 is not on npm (fact 33), so the export losses in fact 25 still apply to what users run. The 0.4.1 export was not run from source.
 - **How `create_design_system_from_design_md` maps a full DESIGN.md onto `DesignTheme`** (for example, whether a 12-colour palette or custom font survives). Not tested: it would mean writing to a live Stitch project.
 - **When DESIGN.md was open-sourced.** The claim "open-sourced on 2026-04-23" in the audit's research-knowledge.md comes from a secondary source. The primary sources show the GitHub and npm 0.1.0 release on **2026-04-21**, and the repo was created on 2026-04-10.

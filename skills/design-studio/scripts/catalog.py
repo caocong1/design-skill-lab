@@ -8,7 +8,8 @@
   catalog.py recipes [domain]       machine endpoints (APIs, raw-SVG CDNs, mirrors) with a sample request
   catalog.py domains                domains and sections with counts
 
-Keywords may be English or Chinese (Chinese is matched by known words and character pairs).
+Keywords may be English or Chinese (Chinese is matched by known words and character pairs; filler such as
+一些, 适合, 的 is skipped). Filter values are case-insensitive; an unknown one is an error naming the closest.
 Ranking: keyword score (name > tags > Chinese text, best_for > section title, how_to_use > host; rarer words
 count more; a row matching a word and its synonym, e.g. 配色 in the Chinese text and "palette" in the English,
 counts more than one matching either), then tier, then reach (static before js, unknown, blocked), so what a
@@ -37,6 +38,8 @@ STOP = {'a', 'an', 'and', 'any', 'are', 'as', 'at', 'be', 'best', 'by', 'can', '
         'the', 'this', 'to', 'use', 'want', 'what', 'where', 'which', 'with'}
 STOP_ZH = {'一个', '一些', '我想', '想找', '需要', '怎么', '如何', '什么', '推荐', '哪些', '有没', '没有', '可以',
            '用于', '适合', '找个', '给我', '参考', '资源', '网站', '工具'}
+FILLER_ZH = set('的我找做')      # single filler characters: a pair made with one of them is noise
+KEEP_S = {'atlas', 'canvas', 'lens', 'sans'}   # words whose final s is not a plural
 # Bridges between the words people type and the words the catalogue uses. Keys are matched as whole words
 # (English) or as substrings of a Chinese run; each alternative scores at SYNONYM_WEIGHT.
 SYNONYMS = {
@@ -89,6 +92,12 @@ def section_titles(taxonomy):
 
 def stem(token):
     """Light suffix stripping so a query word also matches its other forms as a word prefix."""
+    if token in KEEP_S:
+        return token
+    if len(token) > 4 and token.endswith('ies') and token not in ('series', 'species'):
+        return token[:-3]                       # families -> famil, the stem family gets
+    if len(token) > 4 and token.endswith('es') and token[:-2].endswith(('ss', 'x', 'ch', 'sh')):
+        return token[:-2]                       # classes -> class, sketches -> sketch
     if len(token) > 3 and token.endswith('s') and not token.endswith('ss'):
         token = token[:-1]
     if len(token) > 4 and token.endswith('y'):
@@ -96,23 +105,30 @@ def stem(token):
     return token
 
 
-def split_cjk(run):
-    """Known words first (longest match), then character pairs for what is left."""
-    words = sorted((k for k in SYNONYMS if re.fullmatch(f'[{CJK}]+', k)), key=len, reverse=True)
+def split_cjk(run, strict=True):
+    """Known words first (longest match), then character pairs for what is left.
+
+    Strict: stop words and single filler characters also cut the run, so no pair is made across or
+    with them. A run that leaves no terms that way (工具栏, 目的地) is paired as it stands instead.
+    """
+    words = [k for k in SYNONYMS if re.fullmatch(f'[{CJK}]+', k)] + (sorted(STOP_ZH) if strict else [])
+    words.sort(key=len, reverse=True)
     found, rest, i = [], [], 0
     while i < len(run):
         word = next((w for w in words if run.startswith(w, i)), None)
         if word:
-            found.append(word)
+            found += [] if word in STOP_ZH else [word]
             rest.append(' ')
             i += len(word)
         else:
-            rest.append(run[i])
+            rest.append(' ' if strict and run[i] in FILLER_ZH else run[i])
             i += 1
     pairs = []
     for piece in ''.join(rest).split():
         pairs += [piece] if len(piece) <= 2 else [piece[j:j + 2] for j in range(len(piece) - 1)]
     pairs = [p for p in pairs if p not in STOP_ZH and (len(p) > 1 or len(run) == 1)]
+    if strict and not found + pairs:
+        return split_cjk(run, strict=False)
     return found + pairs
 
 
@@ -195,6 +211,41 @@ def homes(row):
     return [f"{row['domain']}:{row['section']}"] + row.get('also', [])
 
 
+def known_value(value, known, what, listing=None):
+    """value, lowercased, if it is one of known; otherwise exit naming the closest ones."""
+    v = value.strip().lower()
+    if v in known:
+        return v
+    close = difflib.get_close_matches(v, sorted(known), n=3, cutoff=0.6)
+    sys.exit(f'unknown {what} {value!r}; ' + (f"did you mean: {', '.join(close)}" if close else
+                                              listing or f"known: {', '.join(sorted(known))}"))
+
+
+def check_filters(rows, taxonomy, args):
+    """Lowercase the filter values and stop on one the catalogue does not have, instead of matching nothing."""
+    domains = {d['id'] for d in taxonomy['domains']}
+    sections = set(section_titles(taxonomy)) | {s['id'] for d in taxonomy['domains'] for s in d['sections']}
+    if args.domain:
+        args.domain = known_value(args.domain, domains, 'domain')
+    if args.section:
+        args.section = known_value(args.section, sections, 'section', '`catalog.py domains` lists them')
+    lists = {'kind': {r['kind'] for r in rows}, 'region': {r['region'] for r in rows},
+             'reach': set(REACH) | {r.get('agent_access', 'unknown') for r in rows}}
+    for name, known in lists.items():
+        value = getattr(args, name)
+        if value:
+            parts = [x for x in value.replace(' ', ',').split(',') if x.strip()]
+            setattr(args, name, ','.join(known_value(x, known, name) for x in parts))
+    if args.tier and not re.fullmatch(r'[SAB,\s]+', args.tier.upper()):
+        sys.exit(f'--tier takes the letters S, A and B, e.g. S,A; not {args.tier!r}')
+    if args.limit < 0:
+        sys.exit('--limit must be 0 or more')
+
+
+def filtered(args):
+    return any((args.domain, args.section, args.kind, args.tier, args.region, args.reach, args.free))
+
+
 def keep(row, args):
     split = lambda v: {x.strip() for x in v.replace(' ', ',').split(',') if x.strip()}
     if args.domain and not any(h.split(':')[0] == args.domain for h in homes(row)):
@@ -241,8 +292,13 @@ def describe(row, n=None, relevance=0):
 
 
 def cmd_find(rows, taxonomy, args):
+    check_filters(rows, taxonomy, args)
     titles = section_titles(taxonomy)
-    terms = query_terms(' '.join(args.keywords))
+    query = ' '.join(args.keywords)
+    terms = query_terms(query)
+    if query.strip() and not terms and not filtered(args):
+        sys.exit(f'no searchable words in "{query}" (every word is too common to search for); add a specific '
+                 'term, or filter with --domain or --section (see `catalog.py domains`)')
     fields = {r['id']: haystack(r, titles) for r in rows}
     idf = rarity(terms, list(fields.values()))
     pool = [r for r in rows if keep(r, args)]
@@ -256,9 +312,12 @@ def cmd_find(rows, taxonomy, args):
         print(json.dumps([dict(r, score=round(p, 2), relevance=band_of(p, best)) for p, _, r in top],
                          ensure_ascii=False, indent=1))
         return
-    query = ' '.join(args.keywords) or '(no keywords)'
     order = 'relevance 4-1, then tier, then reach' if terms else 'tier, then reach'
-    print(f'{len(top)} of {len(scored)} matches for "{query}" (sorted by {order})\n')
+    if query.strip() and not terms:
+        print(f'No searchable words in "{query}"; listing the filters\' {len(scored)} resources by {order}, '
+              f'top {len(top)}\n')
+    else:
+        print(f'{len(top)} of {len(scored)} matches for "{query or "(no keywords)"}" (sorted by {order})\n')
     for i, (p, _, r) in enumerate(top, 1):
         print(describe(r, i, band_of(p, best)) + '\n')
     if not scored:
@@ -317,6 +376,8 @@ def cmd_route(rows, taxonomy, args):
 
 
 def cmd_recipes(rows, taxonomy, args):
+    if args.domain:
+        args.domain = known_value(args.domain, {d['id'] for d in taxonomy['domains']}, 'domain')
     picked = [r for r in rows if (r.get('api') or r.get('entry_points'))
               and (not args.domain or args.domain in [h.split(':')[0] for h in homes(r)])]
     picked.sort(key=lambda r: (r['domain'], rank_key(r)))
@@ -353,14 +414,14 @@ def main():
     sub = ap.add_subparsers(dest='cmd', required=True)
     f = sub.add_parser('find', help='weighted keyword search with filters')
     f.add_argument('keywords', nargs='*')
-    f.add_argument('--domain')
+    f.add_argument('--domain', help='domain id, e.g. color (see `catalog.py domains`)')
     f.add_argument('--section', help='section id, or domain:section')
     f.add_argument('--kind', help='comma-separated kinds, e.g. tool,library')
     f.add_argument('--tier', help='S, A, B or a list such as S,A')
     f.add_argument('--region', help='global, cn, jp, kr (comma-separated)')
     f.add_argument('--reach', help='static, js, blocked, unknown (comma-separated)')
     f.add_argument('--free', action='store_true', help='only resources whose access is free')
-    f.add_argument('--limit', type=int, default=10)
+    f.add_argument('--limit', type=int, default=10, help='how many to print (default 10)')
     f.add_argument('--json', action='store_true')
     s = sub.add_parser('show', help='every field of one resource')
     s.add_argument('id')

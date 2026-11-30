@@ -43,7 +43,7 @@ without logos you may use, there is no logo strip.
 Name the shape of what you have, then pick the archetype. A page may combine two (a product tour with
 a pricing tail), but one archetype owns the first viewport. Research the archetype, not the category:
 for a catalogue page study good indexes (type foundries, component galleries), not other SaaS
-landings ([research](../process/research.md); `python3 "$S/catalog.py" find <keywords> --domain web`, with `S` = `skills/design-studio/scripts`).
+landings ([research](../process/research.md); `python3 "$S/catalog.py" find <keywords> --domain web`, `S`: SKILL.md > Tools).
 
 | Archetype | Content shape it fits | Spine | Trap |
 | --- | --- | --- | --- |

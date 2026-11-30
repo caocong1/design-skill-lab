@@ -76,7 +76,7 @@ window.CONTENT = {
       '# Claude Code：插件市场一次装好整套',
       '/plugin marketplace add caocong1/design-skill-lab',
       '/plugin install design-skill-lab@design-skill-lab',
-      '# Codex 或手动：软链接整套（Codex 用 ~/.codex/skills）',
+      '# Codex 或手动：软链接整套（Codex 用 ~/.agents/skills）',
       'git clone --depth 1 https://github.com/caocong1/design-skill-lab',
       'cd design-skill-lab && mkdir -p ~/.claude/skills',
       'for d in skills/*/; do',

@@ -12,6 +12,209 @@
 
 各 skill 的当前版本记录在对应 `SKILL.md` frontmatter 的 `metadata.version`；逐来源的抓取日期与复核期限见 `research/INDEX.md`（0.8.0 之前是 `analysis/SOURCE_INDEX.md`，已随 `analysis/` 删除）。下面旧版本条目里提到的路径保持原样，是当时的路径。
 
+## [0.21.0] - 2026-11-30
+
+对全仓做了一次审计：12 个维度，每条发现都由另一个 agent 独立复核，198 条里有 1 条被驳回。这一版逐条处理其余发现：能修的已修；要改契约、默认行为或已发布数据的，写进 `feedback/proposals.md`（P14–P21）。MINOR：`capture.mjs` 等脚本有新能力，指引有实质变化；模式名、交付物、产出目录与 reference 路径都不变。
+
+可能影响现有用法的变化：
+
+- `capture.mjs --consent auto`（默认）只点已知 cookie 横幅工具的按钮，保留没提到 cookie 等字样的对话框；要连对话框一起清掉，用 `--consent dismiss`，但不要用在自己的应用上。
+- `capture.mjs` 的空列表（原来以 0 退出）和多种用法错误现在退出 2；`--freeze` 拒绝写入含有本次不会写入的 PNG 的目录。
+- `lint.mjs --above-fold` 里对不上任何运行的尺寸，在有运行没有清单时按用法错误退出（2）。`lint.mjs` 会报出以前漏掉的对比度问题（触屏高页面、半透明固定栏），被裁掉的横向溢出从底线失败改为警告。
+- `color_tools.py matrix --from` 会报出以前因变体块、明暗误判或透明色而漏掉的失败。
+- `catalog.py` 写错过滤值时报错，不再显示 0 条匹配。
+
+### 截图（capture.mjs、shot.sh、lib/capture-core.mjs）
+
+- `capture.mjs --consent auto`（默认）只点已知 cookie 横幅工具的按钮，按文字认出来的按钮一概不点：审计在 app.localhost 上复现过它替人点“继续”、发出一次 POST，复查又发现文字提到“个人信息”或 consent 的应用对话框仍会被点。其余同意类浮层和订阅浮层直接移除，不点击。只有提到 cookie、GDPR、CCPA 或 tracking technologies 的对话框会被移除，其他对话框原样保留。在预发或生产环境截自己的应用，要用 `--consent keep`。
+- `capture.mjs` 识别的本地主机扩大为：大小写不敏感，覆盖 `*.localhost`、`*.test`、`*.local`、`*.internal` 与 100.64/10。`localhost.example.com`、`127.evil.com` 这类主机名不再误判为本地。
+- `lib/capture-core.mjs` 的墙检测：Cloudflare、CloudFront 后面的 404 / 410 判为 error（页面已失效），不再判为 wall。`shoot-catalog` 因此不再把失效页面重试 30 秒后保留旧缩略图并记为 ok。
+- 设计出来的错误、404、无权限状态可以被截图通过：本地文件不再按标题和文字判为墙；http 路由在 routes.json 里设 `"expect": "error"` 即可，HTTP 状态与错误文案放行并写进报告。CDN 或反爬墙返回的状态、人机验证标记与文案、验证码、登录跳转照旧判失败。
+- `capture.mjs --sheet` 超过 Chrome 可绘制的 16384 px 时分页为 `contact-sheet-1.png`、`-2.png`……，不再把底部画成顶部的重复且照样退出 0；`--full` 截图在接触表上只显示前 1280 px。
+- `capture.mjs` 每次截图前先删掉同名旧 PNG：失败的截图不会再在接触表里显示上一轮的图。`--freeze` 拒绝写入已有本轮之外 PNG 的目录（退出 2）。
+- `capture.mjs` 的用法错误统一退出 2，并给出一行说明。覆盖：`--dpr`、`--timeout`、`--concurrency` 非正数或非数字（原先 0 和 abc 被静默换成默认值），时区写成 `+08:00`，storage state 为空或结构不对，routes JSON 语法错误，`--out` 指向一个文件。原先这些情况是退出 1 加堆栈；第一张页面打开之后才删上一轮的报告，所以没能开跑的运行不会动它。
+- `capture.mjs` 遇到空的视口、主题或状态列表，以及空的 routes，按用法错误退出 2，不再“0/0 ok”退出 0。
+- `capture.mjs --help` 写清优先级：`--viewports`、`--themes`、`--no-touch` 覆盖路由自己的值；路由自己的 `states` 与 `ready` 优先于 `--states` 与 `--ready`。
+- `capture-report.json` 顶层记录本轮的 `dpr` 与 `full`。
+- `capture.mjs` 的文件名保留中文等非 ASCII 字母（`首页-tab-全部-…png`），不再塌成 `page` 或百分号编码后互相撞名；撞名报错会指出是哪两条路由、哪两个状态。只差大小写的 id 也按撞名报错（macOS、Windows 上它们是同一个文件）。
+- `capture.mjs` 每张截图设上限（`--timeout` 的 10 倍，默认 300 秒）：主线程卡死的页面判为 error（timed out），整轮照样写出报告，不再无限挂起。
+- `capture.mjs` 记录页面的 console 错误与资源加载失败（缺字体、缺样式表、缺脚本），写进报告的 `console_errors` 并在日志里给出警告，不判失败。
+- routes.json 以目录为 base 时，以 `/` 开头的路径在目录内解析，不再落到文件系统根目录。目标或路由是目录时退出 2，不再把 Chrome 的目录列表当成合格截图。
+- `capture.mjs --build-stamp` 含 `&`、`<`、`>` 的戳记能匹配页面上的文字，不再误判为 stale-build。
+- `capture.mjs` 缺 Playwright 时打印的 npx 命令给参数加引号，路径带空格、取值带空格或 `?` 时也能直接粘贴运行。
+- `shot.sh --full` 在没有 npx 时，500 px 以下的尺寸也走定尺 iframe，390 宽按 390 排版，不再按 500 排版再裁成 390。
+- `shot.sh` 的状态变体名在丢字符时（如 `?tab=全部`、`?tab=已读`）附加校验和，两个变体不再互相覆盖。
+- `shot.sh` 支持用 `CHROME` 指定浏览器，并会查找 `~/Applications`。在 Windows（Git Bash、MSYS、Cygwin）上明确退出 2 并指向 capture.mjs；找不到浏览器时说明查过哪些位置。
+
+### 界面检查（lint.mjs）
+
+- `lint.mjs` 触屏运行恢复像素实测：整页截图会丢掉触屏模拟，0.19.0 的保护随后把样本全部作废，高于一屏的页面一行都测不到。现在触屏运行只截首屏并测首屏内的文字，首屏以下仍用计算值（`--help` 已写明）；无障碍名称和中日韩字体改在截图前读取。审计在系统 Chrome 158.0.8127.37 和 Playwright 自带的 Chromium 153.0.8010.12 上都复现了这个切换。
+- `lint.mjs` 对比度：页面上方的跳转链接不再按页首像素判成 1.00:1（本仓库三个文档页因此误报）；半透明固定栏里的文字现在也实测；覆盖至少 90% 视口且不接收指针事件的装饰层（颗粒、色调），以及其中同样全屏且点击穿透的元素，算作背景；层里的 toast、面板和弹窗遮罩仍算遮挡。半透明分组内的文字按随分组淡化后的颜色计算；图片在分组后面、文字背景又不是不透明纯色时，报 `contrast-unverified`。
+- `lint.mjs --above-fold`：清单里有尺寸对不上任何运行、同时又有运行没有清单时，按用法错误退出（退出码 2）；同一尺寸写多次会合并；通过时写明实际检查了哪些尺寸。逐个尺寸运行、每次都传整段契约的用法不受影响。
+- `lint.mjs` 输出经管道时，超过 64 KB 的报告不再被截断：写完才退出，退出码不变，也不会多等。
+- `lint.mjs` 横向溢出：按视口实际采用的 overflow 判断（取 html 的值，只有 html 两个方向都是 visible 时才取 body 的值）：内容确实被裁掉时，改报 `overflow-clipped` 警告，不再算底线失败；手机上仍能横向拖动的页面（例如只在 body 上设 hidden）仍算底线失败。
+- `lint.mjs --touch` / `--platform` 在 600 px 及以上也模拟触屏（粗指针、无悬停，保留桌面 UA），按 `(pointer: coarse)` 放大的控件不再误报。
+- `lint.mjs` 减少误报：禁用字段的占位文字不再检查对比度；铺满卡片的链接按卡片算点击区域；`img-alt` 认可 `aria-label`、`aria-labelledby`、`title` 和 SVG `<title>`，并跳过 `aria-hidden` 或 `inert` 里的图片；`safe-area` 能读出简写属性里的 `env()`；`cjk-lang` 沿 shadow host 向上找语言；设了 `font-synthesis-weight: none` 就不再报伪粗体；完全在视口宽度之外的省略号文字不再报告。
+- `lint.mjs` 能读到 `file://` 页面链接的样式表、跨域样式表和 `@import` 的样式表（页面自己读不到的经 CDP 取文本），其中的关键帧和安全区规则不再漏掉。
+- `lint.mjs` 减弱动效：切换后仍有动效没变时，再以减弱动效重新载入一次，只报两次都还在的动效；只在载入时读取该偏好的页面不再误报。有动效残留的页面，每次运行会多载入一次。
+- `lint.mjs` 的近似值和数量预算按单次运行（同一视口、同一主题）判断，合并清单只用于展示；近似值的文字输出最多列 12 组，其余写成 `+N more`，JSON 的 `inventory` 里仍有完整列表。
+- `lint.mjs` 大号粗体的门槛改为准确的 14pt（约 18.67 px），报告里的字号不再四舍五入；超过 40 个字符的行内代码也检查换行。
+- `lint.mjs --help` 的 Not checked 补上对比度没有覆盖的文字：`::before` / `::after` 内容、字段值、textarea 和 select 的文字，以及 input 按钮的标签。
+- `lint.mjs` 大页面更快：选择器和间距检查不再随元素数平方增长。12,000 组元素的测试页，整条命令从约 33 秒降到约 5 秒；在 4 个对照页上（其中一个另加 `--platform android`），点击区域类结果与原来一致。
+- `lint.mjs` 的对比度比值向下取整到两位，4.4999 不再显示成 4.50。
+
+### 颜色（color_tools.py）
+
+- `color_tools.py matrix --from` 会把根级的变体块并进默认主题：`@media (prefers-contrast: more)`、`forced-colors`、`print`、`color-gamut: p3`、`min-width` 块，以及 `[data-theme="sepia"]` 这类具名主题，后出现的覆盖前面的，默认主题的失败因此被掩盖，退出码 0。现在这些块不进默认主题，逐个列在 `skipped block` 行（JSON 里是 `skipped_blocks`）；`--scope` 也能匹配 `@media` 条件，可单独检查某个变体（`--scope prefers-contrast`）。在夹具上复测：高对比块不再掩盖 `--text-muted` 2.53 与 `--border-strong` 1.47 两处失败，退出 1。
+- `matrix --from` 判断明暗时搜的是整段选择器文本里的 dark / light 两个词：`:root, [data-theme=light]` 里的 token 在深色模式下消失，`:root:not([data-theme=dark])`（Pico CSS 的写法）被当成深色，浅色主题从来没查过。现在逐个选择器判断：带裸根选择器的列表两种模式都生效，`:not(<dark>)` 视为浅色。Pico 2.1.1 的浅色矩阵从 0 行变为 67 行。
+- `matrix --from` 读取 Tailwind v4 的 `@theme`（含 `static`、`default`），按 `:root` 处理；`@theme inline` 只是别名，仍跳过。原来整块被忽略，退出 0，还提示给 token 改名。
+- `matrix --from` 的角色识别：新增 `--mat-sys-` 前缀；`scrim`、`surface-tint`、`sidebar-primary` 和名字以 `-bold` 结尾的表面色归为填充色（`--text-bold` 一类文字仍要 4.5:1）；`text-on-accent` 一类按 on-X 与 X 配对；反色文字（`text-inverse`、`inverse-on-surface`）只与反色表面配对；`surface-variant` 算表面；`on-*-fixed-variant` 在 `*-fixed` 与 `*-fixed-dim` 上检查；`*-disabled` 只显示比值、不设下限。M3 官方基线浅色模式下那些从不出现的配对误报全部消失；一个配错色的 Angular Material 主题原来退出 0，现在报出 2.16、2.55、1.32 三处失败。
+- `matrix --from` 不再静默丢掉 `transparent` 与只在页面里才能解析的值：`transparent` 参与计算（对背景 1.00），`currentColor` 与 CSS 系统色（Canvas、Highlight 等）列入 skipped 并提示在渲染页上检查。故意设为透明的 ui 角色现在会让检查失败，这是对原来错误放行的更正。
+- 对比度比值改为向下取整到两位：4.4999 显示 4.49，不再显示成门槛值 4.50 后面跟一个 FAIL；JSON 的 `ratio` 与 `pass` 一致。`cvd` 的 OKLab 距离同样向下取整（0.0595 显示 0.059）。模板 `tokens.css` 的矩阵结构不变，个别数字小 0.01。
+- `color-mix()` 的计算与浏览器一致：用混合空间写成的操作数保留自己的分量（灰色写明的色相、`none`），只对结果裁剪，支持 `shorter / longer / increasing / decreasing hue`；`oklch()` / `lch()` 的负彩度按 0 处理。token-formats 记录的 `in oklch` 色相拖拽（260 到 270）现在能复现。与 Chromium 对照 232 个颜色，零差异（原来 7 个不一致）。`scale` 输出无彩度的色阶时，色相写 `none`。
+- 格式错误的颜色（`color()`、`color-mix()` 里空着的参数）与错误的 token 文件（参数个数不对的 `light-dark()`、非 UTF-8 文件）不再抛出 Python 回溯、以 1 退出（1 留给有配对不达标）：颜色与文件错误输出一行信息、退出 2，写错的 token 列入 skipped，矩阵照常完成。
+- `color_tools.py --help`：APCA Lc 为负表示浅字深底，按 |Lc| 比较；`--neutral` 写明它限制的是 OKLCH 彩度 0.02，不是 HSB 饱和度；写明只有 text、ui、surface 三类能用参数强制指定。
+- `color_tools.py --help` 的粗体大字门槛改为 18.67 px（14 pt）。
+
+### 其他 skill 脚本
+
+- `seed.py`：读简报与参考列表时忽略 UTF-8 BOM（Windows PowerShell 5.1 会写入）。原来 BOM 会让首行的 `# rut:` 注释变成第 1 条参考，可能被抽上方案板，所有 #N 错一位，带 BOM 的简报得到另一个种子键（审计发现）。非 UTF-8 文件（如 UTF-16）改为一行提示“另存为 UTF-8”，不再抛出 traceback。
+- `feedback_status.py`：只有宿主的插件布局（`plugins/cache/…`、`plugins/marketplaces/…`）才算插件安装。原来检出所在路径里任何一层叫 `plugins`，都会被误判为插件安装、反馈收集显示关闭（审计发现）。
+- `text_to_path.py`：字距按字符簇计算。`--pairs` 对连字也生效（"fin" 里的 `in`），`--tracking` 不再把组合附加符号推离字母，`data-char` 写出整簇文字（连字写 `fi`），从未生效的字偶会给出警告。`--var` 写了字体里没有的轴（如 `Weight`），会报错并列出可用的轴与范围，不再静默输出默认字重；`--var`、`--pairs` 的数值写错时只给一行提示。
+- `text_to_path.py`：缺少 fontTools 时的提示与文档字符串改为“装在 venv 里”，并指向 brand.md §5。原来写的是裸 `pip install fonttools`，在 Homebrew 与发行版自带的 Python 上会被拒绝。
+- `catalog.py find`：过滤值不再区分大小写；未知的 `--domain`、`--section`、`--kind`、`--region`、`--reach`（`recipes` 的领域同样）会报错并给出最接近的值（如 `colour` 提示 `color`），不再显示“0 条匹配，换几个词试试”。`--tier` 写了 S、A、B 以外的字母、`--limit` 为负数时也会报错。
+- `catalog.py find`：复数查询词能匹配单数（galleries 从 40 条增至 59 条，categories 从 14 条增至 60 条，case studies 从 23 条增至 50 条），`canvas`、`sans` 不再匹配到 Canva、SANKOU!。
+- `catalog.py find`：查询词全是停用词（如“工具”“推荐”“the best”）且没有过滤条件时明确报错，不再把整个目录当作 827 条匹配列出；带过滤条件时照常按过滤条件列出，并在标题中说明。
+- `catalog.py`：中文查询里的停用词和单个虚字（的、我、找、做）会切断字串，不再拼出“做工”“合做”之类的无效字对。9 个口语化问题里，`route` 给出的第一个分区与去掉虚词后的问法全部一致（原来 3 个不一致）；“工具栏”“目的地”这类词仍然可以搜到。
+- `shot.sh` 在 `~/Applications` 里也会查找 Edge 和 Brave。
+
+### design-studio 指引与模板
+
+- `SKILL.md`：standard 的阅读清单补上所选模式的起始文件（`piece` 读 discipline 文件，带 `options` 时再读 directions）；deep 给方向子 agent 分发路径的时间从第 2 步改为第 4 步；路由表补上 `token-formats`；`lint.mjs` 的说明分开写底线和警告（文字裁切属于警告）；“不得整套照搬”的清单与 directions §0 对齐，并链接过去。
+- `process/truth-files.md`：检查宿主的两条 `rg` 命令加 `--hidden`，能找到 `.stitch/DESIGN.md`，第二条还写明了搜索路径。写明没有方案板时，own-world、form 和 seed 各在哪一步填写。任务成本补进契约清单，并写明填写时间。收敛时和收敛之后改契约要标 `(user)` 或 `(author)`，规则从会被删掉的模板注释移到这里；评审方的规则在 critic-brief。
+- `process/directions.md`、`process/redesign.md`：AI 概念图只能放在 HTML 方案旁边，不能代替它；子 agent 任务包补上 discipline 路径；形容词雷同的规则改为指向 truth-files §4；改版流程补上 directions §0；`truth-files.md` 和 `function-map.md` 统一为坐标定下之后、动笔之前才看现有界面（function-map 只写前半句）。`directions.md` 仍是 300 行。
+- `process/render-and-look.md`：standard 用重新截取的证据图收尾，不再请第二位评审，只有 deep 有第二轮。按脚本现状更新：报告字段、`--consent` 的范围（不要对自己的应用用 `dismiss`）、设计好的错误页用 `"expect": "error"`、单张截图超时、控制台与加载警告、总览图分页和裁切、`--freeze` 拒绝含有本次不会写入的 PNG 的目录。写明 `shot.sh` 从不模拟手机，以及 600 px 及以上时 lint 的触屏模式与 capture 的差别。
+- `process/research.md`：首屏和整页截图分别放进 `captures/first` 和 `captures/full`，避免同名覆盖；弹窗挡住页面时可用 `--consent dismiss`，仅限公开网站；写错 section id 会报错并列出相近的 id。
+- `process/handoff.md` 与 `handoff-spec.md`：改版的迁移项进入交接，每项是构建计划中的一步，用命令或人工检查验证，不算截图验收；重命名截图前先创建 `shots/`；Tokens 一节新增 DTCG 版本、工具链和 DESIGN.md 路径。`image-generation.md`：sidecar 是完整记录，handoff.json 只放摘要。
+- `process/system.md` 与 `templates/DESIGN.md`：章节顺序跟进规范主干（Motion 在 Shapes 之后；Motion、Voice 和 `motion:` 都还没发布）。npm 上仍是 0.4.0，所以继续不写 `motion:`。两个模板组件补齐前景色和背景色，lint 才会检查对比度。Claude Design 独立站的说明改为 2026-12-14 关闭，没迁走的内容之后会被删除。
+- `process/token-formats.md`：Terrazzo 更新到 2.11.0，Tokens Studio 更新到 2.13.4；使用 `"none"` 颜色分量，或 context 引用 set 时，Terrazzo 至少要 2.11。补充用 `matrix --scope color-gamut` 检查 P3 值的方法（按裁剪到 sRGB 后的值计算）。
+- 模板：`decisions.md` 新增 By 列；`brief.md` 新增平台姿态和决定者；`surface-contract.md` 写明 `--viewports` 要与首屏检查的尺寸一致；`options-board.html` 写明改版 canon 的标签和额外画框，canon 说明改成占位文字；`artboard.html` 的 `portrait` 预设改用 Instagram 3:4 网格裁切框，边距改为上下 64 px、左右 98 px。
+- `fundamentals/accessibility.md`：法规表更新到 2026-11-30。GB/T 37668-2026 已于 2026-10-30 发布，2027-02-01 实施，此前仍用 2019 版；EN 301 549 V4.1.1 仍未被欧盟官方公报引用，ETSI 的目标日期是 2027-01-22，由欧盟委员会决定。
+- `fundamentals/accessibility.md` 适老化一节：GB/T 47523-2026 正文已可在线预览，条款写入，并与工信部附件 2 分开标注，两者不同时按更严的设计。新增条款阅读不限时、支付时效不少于 15 分钟、短信与付款验证码有效期不少于 5 分钟、应用商店安装引导，以及「我的」入口。30 dp/pt 最大字号和弹窗关闭按钮的位置标为仅工信部要求。图标对比度更正为 4.5:1；国标条款写「大于或等于 18」，测试方法写「大于 18」，所以正好 18 dp/pt 时按 4.5:1。`layout-and-spacing.md` 的适老化触控目标行同时列出两套数字。
+- `fundamentals/accessibility.md`：320 px 重排检查的两条命令加 `--no-touch`；强制颜色改用 `capture.mjs --forced-colors`；分清 lint 的底线失败与 `--strict` 才算失败的警告。Semi 从 18 px 起允许 3:1，比 WCAG 宽松，不再写成「一致」，仍按 24 px 或 18.67 px 粗体判断。
+- `fundamentals/color.md`：删掉 `--neutral` 并不满足的「HSB 饱和度约 5 % 以下」，改为按 OKLCH 色度（上限 0.02）判断。写明 `matrix` 只能强制指定 text、ui、surface 三类；被跳过的变体块（`prefers-contrast`、`color-gamut`、命名主题等）用 `--scope` 逐个检查。补充 APCA 负值的含义。
+- 更正对 `lint.mjs` 能力的描述：它不检查内边距（`layout-and-spacing.md` 的阈值来自 Impeccable），也不检查悬停状态（`color.md`）。`color.md` 与 `materials.md` 写明触屏运行只采样首屏；`materials.md` 另说明固定栏里的文字会被采样，更靠下的玻璃材质要在滚动状态里移进首屏。
+- `fundamentals/materials.md`：Fluent 的主阴影（key）与环境阴影（ambient）不透明度此前写反，已对调。n ≥ 28 时主阴影 24 %、环境阴影 20 %；深色下加倍到 28 % 的是主阴影。示例 token 同步修改。
+- `disciplines/motion.md` 与 `motion-tokens.md`：错峰间隔改为来源中的 30-80 ms；组件库自带的约 400 ms 提示条可以保留；动效演示的末帧要写毫秒数，`t=end` 会报错。`interaction.md` 中菜单是否有动画改为指向 motion，命令面板和键盘导航仍不加动画。
+- 窄屏表格规则归 `data-dense-ui.md`：默认用列表，只有靠图片识别每一行时才用卡片，也可以横向滚动并固定标识列；`product-ui.md` 改为指针。`product-ui.md` 另注明「不要预先禁用提交按钮」在生成式 UI 中的例外。
+- `disciplines/icons.md`：Office 图标只保留线宽（96 px 用 3 px）等绘制规则，需要交付的尺寸指向 embedded-hosts §2。`icons.md` 与 `brand.md` 的「Apps SDK widgets」改为 ChatGPT 插件的现用名称。material3 1.5 的发布状态不再写进 `motion.md`、`motion-tokens.md` 和 `portable-mockups.md`，统一指向 `android.md`。`cjk-typography.md` 去掉会过期的猫啃网字体数量。
+- 本单元 12 份 reference 中的 `S` 不再写成只在本仓库有效的相对路径，统一指向 SKILL.md 的 Tools 一节。
+- `ai-experience.md` 复核：补上中国陪伴类 AI 的界面义务（《人工智能拟人化互动服务管理暂行办法》，2026-07-15 起施行）：告知对方是 AI、过度依赖提醒、连续使用每超过 2 小时提醒、便捷退出、未成年人限制。只管面向公众的持续性情感互动服务；客服、问答、工作助手、教育、科研等不涉及持续性情感互动的不适用。
+- `ai-experience.md`：§3.1 写明 A2UI 与组件的选择规则，不再和 `embedded-hosts.md` 互相指；§3.3 说明按钮为什么在校验通过前禁用；几处重复改为指向所有者，仍为 300 行。
+- `graphics.md` 复核：App Store 截图改用苹果现在的分组名，并注明页面对必交尺寸的说法自相矛盾；YouTube 封面改为 3840 × 2160（画板用 `--dpr 3` 导出，已实测）；更新领英、Pinterest 的尺寸和 Instagram 3:4 主页网格；Satori 0.63.2 已支持 grid；`S` 改为指向 SKILL.md。中文字体许可证、Office 字体和印刷数值这次没有重查。
+- `render-and-look.md` 写明在公网主机上截自己的应用要用 `--consent keep`；`research.md` 的整页截图改用 `--full --dpr 1`，`too-tall` 是截图限制，应降低 DPR 或分段重截，不再因此更换参考。
+
+### 平台、critique-design、implement-design 与 WorkBuddy
+
+- `skills/design-studio/references/platforms/android.md`、`platforms/README.md` 与 `skills/implement-design/references/stacks.md`：Compose material3 1.5.0 已于 2026-11-18 正式发布；`LoadingIndicator`、`MaterialShapes`、`AppBarWithSearch` 仍是实验 API（已核对 1.5.0 源码包）。发布状态和日期只写在 `android.md`，其他文件指过去。宿主还在 1.4 时建议升级，并注明 `Slider` / `RangeSlider` 有源码不兼容的改动。
+- `platforms/web.md` 第 4 节更新到 web-features 3.48.0：`light-dark()` 与 `text-wrap: balance` 转为广泛可用（2026-11-13）。`light-dark()` 的回退规则不变，是否保留仍看受众。删掉“lint 会查禁用缩放”的不实说法。
+- `platforms/mini-programs.md` 补上微信大屏适配：未适配页面在 PC 上的两种画框、七种布局模式、适配后栏高不变；未读的子指南只剩无障碍一份。`platforms/README.md` 删掉过期的复核日期，`S` 指向 SKILL.md > Tools。
+- `platforms/embedded-hosts.md`：Office 功能区图标需交付 16、20、32、80 px，并注明各自出处，其余尺寸可选；ChatGPT 品牌色规则改准；资源 URI 作为缓存键的规则归到这里；A2UI 补上渲染失败时的降级和语义提示。
+- `implement-design/references/stacks.md` 从 300 行减到 289 行：大部分重复抄写的数字、网页支持状态和规则改为指向负责的文件，API 名、Compose API 对照表和简短的实现提醒保留。修正三处错误：`text-autospace: normal` / `no-autospace` 可直接原生使用；阿里巴巴普惠体不再列入可直接使用厂商原文件的字体（许可矩阵未授予自托管和打包）；WinUI 插件改为微软的 `winui@winappcli`。
+- `implement-design` 写明单独安装时如何截图、检查和验收；`critique-design` 在没有模板时列出验收报告各节。`workbuddy/README.md` 按实际内容改写，并说明 references 里的跨技能链接单独安装时仍打不开。
+- `critique-design`：F1 要求查看 `capture.mjs` 只警告不判失败的控制台与页面错误；F3 写明 `clipped-text` 与 `overflow-clipped` 不计入 lint 的 FLOOR 行，要在 390 截图上核对，被截断的文字或控件判失败。critic brief 写明：针对 `(user)` 标记的契约行的发现交给用户决定，不当作修复项。
+- WorkBuddy：黛米（单专家）按 design-studio 第 9 步交给新开的子 agent 评审；没有子 agent 时做 self-check 并注明 `Method: single-context`；standard 一轮，deep 两轮。设计团队的修订阶段补上“拔高”，deep 另画两个变体供第二轮挑选；交付内容补上“设计不打算解决什么”。`workbuddy/README.md` 更新 `--check`、失败时不留 zip、不打包 git 忽略文件的说明。
+- `README.md` 与站点三处安装说明：Codex 的用户 skill 目录改为 `~/.agents/skills`；README 另注明旧目录已弃用但仍会读取。
+- `README.md`：统一平台版本与复核日期；更正宿主反馈来源；补全 lint 的退出码条件、行数预算的计算方式、`shot.sh` 的浏览器查找与 Windows 限制；更新缩略图和自测说明，新增 `test-catalog.py` 一行；已知局限注明不支持把单个 skill 上传到 claude.ai 或 Skills API（依据官方文档，未实际上传）。
+- `critique-design` 0.5.1 → **0.5.2**，`implement-design` 0.4.1 → **0.4.2**，`design-studio` 0.20.0 → **0.21.0**；`README.md`、`.claude-plugin/` 与两个 WorkBuddy 专家的 `plugin.json` 同步。
+- rubric F1：报告标为 `expected` 的错误页，放行它自己的状态码、错误文案和对应的那一条控制台报错，其余报错照算。
+
+### 证据层与目录
+
+- `accessibility-law`：GB/T 47523-2026 第 1–4 章和部分测试方法已通过 openstd 在线预览读到，并与工信部规范逐项比较（支付不少于 15 分钟、短信验证码不少于 5 分钟等属于整个应用的共性要求）；GB/T 37668-2026 已发布，2027-02-01 实施；EN 301 549 V4.1.1 已送交欧盟委员会，ETSI 的公报引用目标是 2027-01-22（由委员会决定）。
+- `ai-labelling-law`：新增陪伴类服务办法；《数字虚拟人信息服务管理办法》仍按征求意见稿记录，不写进规则；欧盟行为准则签署方为 103 + 219 家（去重后 266 家），第 50 条有了合并文本。
+- `web-baseline-2026` 更新到 web-features 3.48.0：`light-dark()` 与 `text-wrap: balance` 已广泛可用；`light-dark()` 的回退只看受众的浏览器，摘要里不成立的普通值回退改为 `@supports not` 块。
+- `material-3-expressive`：Compose material3 1.5.0 于 2026-11-18 转稳定版，形状库、加载指示器和 `AppBarWithSearch` 等仍是实验性 API（已核对源码包）。
+- `design-md-spec` 记录主干合并的动效章节、语气章节、`@` 引用和分组 token，npm 仍是 0.4.0；`dtcg-2025-10` 记录 Terrazzo 2.11.0 与 Tokens Studio 2.13.4；`a2ui` 记录 v1.0 标题改用 Markdown。
+- `anthropic-design-skills` 更正：Claude Design 独立站 2026-12-14 关闭，不是转为只读；没迁走的内容、对话和批注之后会被删除。原文在 2026-11-16 当天改版，上次没有读错。
+- `workbuddy-open-platform-docs`：平台自己的专家团模板用 `setting.json`、`rules/` 和 `00-ExpertTeam`，与本仓库一致，0.17.0 留下的疑问据此处理：保持现状，等首次上传验证。`fluent-2` 记录 WinUI 插件的正确来源，`wechat-miniprogram-design-guidelines` 补上第七种大屏布局。
+- 目录：AI Elements 的用法改为 shadcn/ui 的新方式，Satori 注明支持 grid，GB/T 37668-2019 注明将被 2026 版取代；已重建目录视图和 `research/INDEX.md`。
+- 研究层：主题 01、03、04、06、07、08 和 backlog 改为现状，消除主题 08 的内部矛盾；`research/README.md` 说明来源逾期后，重建索引清不掉 `--check` 的失败。只查了版本、日期或个别文件的摘要不改头部日期，核对范围写在 `research/log.md`。
+- 生成的目录页把 `S` 指向 SKILL.md 的 Tools 一节，不再写只在本仓库里有效的路径。
+
+### 仓库工具（闸门、验链、截图、打包、evolve）
+
+- `scripts/build-research-index.py --check`：来源的复核期限一过，就逐个报“review_by 已过，请重新复核”，重建索引清不掉；构建本身照常写出 INDEX.md 并标“逾期”，可以一份份复核。原来按失败提示重建一次就过了，和 README、research/README.md 的说法相反（审计发现）。
+- `scripts/build-catalog.py`：行内文本出现换行或 U+2028、U+2029、U+0085 时报出条目与字段；读 JSONL 只按换行切分，写 catalog.jsonl 时转义这三个字符。原来转义写法能过全部闸门，生成的 catalog.jsonl 随后让 `catalog.py` 的每条命令崩溃。
+- G1 的取值检查：`added` 必须是真实日期且不晚于明天（CI 用 UTC，留一天余量），必填文本不能只有空白；原来未来日期会印到站点的“数据生成于”上，一个换行就能在 llms.txt 里伪造一条资源。
+- G4 的 frontmatter 解析与 YAML 对齐：`key:value`、值以冒号结尾、子键缩进不齐、重复子键、以 YAML 指示符开头的值、行内列表空项都判错；原来这些都能通过，而 Claude Code 的 `plugin validate` 会把这样的 skill 当成没有 metadata。
+- G4 的 reference 日期：`review_by` 须在 `reviewed` 之后 366 天之内，日期只认 YYYY-MM-DD（原来 2027-W05-1 也算），`reviewed` 不能晚于明天。
+- G4 的行数预算：最后一行没有换行也计入（原来 151 行能过 150 行的预算）；仓库放在名为 catalog 或 node_modules 的目录下时，不再整片跳过 reference 检查。
+- G7 同时核对 README 的三行 skill 版本表，suite 版本按完整字面匹配；表格曾在 0.9.0 时漂移过一次，当时 G7 照样通过。
+- G8：以 `/` 开头的链接（项目站点在 /design-skill-lab/ 之下，会 404）和跳出 docs/ 的相对链接判错；手写数字的检查加上分节数、S 级条数、截图数，也检查 meta content、alt、aria-label、title。
+- G9 改为直接按仓库自己的 .gitignore 判断（`git ls-files -ci --exclude-per-directory=.gitignore`），不再用手抄的 5 类；强制加入的 `.claude/settings.local.json`、`dist/`、评测 PNG 都会被拦下。
+- `scripts/collect-feedback.py`：有不合格条目时，刷新只收合格条目、不再 KeyError 崩溃，`--archive` 拒绝归档并说明原因；归档遇到同名文件改名为 -2、-3，不再静默覆盖；日期必须是 ASCII 数字的真实日期，`#` 只在空白之后才算注释（`c#-desktop-tool` 不再被截成 `c`），重复的头部键和 inbox 里的非 .md 文件都会报出。
+- `build-catalog.py`、`build-research-index.py` 读写都显式用 UTF-8：在非 UTF-8 的 locale 下（Python 3.14 及更早），G1、G3 原来会对合格的仓库报失败。
+- `scripts/check-links.py`：跳转链路只按最终那次响应判定。原来 curl 写的 `\r\n` 被换行转换吞掉，用的是第一跳的头，正文为 text/plain 的 301（Netlify、Vercel 常见）一律记成 `static`，JS 外壳检查以及“moved to”和“回落到首页”两条提示都被跳过。
+- `scripts/check-links.py`：墙页标题只在近乎空白的页面或 4xx/5xx 回应上才算，标题里带 “Security Checklist”“Just a moment” 之类字样的普通文章不再判成 `blocked`；软 404 识别补上 “404: …”“404 | …”“… – 404”“could not / can’t be found” 等写法，与现有 846 条标题对比没有新增误判。
+- `scripts/check-links.py --only`：同时按最近一行日志和最近一次有 HTTP 回应的观测选行，`--only blocked/js/static` 与站点显示的一致（原来漏掉 ui-cn 等 3 条），`--only unreachable` 仍能复查上一轮失败的行；`--help` 写明了这一点。
+- `scripts/shoot-catalog.mjs`：截图已判定页面失效（软 404 一类）时不再退到 og:image，改记排字卡，不再给失效页挂一张通过质检的站点通用图；覆盖文件明确给了 `image` 时仍然用它。头部注释同时改正了 sunset 行的说明。
+- `scripts/smoke-site.mjs`：三处空过的检查补上：`expect_word` 零命中算失败；“渲染顺序 = 引擎顺序”核对搜索框里确实是请求的 q；同源链接要在磁盘上对应文件或带 index.html 的目录（GitHub Pages 的规则），python http.server 的目录列表不再算通过。
+- `scripts/pack-workbuddy.py`：补上平台文档的几项硬要求：专家团主理人必须叫 `{团名}-team-lead`；`author` 为 {name, email}；`tags`、`quickPrompts` 每项为 {en, zh}；`skills` 路径在包里存在；agent 文件有 description、displayName、profession。文档字符串改为如实列出校验了什么，`categoryId` 不校验并写明原因。
+- `scripts/pack-workbuddy.py`：只打包 git 不忽略的文件，本地产物（`.design/`、`*.shot.png`、`smoke-report.json`）不再混进上传包；`--check` 改在临时目录里完整打包并校验，确实不写任何文件；校验失败的运行会删掉本次生成的 zip，也不打印清单。
+- `scripts/evolve.sh`：在临时 git worktree 里运行 agent 并提交，主人的检出不再被切分支，运行期间主人或宿主 agent 的改动不会被 `git add -A` 卷进 evolve 提交；拒绝 detached HEAD（exit 3）；提交失败时以新退出码 6 结束并写明改动所在的 worktree，不再报“done”；还有未合并的 `evolve/*` 分支时直接退出（exit 0），不会每周对同一批反馈再花一次钱。
+- `.claude/skills/iterate-design-lab/SKILL.md`：条目规则与数据、G1 对齐。去掉「文本字段不许有 `|`」（生成时会转义，库里本来就有）；标签改为「小写，尽量 kebab」；写明 `added` 必须是真实日期、不晚于明天，每个文本字段只占一行。
+- `iterate-design-lab`：发布与完成定义对齐现在的闸门。G4 写明日期格式和 366 天的复核上限，G7 包括 README 的 skill 版本表，G9 改为「没有被 `.gitignore` 匹配的已跟踪文件」。发布要过 `pack-workbuddy.py --check`。CI 里的自测也算进完成定义，有一项失败就不算完成。evolve 一节写明分支建在临时 worktree 里，还有未合并的分支时不再运行。
+- `feedback/README.md`：写明有条目不合格时报告和 `--archive` 怎么处理，以及归档遇到同名条目不会覆盖。`evolve.sh` 的规矩改成现在的行为：在临时 worktree 里工作，主检出不切分支；有未合并的 `evolve/*` 分支时直接退出；在 detached HEAD 上拒绝运行；提交失败时退出码是 6。
+- `iterate-design-lab` 0.3.0 → **0.4.0**。
+- 新增 `.gitattributes`，`*.sh` 在 Windows 上也用 LF 换行。
+
+### 评测
+
+- `evals/tools/facts.mjs`：测量时所有元素临时接受命中，`pointer-events: none` 的渐隐层、说明文字也算作底层或遮挡层。第二轮 03 s2 那条「Today 2.68:1」是假失败：不透明的纸色渐隐被跳过，玻璃标签栏被当成直接叠在藏青封面上。按像素实测是 5.13:1，通过；三位评委都引用过这条事实。全屏的颗粒、染色层不算遮挡；不透明的层和容器里的 toast 仍算。
+- `facts.mjs`：视觉隐藏的文字（`clip: rect(0 0 0 0)`、`clip-path: inset(50%)`、1×1 px 且溢出隐藏的盒子）不再计入测量。第二轮 06 s3 的「label.sr "Find patient" 1:1」也是假失败，已经印进事实表和 results.json；装饰性的 clip-path 不受影响。
+- `facts.mjs`：不可见的遮罩（opacity 0，例如关着的弹窗遮罩）不再算作遮挡，压在它下面的真失败重新报出来。
+- `facts.mjs`：背景落在半透明分组里（祖先或文字所在元素本身 opacity < 1）的文字，改记为不可测（inside a translucent group）。原来按样式合成，会给出假通过（5.28:1，实为 3.95:1）或假失败（2.16:1）。
+- `facts.mjs`：从页面画布色开始合成，不再假定白底。`color-scheme: dark` 下的浅色文字不再误报为 1.24:1。
+- `facts.mjs`：WCAG 2.5.8 间距判断补上了「小目标的 24 px 圆碰到相邻小目标的框」这种情况。
+- `facts.mjs`：`lowest_contrast_where` 改为描述 `lowest_contrast` 所指的那个节点；给评委看的 `--md` 句子不变。`results.schema.json` 给这两个字段写了说明。brief 缺少 render-manifest 时，按文档以退出码 2 加一行提示退出，不再抛堆栈。
+- `evals/tools/page.mjs`、`evals/render.mjs`：无限循环的动画（骨架闪光、转圈）截图前暂停在起点，同一份 out/ 每次渲染出的帧逐字节相同；render.json 记录浏览器版本。
+- `evals/tools/aggregate.py`：三臂轮次的「赢下的 brief 数」原来恒为 0，改为只看该臂参与的那几对；偏好成环时报 `cycle`，不再报 `ties`；正好差 0.5 时不再因浮点误差判成「没有明显差别」。
+- `aggregate.py`：按 judging.md §8 落实空臂规则：未展示给评委的臂每位评委记 0 分，按规则输给非空臂（`by_rule`），写明 `empty_cause`。按自带 PNG 评过的臂保留 `source: arm-png`，不再被标成空臂。
+- `aggregate.py`：输入有问题一律报 PROBLEM 并以 1 退出，`--write` 在有 PROBLEM 时拒绝写文件。覆盖的情况：偏好不是 left/right/tie、缺对或重复的对、rationale-check 的 verdict 或 functions 不合格式、缺轮次元数据或臂列表。原来会静默记成平局，或写出全零、通不过 schema 的 results.json。评委模型改从轮次元数据读，不再写死。
+- `aggregate.py`：改用 argparse，`--wrtie` 这类拼错的参数直接拒绝（`--tables` 保留为无效果的兼容参数）；没有 `sets` 映射时给出一行说明，不再抛 KeyError。没有任何 run.json 带费用时记 null、表里写 unknown，不再显示 $0.00；只有部分 run.json 带时注明「n of m runs」。重跑第二轮的结果与已提交的 results.json 逐字节相同。
+- `evals/tools/run_round.sh`：「eval_tmp 必须在仓库外」改为比较解析后的 git 顶层目录：相对路径、大小写变体、`..` 写法都拦得住，仓库旁边的同级目录也不再被误拒。
+- `run_round.sh`：失败的运行不再写 run.json。工作目录、transcript 和 stderr 整体移到 `<arm>.attempt-<n>/`，再按原样重建工作目录；遇到 429 或用量上限时停止排队，有失败时退出码非 0；重新执行 `run` 会重试失败的那次，完成后的 run.json 在 reruns 里列出之前的尝试。原来一次 429 会在几秒内把整个队列标成「完成」，退出码仍是 0。头部说明改正了 `--safe-mode` 实际屏蔽了哪些东西。
+- `evals/tools/run_judges.sh`：评委会话只能读 `<set>/packet/`，提示词和回复放在它外面，评委看不到其他评委的文件。回复必须给每个标签的六个维度都打分、并回答每一对，才会写成 J<n>.json。已经完成但格式不对的回复重跑时不再另开会话重评，而是按 §7 提示在原会话里追问（会话 id 存在 J<n>.session）；失败的会话重开，旧回复保留。相对路径的 judge_dir 现在也能用；运行时保持机器不休眠。
+- `evals/tools/selftest.mjs`（`npm run test:evals`）：从 3 个检查扩到 43 个，覆盖 facts.mjs 的 9 个页面夹具、render.mjs 的重复渲染、aggregate.py 的 6 个合成轮次，以及用假 claude 跑的 run_round.sh 和 run_judges.sh。换回旧版工具，其中 36 个失败。
+- `facts.mjs`：粗体大字的门槛与 `lint.mjs` 统一为 18.67 px（14 pt）。
+- `evals/README.md`：每一轮（一格一个样本也一样）都用同一种目录结构：`<brief>.s<k>`、`<arm>-s<k>/`、`judging/s<k>/`，`mapping.json` 带 `round_meta` 和 `arms`。首轮是旧结构，`aggregate.py` 不读。另外补上 `run_round.sh` 的用法、`run.json` 里要补的花费字段，并写明有 PROBLEM 时不写结果。
+- `evals/README.md`：改正对 `--safe-mode` 的说法。2.1.283 上去掉的是 CLAUDE.md、用户 skill 和 MCP，宿主自带的 18 个 skill 和列出的插件还在，各组相同。这只是该版本上的观察，每轮都要把实际看到的清单记进 `isolation.json`。
+- `evals/README.md`、`evals/judging.md`：新增运行失败后的处理步骤。失败的那次留作证据，撞到用量上限就停下队列，先读日志再决定能不能重跑；不许重跑的，这一次就是结果。重跑记在 `run.json` 的 `reruns` 里。
+- `evals/judging.md`：评审只能读 `packet/`，提示词和回复放在它旁边。写明怎么在同一个会话里追问，完整跑完的回复不会重评；补上 `rationale-check.json` 的格式。第 12.10 节记下第 10 项已完成的部分，第 13 项补上「评分校验要支持半分」。第三轮的评分和结论规则没有改。
+- `evals/runs/2026-09-27-r2/report.md`：更正（2026-11-30）。又查出两条进了评审事实表的假失败：03 s2 套件样本的「Today」报 2.68:1，按像素实测 5.13:1；06 s3 no-skill 样本的「Find patient」报 1:1，其实是视觉隐藏文字。低于 AA 的文字节点从 20 比 1（no-skill 比套件）更正为 19 比 0，原表保留，旁边加更正。两轮 54 份产物重新量过，通过或失败只有这两处变了。
+- 同一份更正：这两组还没有重评，要不要重评由主人决定，所以评分、票数和 `results.json` 都保持原样。两份 brief 的胜负不会因此改变。重评后的分数还不知道，但要到 0.5 的门槛，套件在这两组的领先合计还得再多约 4 分。
+- 0.8.1 条目里"两轮其余的对比度失败都是真的"不成立：第二轮另有两条误报。两组都没有重评，是否重评见 P15。
+- `evals/judging.md` 新增第 12 节，登记第三轮的量表与协议（P6）。主人选择现在登记，但没有逐条审过正文，第三轮开跑之前可以改。没有开跑，12.10 列出的工具改动一项都没做完。
+
+### 测试与 CI
+
+- `scripts/test-skill-scripts.mjs` 从 12 个用例增加到 67 个。新增用例各对应一处修复：lint 27 个、capture 与 shot.sh 22 个；修复后的审查又补了 6 个。
+- 新增 `test-color-tools.py`、`test-catalog.py`、`test-gates.py`、`test-check-links.py`（都只用标准库；`test-check-links.py` 还要 curl），并扩充 `test-seed.py`、`test-feedback-status.py`。
+- `check.yml`：gates 任务跑全部 Python 自测和 `pack-workbuddy.py --check`；windows 任务加跑颜色与目录检索自测；smoke 任务的时限改为 30 分钟，因为浏览器脚本用例在本机要跑约 4.5 分钟。
+
+### 验证
+
+- 闸门 G1–G9、`npm run test:scripts`（67/67）、`npm run test:evals`（45 项）、7 个 Python 自测、`pack-workbuddy.py --check` 和站点冒烟测试全部通过。
+- 三个审查 agent 查过除 core-docs 之外的改动：25 个问题里 23 个已修，版本与 CHANGELOG、P6 的批准记录由收尾处理。core-docs 因网络中断重做，另由一个 agent 审查，3 个问题都已修，其中 `--consent auto` 一处同时改了脚本，新用例在改动前的脚本上失败。
+
+### 未验证
+
+- 没有实际跑过第三轮评测，也没有重评第二轮那两组。
+- 没有实际尝试把单个 skill 上传到 claude.ai 或 Skills API，WorkBuddy 的 zip 也没有上传。
+- 脚本和测试只在 macOS 上跑过；改过的脚本在 Linux 与 Windows 上的情况要等 CI。
+- `--consent auto` 改为直接移除横幅之后，没有在真实的公开网站上试过。
+
 ## [0.20.0] - 2026-11-30
 
 主人 2026-11-30 批准的三条提案（P11、P12、P13），以及 design-studio 单独安装时的退路。MINOR：新增两个脚本、新指引；模式、交付物、产出目录与 reference 路径都不变。另加两套进 CI 的回归测试：一套守住 0.19.0 修过的脚本缺陷和新脚本，一套测新的分享服务。

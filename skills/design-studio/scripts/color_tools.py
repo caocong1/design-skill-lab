@@ -14,28 +14,40 @@ Usage:
 
 Colours: #rgb #rgba #rrggbb #rrggbbaa, CSS names (white, rebeccapurple, transparent), rgb()/rgba(),
 hsl()/hsla(), hwb(), oklch(), oklab(), lab(), lch(), color(srgb|srgb-linear|display-p3|xyz|xyz-d50 ...),
-color-mix(in srgb|srgb-linear|oklab|oklch|xyz, <c1> [p%], <c2> [p%]). Legacy commas and modern
-space/slash syntax, percentages and `none` are accepted. Colours outside sRGB are clipped per channel,
-as browsers show them on sRGB screens; convert also prints the in-gamut OKLCH equivalent. Quote
-colours in the shell: "oklch(0.6 0.15 250)".
+color-mix(in srgb|srgb-linear|oklab|oklch [shorter|longer|increasing|decreasing hue]|xyz, <c1> [p%],
+<c2> [p%]), mixed as browsers do: an operand written in the mixing space keeps its hue and `none`.
+Legacy commas and modern space/slash syntax, percentages and `none` are accepted. Colours outside
+sRGB are clipped per channel, as browsers show them on sRGB screens; convert also prints the in-gamut
+OKLCH equivalent. Quote colours in the shell: "oklch(0.6 0.15 250)".
 
-contrast  WCAG 2.x ratio per pair, a verdict, and APCA Lc. A translucent foreground is composited on its
-          background. Exit 1 when a pair is below --min: 4.5 body text, 3 for large text (>= 24px, or
-          >= 18.66px bold) and UI boundaries/icons (WCAG 2.2 SC 1.4.3 / 1.4.11).
+contrast  WCAG 2.x ratio per pair, a verdict, and APCA Lc (negative for light text on a darker
+          background: compare |Lc|). Ratios print rounded down, so 4.4999 shows 4.49, never 4.50.
+          A translucent foreground is composited on its background. Exit 1 when a pair is below
+          --min: 4.5 body text, 3 for large text (>= 24px, or >= 18.67px (14pt) bold) and UI
+          boundaries/icons (WCAG 2.2 SC 1.4.3 / 1.4.11).
 matrix    Every fg x bg ratio. With --from, reads custom properties from a CSS file (var() chains,
-          light-dark(), .dark / [data-theme=dark] / prefers-color-scheme blocks, bare shadcn-style
-          "H S% L%" triplets; an @supports not (... light-dark(...) ...) block is the fallback for
-          engines without light-dark() and is skipped, so the light-dark() branch is what gets
-          checked), classifies colour roles by name and prints one matrix per mode:
+          light-dark(), .dark / [data-theme=dark] / prefers-color-scheme blocks, Tailwind @theme
+          blocks, bare shadcn-style "H S% L%" triplets). Each selector of a list is read on its own:
+          `:root, [data-theme=light]` applies in both modes, `:root:not([data-theme=dark])` is light.
+          Skipped and named on a "skipped block" line: an @supports not (... light-dark(...) ...)
+          fallback (the light-dark() branch is what gets checked), and variants of the default
+          theme: conditional @media / @container blocks (prefers-contrast, forced-colors, print,
+          color-gamut, min-width) and named themes such as [data-theme=sepia]; check one with
+          --scope. currentColor and system colours (Canvas, Highlight) are listed as skipped:
+          check them on the render. Classifies colour roles by name and prints one matrix per mode:
             text roles    (text, fg, foreground, ink, link, placeholder, on-surface)  need 4.5 on surfaces
             ui roles      (focus, ring, icon, input, control, outline, *-strong borders) need 3 on surfaces
-            on-X roles    (on-accent, primary-foreground, accent-fg)            need 4.5 on X and X-hover...
+            on-X roles    (on-accent, text-on-accent, primary-foreground, accent-fg) need 4.5 on X and
+                          X-hover...; inverse text (text-inverse, inverse-on-surface) on inverse surfaces
             decor roles   (border, border-subtle, divider, separator, outline-variant)   shown, no minimum
-            fill roles    (accent, primary, danger...) shown on surfaces, no minimum: check the ones you
-                          use as text (4.5) or as icons and boundaries (3)
+            fill roles    (accent, primary, danger, scrim, surface-tint, *-bold, inverse surfaces...)
+                          shown on surfaces, no minimum: check the ones you use as text (4.5) or as
+                          icons and boundaries (3)
             surfaces      (bg, background, surface, canvas, card, popover, muted, *-subtle...)
+          *-disabled roles are shown with no minimum (WCAG exempts disabled controls).
           Tokens whose name ends in a number (--p-neutral-9, --blue-500) are primitives and are skipped.
-          Force a class with globs: --text 'brand-ink' --ui 'chip-edge*' --surface 'hero*'.
+          Only the text, ui and surface classes can be forced, with globs: --text 'brand-ink'
+          --ui 'chip-edge*' --surface 'hero*'. On-X pairing, fills and exemptions follow the names.
           Exit 1 when a required pair fails.
 scale     11-step OKLCH tonal scale (50-950) from a seed. Chroma follows the sRGB gamut boundary at each
           lightness, scaled by the seed's relative chroma, so yellows and cyans stay bright near their
@@ -43,7 +55,8 @@ scale     11-step OKLCH tonal scale (50-950) from a seed. Chroma follows the sRG
           capped at C 0.02 / 0.05 / 0.085 / 0.12 (50 / 100 / 200 / 300), so green, lime and yellow
           backgrounds stay soft instead of neon. The seed is pinned to its nearest step
           (--no-anchor to skip). --dark mirrors the lightness ladder (50 = darkest) and pins the seed
-          after mirroring, so its hex is in the output. --neutral makes a low-chroma tinted neutral.
+          after mirroring, so its hex is in the output. --neutral makes a tinted neutral: OKLCH chroma
+          capped at 0.02, tapering at the ends (HSB saturation reads higher on the dark steps).
 convert   Hex and oklch() for each colour; flags input outside sRGB.
 cvd       Simulates protanopia and deuteranopia (Vienot 1999) and tritanopia (Brettel 1997) - the
           libDaltonLens choices, public domain - on linear sRGB, and lists pairs whose OKLab distance
@@ -279,19 +292,23 @@ def _to_linear(fn, comps):
         if w + b >= 1:
             return (_lin(w / (w + b)),) * 3
         return tuple(_lin(c * (1 - w - b) + w) for c in _hsl_to_srgb(h, 1, 0.5))
+    # Lightness is clamped to its range and LCH chroma at 0 when parsed (CSS Color 4).
     if fn == 'oklab':
-        return oklab_to_lin(_num(comps[0]), _num(comps[1], 0.4), _num(comps[2], 0.4))
+        return oklab_to_lin(_clamp01(_num(comps[0])), _num(comps[1], 0.4), _num(comps[2], 0.4))
     if fn == 'oklch':
-        return oklab_to_lin(*_lch_to_lab(_num(comps[0]), _num(comps[1], 0.4), _hue(comps[2])))
+        return oklab_to_lin(*_lch_to_lab(_clamp01(_num(comps[0])), max(0.0, _num(comps[1], 0.4)), _hue(comps[2])))
     if fn == 'lab':
-        return cielab_to_lin(_num(comps[0], 100), _num(comps[1], 125), _num(comps[2], 125))
+        return cielab_to_lin(min(100.0, max(0.0, _num(comps[0], 100))), _num(comps[1], 125), _num(comps[2], 125))
     if fn == 'lch':
-        return cielab_to_lin(*_lch_to_lab(_num(comps[0], 100), _num(comps[1], 150), _hue(comps[2])))
+        return cielab_to_lin(*_lch_to_lab(min(100.0, max(0.0, _num(comps[0], 100))), max(0.0, _num(comps[1], 150)),
+                                          _hue(comps[2])))
     raise ColourError(f'unsupported colour function {fn}(); expected {SYNTAXES}')
 
 
 def _color_fn(body):
     parts, alpha = body.split('/')[0].split(), (body.split('/')[1].strip() if '/' in body else None)
+    if not parts:
+        raise ColourError(f'color() needs a space and three values: color({body})')
     space, vals = parts[0], [_num(p, 1.0) for p in parts[1:4]]
     if len(vals) != 3:
         raise ColourError(f'color() needs a space and three values: color({body})')
@@ -373,15 +390,88 @@ def parse(text):
     return parse_full(text)[0]
 
 
-def _color_mix(body):
+HUE_METHODS = ('shorter', 'longer', 'increasing', 'decreasing')
+
+
+def _to_space(lin, space):
+    if space == 'srgb':
+        return [_gam(c) for c in lin]
+    if space == 'srgb-linear':
+        return list(lin)
+    if space in ('xyz', 'xyz-d65'):
+        return list(_mul(LIN_TO_XYZ65, lin))
+    if space == 'oklab':
+        return list(lin_to_oklab(*lin))
+    L, C, H = _lab_to_lch(*lin_to_oklab(*lin))
+    return [L, C, None if C < 1e-6 else H]     # an achromatic colour has a missing hue
+
+
+def _from_space(coords, space):
+    if space == 'srgb':
+        return tuple(_lin(v) for v in coords)
+    if space == 'srgb-linear':
+        return tuple(coords)
+    if space in ('xyz', 'xyz-d65'):
+        return _mul(XYZ65_TO_LIN, coords)
+    if space == 'oklab':
+        return oklab_to_lin(*coords)
+    return oklab_to_lin(*_lch_to_lab(*coords))
+
+
+def _mix_operand(text, space):
+    """(coordinates in the mixing space, None where missing; alpha) of one color-mix() operand. An
+    operand written in the mixing space keeps its own components (a grey's hue, `none`); any other is
+    converted from unclipped linear light."""
+    s = ' '.join(text.strip().lower().split())
+    m = re.fullmatch(r'(oklch|oklab)\((.*)\)', s)
+    if m and m.group(1) == space and 'var(' not in s and not m.group(2).startswith('from '):
+        comps, alpha = _components(m.group(2))
+        if len(comps) != 3:
+            raise ColourError(f'{space}() needs three components: {text!r}')
+        scales = (1.0, 0.4, 0.4 if space == 'oklab' else None)
+        coords = [None if c == 'none' else _hue(c) if k is None else _num(c, k) for c, k in zip(comps, scales)]
+        if coords[0] is not None:
+            coords[0] = _clamp01(coords[0])
+        if space == 'oklch' and coords[1] is not None:
+            coords[1] = max(0.0, coords[1])
+        return coords, 1.0 if alpha is None else _clamp01(_num(alpha))
+    m = re.fullmatch(r'([a-z-]+)\((.*)\)', s)
+    if m and m.group(1) == 'color-mix' and 'var(' not in s:
+        lin, alpha = _mix(m.group(2))
+    elif m and m.group(1) == 'color' and 'var(' not in s:
+        lin, alpha = _color_fn(m.group(2))
+    elif m and m.group(1) in ('rgb', 'rgba', 'hsl', 'hsla', 'hwb', 'lab', 'lch', 'oklab', 'oklch') and \
+            'var(' not in s and not m.group(2).startswith('from ') and len(_components(m.group(2))[0]) == 3:
+        comps, alpha = _components(m.group(2))
+        lin = _to_linear(m.group(1), comps)
+    else:
+        rgba = parse(text)
+        lin, alpha = tuple(_lin(c) for c in rgba[:3]), rgba[3]
+    if isinstance(alpha, str) or alpha is None:
+        alpha = 1.0 if alpha is None else _clamp01(_num(alpha))
+    return _to_space(lin, space), alpha
+
+
+def _mix(body):
+    """(unclipped linear sRGB, alpha) of color-mix(body), as CSS Color 5 interpolates it."""
     parts = split_top(body)
     if len(parts) != 3 or not parts[0].startswith('in '):
         raise ColourError(f'color-mix() needs "in <space>, <colour> [p%], <colour> [p%]": color-mix({body})')
-    space = parts[0].split()[1]
+    words = parts[0].split()
+    space, method = words[1], 'shorter'
+    if space not in ('srgb', 'srgb-linear', 'xyz', 'xyz-d65', 'oklab', 'oklch'):
+        raise ColourError(f'color-mix() space {space!r} is not supported; use srgb, srgb-linear, oklab, oklch or xyz')
+    if len(words) > 2:
+        if space != 'oklch' or len(words) != 4 or words[3] != 'hue' or words[2] not in HUE_METHODS:
+            raise ColourError(f'color-mix() hue method must be "in oklch <shorter|longer|increasing|decreasing> hue": '
+                              f'color-mix({body})')
+        method = words[2]
     cols, pcts = [], []
     for part in parts[1:]:
         m = re.fullmatch(r'(?:([\d.]+)%\s+)?(.+?)(?:\s+([\d.]+)%)?', part)
-        cols.append(parse(m.group(2)))
+        if not m:
+            raise ColourError(f'color-mix() has an empty colour: color-mix({body})')
+        cols.append(_mix_operand(m.group(2), space))
         p = m.group(1) or m.group(3)
         pcts.append(float(p) if p else None)
     p1, p2 = pcts
@@ -394,29 +484,19 @@ def _color_mix(body):
         raise ColourError('color-mix() percentages sum to zero')
     t, alpha_mult = p2 / total, min(total, 100) / 100
 
-    def coords(c):
-        lin = tuple(_lin(v) for v in c[:3])
-        if space == 'srgb':
-            return list(c[:3])
-        if space == 'srgb-linear':
-            return list(lin)
-        if space in ('xyz', 'xyz-d65'):
-            return list(_mul(LIN_TO_XYZ65, lin))
-        if space == 'oklab':
-            return list(lin_to_oklab(*lin))
-        if space == 'oklch':
-            return list(_lab_to_lch(*lin_to_oklab(*lin)))
-        raise ColourError(f'color-mix() space {space!r} is not supported; use srgb, srgb-linear, oklab, oklch or xyz')
-
-    (c1, a1), (c2, a2) = (coords(cols[0]), cols[0][3]), (coords(cols[1]), cols[1][3])
+    (c1, a1), (c2, a2) = cols
+    for i in range(3):      # a missing component takes the other colour's value
+        c1[i], c2[i] = (c1[i] if c1[i] is not None else c2[i]), (c2[i] if c2[i] is not None else c1[i])
+        c1[i], c2[i] = c1[i] or 0.0, c2[i] or 0.0
     hue = space == 'oklch'
     if hue:
-        if c1[1] < 1e-6:
-            c1[2] = c2[2]
-        if c2[1] < 1e-6:
-            c2[2] = c1[2]
-        d = (c2[2] - c1[2] + 180) % 360 - 180
-        c2[2] = c1[2] + d
+        h1, h2 = c1[2] % 360, c2[2] % 360
+        d = h2 - h1
+        if method == 'shorter' and d > 180 or method == 'longer' and 0 < d < 180 or method == 'decreasing' and d > 0:
+            h1 += 360
+        elif method == 'shorter' and d < -180 or method == 'longer' and -180 < d <= 0 or method == 'increasing' and d < 0:
+            h2 += 360
+        c1[2], c2[2] = h1, h2
     a = a1 * (1 - t) + a2 * t
     mixed = []
     for i in range(3):
@@ -425,17 +505,12 @@ def _color_mix(body):
         else:
             v = c1[i] * a1 * (1 - t) + c2[i] * a2 * t
             mixed.append(v / a if a else 0.0)
-    if space == 'srgb':
-        lin = tuple(_lin(v) for v in mixed)
-    elif space == 'srgb-linear':
-        lin = tuple(mixed)
-    elif space in ('xyz', 'xyz-d65'):
-        lin = _mul(XYZ65_TO_LIN, mixed)
-    elif space == 'oklab':
-        lin = oklab_to_lin(*mixed)
-    else:
-        lin = oklab_to_lin(*_lch_to_lab(*mixed))
-    return _finish(lin, str(a * alpha_mult))
+    return _from_space(mixed, space), a * alpha_mult
+
+
+def _color_mix(body):
+    lin, alpha = _mix(body)
+    return _finish(lin, str(alpha))
 
 
 def composite(fg, bg):
@@ -467,6 +542,11 @@ def apca_lc(fg, bg):
     return 0.0 if sapc > -0.1 else (sapc + 0.027) * 100
 
 
+def floor2(ratio):
+    """Two decimals, rounded down, so a failing pair never prints its threshold (4.4999 -> 4.49)."""
+    return math.floor(ratio * 100) / 100
+
+
 def verdict(ratio):
     if ratio >= 7:
         return 'AAA text'
@@ -494,7 +574,7 @@ def cmd_contrast(args):
         ratio, lc = pair(fg, bg)
         failed |= ratio < args.min
         note = '  (bg flattened on white)' if parse(bg)[3] < 1 else ''
-        print(f'{fg} on {bg}: {ratio:.2f}:1  {verdict(ratio)}  (APCA Lc {lc:.0f}){note}')
+        print(f'{fg} on {bg}: {floor2(ratio):.2f}:1  {verdict(ratio)}  (APCA Lc {lc:.0f}){note}')
     return 1 if failed else 0
 
 
@@ -512,7 +592,7 @@ def cmd_matrix(args):
         for b in bgs:
             ratio, lc = pair(f, b)
             failed |= ratio < args.min
-            cells.append(f'{ratio:.2f} {"ok" if ratio >= args.min else "FAIL"}' + (f' Lc{lc:.0f}' if args.apca else ''))
+            cells.append(f'{floor2(ratio):.2f} {"ok" if ratio >= args.min else "FAIL"}' + (f' Lc{lc:.0f}' if args.apca else ''))
         print(f'| {f} | ' + ' | '.join(cells) + ' |')
     return 1 if failed else 0
 
@@ -548,23 +628,94 @@ def css_declarations(text):
 
 
 ROOTISH = re.compile(r':root|\bhtml\b|:host|\[data-(theme|mode|color-scheme)|\.(dark|light)\b')
+MODE_ATTR = re.compile(r'\[data-(?:theme|mode|color-scheme)\s*[~|^$*]?=\s*["\']?([\w-]+)')
+SCHEME_QUERY = re.compile(r'\(\s*prefers-color-scheme\s*:\s*(light|dark)\s*\)')
+OTHER_MODE = {'dark': 'light', 'light': 'dark'}
 
 
-def token_env(decls, mode, scope=None):
-    """Custom properties visible at the root in one mode ('light' or 'dark')."""
+def _mode_word(text):
+    return 'dark' if re.search(r'\bdark\b', text) else 'light' if re.search(r'\blight\b', text) else None
+
+
+def _strip_not(sel):
+    """(selector without its :not(...) groups, the text inside them); nested parentheses allowed."""
+    out, inner, i = '', '', 0
+    while i < len(sel):
+        if sel.startswith(':not(', i):
+            depth, j = 1, i + 5
+            while j < len(sel) and depth:
+                depth += (sel[j] == '(') - (sel[j] == ')')
+                j += 1
+            inner += ' ' + sel[i + 5:j - 1]
+            i = j
+        else:
+            out += sel[i]
+            i += 1
+    return out, inner
+
+
+def _selector_kind(sel, at_mode, scope):
+    """'base', 'light', 'dark', 'variant' (a named theme such as [data-theme=sepia]) or None (not
+    root-level) for one selector of a list. Words outside :not() win, then a prefers-color-scheme
+    query, then :not(<dark>) = light and :not(<light>) = dark."""
+    scoped = bool(scope) and scope in sel
+    if not (ROOTISH.search(sel) or scoped):
+        return None
+    plain, negated = _strip_not(sel.lower())
+    if not scoped and any(v not in ('light', 'dark') for v in MODE_ATTR.findall(plain)):
+        return 'variant'
+    return _mode_word(plain) or at_mode or OTHER_MODE.get(_mode_word(negated)) or 'base'
+
+
+def block_kind(preludes, scope=None):
+    """(kind, note) for a declaration's enclosing rules: kind is 'base', 'light', 'dark' or None. note
+    names a root-level variant block left out of the default theme: a conditional @media or @container
+    (prefers-contrast, forced-colors, print, color-gamut, min-width...) or a named [data-theme=X]."""
+    at_mode, selectors, variant = None, [], None
+    for p in preludes:
+        low = p.lower()
+        if not low.startswith('@'):
+            selectors.append(p)
+        elif low.startswith('@supports not') and 'light-dark' in low:
+            return None, None   # the old-engine fallback for light-dark(); the modern branch is checked
+        elif re.match(r'@theme\b', low):
+            if 'inline' in low.split():
+                return None, None   # Tailwind aliases; the variables they point to are checked
+            selectors.append(':root')   # @theme, @theme static / default compile to :root
+        elif re.match(r'@(media|container)\b', low):
+            m = SCHEME_QUERY.search(low)
+            at_mode = m.group(1) if m else at_mode
+            cond = re.sub(r'\b(and|only|screen|all)\b', '', SCHEME_QUERY.sub('', low[len('@media'):])).strip()
+            if (low.startswith('@container') or cond) and not (scope and scope in p):
+                variant = p
+    if not selectors:
+        return None, None
+    kinds = {_selector_kind(s, at_mode, scope) for s in split_top(selectors[-1])} - {None}
+    if not kinds:
+        return None, None
+    if variant or kinds == {'variant'}:
+        return None, variant or selectors[-1]
+    kinds.discard('variant')
+    return ('base' if 'base' in kinds or len(kinds) > 1 else kinds.pop()), None
+
+
+def token_env(decls, mode, scope=None, notes=None):
+    """Custom properties visible at the root in one mode ('light' or 'dark'). Variant blocks left
+    out that set a colour are added to notes, if given."""
     env = {}
     for want in ('base', mode):
         for preludes, name, value in decls:
-            if any(p.lower().startswith('@supports not') and 'light-dark' in p.lower() for p in preludes):
-                continue    # the old-engine fallback for light-dark(); the modern branch is checked
-            ctx = ' '.join(preludes).lower()
-            selectors = [p for p in preludes if not p.startswith('@')]
-            if not selectors or not (ROOTISH.search(selectors[-1]) or (scope and scope in selectors[-1])):
-                continue
-            kind = 'dark' if re.search(r'\bdark\b', ctx) else 'light' if re.search(r'\blight\b', ctx) else 'base'
+            kind, note = block_kind(preludes, scope)
             if kind == want:
                 env[name] = value
+            elif note and notes is not None and _colour_like(value):
+                notes.setdefault(' '.join(note.split()), None)
     return env
+
+
+def _colour_like(value):
+    v = value.strip().lower()
+    return bool(COLOURISH.match(v)) or 'var(' in v or v in NAMED or v in PAGE_ONLY or v == 'transparent'
 
 
 def resolve(name, env, mode, seen=()):
@@ -585,11 +736,18 @@ def resolve(name, env, mode, seen=()):
 
     for _ in range(50):
         new = _replace_fn(value, 'var', sub_var)
-        new = _replace_fn(new, 'light-dark', lambda a: split_top(a)[0 if mode == 'light' else 1])
+        new = _replace_fn(new, 'light-dark', lambda a: _light_dark(a, mode))
         if new == value:
             break
         value = new
     return value
+
+
+def _light_dark(args, mode):
+    parts = split_top(args)
+    if len(parts) != 2:
+        raise ColourError(f'light-dark() needs two colours: light-dark({args})')
+    return parts[0 if mode == 'light' else 1]
 
 
 def _replace_fn(text, fn, repl):
@@ -609,8 +767,12 @@ def _replace_fn(text, fn, repl):
 BARE_HSL = re.compile(r'-?[\d.]+(deg)?\s+[\d.]+%\s+[\d.]+%(\s*/\s*[\d.]+%?)?')
 BARE_RGB = re.compile(r'\d{1,3}\s+\d{1,3}\s+\d{1,3}')
 COLOURISH = re.compile(r'\s*(#|(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|color-mix|light-dark)\()', re.I)
-ROLE_PREFIX = re.compile(r'^(md-sys-color-|sys-color-|colou?r-|clr-|c-)')
-STATES = ('hover', 'active', 'pressed', 'focus', 'selected', 'strong', 'emphasis')
+ROLE_PREFIX = re.compile(r'^(md-sys-color-|mat-sys-|sys-color-|colou?r-|clr-|c-)')
+STATES = ('hover', 'active', 'pressed', 'focus', 'selected', 'strong', 'emphasis', 'dim')
+# Resolved only in a page (CSS Color 4 system colours, currentColor): listed as skipped, checked on the render.
+PAGE_ONLY = {k.lower() for k in 'currentColor AccentColor AccentColorText ActiveText ButtonBorder ButtonFace '
+             'ButtonText Canvas CanvasText Field FieldText GrayText Highlight HighlightText LinkText Mark '
+             'MarkText SelectedItem SelectedItemText VisitedText'.split()}
 
 
 def classify(name, forced):
@@ -624,25 +786,34 @@ def classify(name, forced):
     role = ROLE_PREFIX.sub('', bare)
     words = role.split('-')
     surface_words = {'bg', 'background', 'surface', 'canvas', 'paper', 'backdrop', 'base', 'layer', 'well',
-                     'card', 'popover', 'panel', 'sheet', 'overlay', 'scrim', 'container', 'subtle', 'muted',
+                     'card', 'popover', 'panel', 'sheet', 'overlay', 'container', 'subtle', 'muted',
                      'tint', 'wash', 'sidebar'}
+    text_words = {'text', 'fg', 'foreground', 'ink', 'link', 'placeholder', 'heading'}
+    if role in ('surface-tint', 'sidebar-primary') or 'scrim' in words:
+        return 'fill', None     # accents and overlays, not surfaces every text role sits on
     partner = None
-    if words[0] == 'on' and len(words) > 1:
-        partner = '-'.join(words[1:])
+    on = words.index('on') if 'on' in words[:-1] else None
+    if on is not None and set(words[:on]) <= text_words | {'inverse'}:     # not the state in toggle-on-bg
+        partner = '-'.join(words[on + 1:])     # on-accent, text-on-accent, inverse-on-surface
     elif words[-1] in ('foreground', 'fg', 'contrast') and len(words) > 1:
         partner = '-'.join(words[:-1])
+    if 'inverse' in words:
+        if partner is not None or set(words) & text_words:
+            return 'on', 'inverse'      # paired only with the inverse surfaces
+        if set(words) & surface_words:
+            return 'fill', None         # an inverse surface: a column only for inverse text
     if partner is not None:
         tones = {'variant', 'high', 'higher', 'highest', 'low', 'lower', 'lowest', 'dim', 'bright', 'raised', 'sunken'}
         return ('text', None) if set(partner.split('-')) <= surface_words | tones else ('on', partner)
-    if set(words) & {'text', 'fg', 'foreground', 'ink', 'link', 'placeholder', 'heading'}:
+    if set(words) & text_words:
         return 'text', None
-    if 'variant' in words or set(words) & {'divider', 'separator', 'hairline'}:
+    if ('variant' in words and set(words) & {'outline', 'border'}) or set(words) & {'divider', 'separator', 'hairline'}:
         return 'decor', None
     if set(words) & {'focus', 'ring', 'icon', 'input', 'control'} or role == 'outline':
         return 'ui', None
     if set(words) & {'border', 'stroke', 'outline', 'line', 'rule'}:
         return ('ui', None) if set(words) & {'strong', 'emphasis', 'control', 'input'} else ('decor', None)
-    if set(words) & surface_words:
+    if set(words) & surface_words and words[-1] != 'bold':     # bg-danger-bold is a solid fill
         return 'surface', None
     return 'fill', None
 
@@ -653,11 +824,13 @@ def matrix_from_css(args):
             decls = css_declarations(f.read())
     except OSError as e:
         raise ColourError(f'cannot read {args.source}: {e.strerror}') from None
+    except UnicodeDecodeError as e:
+        raise ColourError(f'cannot read {args.source}: not UTF-8 (byte {e.start})') from None
     forced = {k: split_top(v) for k, v in (('text', args.text), ('ui', args.ui), ('surface', args.surface)) if v}
     modes = ('light', 'dark') if args.mode == 'both' else (args.mode,)
-    report, failed, skipped = {}, False, {}
+    report, failed, skipped, blocks = {}, False, {}, {}
     for mode in modes:
-        env = token_env(decls, mode, args.scope)
+        env = token_env(decls, mode, args.scope, blocks)
         roles = {}
         for name in env:
             kind, partner = classify(name, forced)
@@ -673,7 +846,10 @@ def matrix_from_css(args):
                 value = f'hsl({value})'
             elif BARE_RGB.fullmatch(value):
                 value = f'rgb({value})'
-            elif not (COLOURISH.match(value) or value.lower() in NAMED):
+            elif value.lower() in PAGE_ONLY:
+                skipped[name] = f'{value} is resolved only in a page: check it on the render'
+                continue
+            elif not (COLOURISH.match(value) or value.lower() in NAMED or value.lower() == 'transparent'):
                 continue
             try:
                 rgba = parse(value)
@@ -684,12 +860,16 @@ def matrix_from_css(args):
         report[mode], mode_failed = matrix_rows(roles, mode)
         failed |= mode_failed
     if args.json:
-        print(json.dumps({'source': args.source, 'modes': report, 'skipped': skipped}, indent=2))
+        print(json.dumps({'source': args.source, 'modes': report, 'skipped': skipped,
+                          'skipped_blocks': list(blocks)}, indent=2))
     else:
         for mode in modes:
             print_matrix(mode, report[mode])
         for name, why in skipped.items():
             print(f'skipped {name}: {why}')
+        for block in blocks:
+            print(f'skipped block {block}: a variant, not the default theme '
+                  '(check it on its own with --scope and text from this line)')
         if not any(r['rows'] for r in report.values()):
             print('No fg/bg colour roles found. Name them (text, bg, surface, border...) or pass '
                   '--text/--ui/--surface globs.')
@@ -710,11 +890,19 @@ def matrix_rows(roles, mode):
     def norm(n):
         return ROLE_PREFIX.sub('', n[2:])
 
+    def matches(m, partner):
+        if partner == 'inverse':
+            words = norm(m).split('-')
+            return 'inverse' in words and bool(set(words) & {'bg', 'background', 'surface', 'canvas'})
+        return norm(m) == partner or any(norm(m) == f'{partner}-{s}' for s in STATES)
+
     on_targets = {}
     for n, r in roles.items():
         if r['kind'] == 'on':
-            on_targets[n] = [m for m in roles if m != n and roles[m]['kind'] != 'on' and
-                             (norm(m) == r['partner'] or any(norm(m) == f'{r["partner"]}-{s}' for s in STATES))]
+            partner = r['partner']
+            if partner.endswith('-variant') and not any(norm(m) == partner for m in roles):
+                partner = partner[:-len('-variant')]    # on-primary-fixed-variant sits on primary-fixed(-dim)
+            on_targets[n] = [m for m in roles if m != n and roles[m]['kind'] != 'on' and matches(m, partner)]
     columns = surfaces + [m for t in on_targets.values() for m in t if m not in surfaces]
     columns = list(dict.fromkeys(columns))
     order = {'text': 0, 'ui': 1, 'on': 2, 'decor': 3, 'fill': 4}
@@ -732,10 +920,10 @@ def matrix_rows(roles, mode):
             bg = flat(col)
             fg = composite(roles[n]['rgba'], bg)
             ratio = wcag_ratio(fg, bg)
-            need = {'text': 4.5, 'on': 4.5, 'ui': 3.0}.get(kind)
+            need = None if 'disabled' in norm(n).split('-') else {'text': 4.5, 'on': 4.5, 'ui': 3.0}.get(kind)
             ok = None if need is None else ratio >= need
             failed |= ok is False
-            cells.append({'bg': col, 'ratio': round(ratio, 2), 'apca': round(apca_lc(fg, bg)), 'min': need, 'pass': ok})
+            cells.append({'bg': col, 'ratio': floor2(ratio), 'apca': round(apca_lc(fg, bg)), 'min': need, 'pass': ok})
         rows.append({'role': n, 'kind': kind, 'hex': roles[n]['hex'], 'cells': cells})
     return {'columns': columns, 'hex': {c: roles[c]['hex'] for c in columns}, 'rows': rows}, failed
 
@@ -758,7 +946,7 @@ def print_matrix(mode, data):
             else:
                 cells.append(f'{c["ratio"]:.2f} {"ok" if c["pass"] else "FAIL"}')
         print(f'| {row["role"]} {row["hex"]} ({row["kind"]}) | ' + ' | '.join(cells) + ' |')
-    print('\nok/FAIL: text and on-X roles need 4.5, ui roles 3. (ratio) on decor and fill rows is information: '
+    print('\nok/FAIL: text and on-X roles need 4.5, ui roles 3. (ratio) on decor, fill and disabled rows is information: '
           'check fills used as text (4.5) or as icons and boundaries (3). · = pair not evaluated.')
 
 # --- tonal scale ------------------------------------------------------------------------------------
@@ -807,7 +995,8 @@ def build_scale(seed, neutral=False, dark=False, anchor=True):
     out = []
     for step, L, C in zip(STEPS, Ls, Cs):
         C = fit_chroma(L, C, H)
-        out.append({'step': step, 'hex': to_hex(oklch_to_srgb(L, C, H)), 'oklch': f'oklch({L:.3f} {C:.3f} {H:.1f})'})
+        hue = f'{H:.1f}' if C >= 1e-4 else 'none'      # a written hue on a grey drags color-mix(in oklch)
+        out.append({'step': step, 'hex': to_hex(oklch_to_srgb(L, C, H)), 'oklch': f'oklch({L:.3f} {C:.3f} {hue})'})
     return out, C0
 
 
@@ -826,7 +1015,7 @@ def cmd_scale(args):
         print('| --- | --- | --- | --- | --- |')
         for s in scale:
             c = parse(s['hex'])
-            print(f'| {s["step"]} | {s["hex"]} | {s["oklch"]} | {wcag_ratio(c, white):.2f} | {wcag_ratio(c, black):.2f} |')
+            print(f'| {s["step"]} | {s["hex"]} | {s["oklch"]} | {floor2(wcag_ratio(c, white)):.2f} | {floor2(wcag_ratio(c, black)):.2f} |')
     return 0
 
 
@@ -908,7 +1097,8 @@ def cmd_cvd(args):
     print(f'Confusable pairs (OKLab distance < {args.min_de}; 0.02 is one just-noticeable difference):')
     for k, n1, n2, de, normal, dl in problems:
         hint = 'separate by lightness (dL < 0.1)' if dl < 0.1 else 'add a label, shape or pattern'
-        print(f'  {k:<7} {n1} ~ {n2}: {de:.3f} (normal vision {normal:.3f}, dL {dl:.2f}) -> {hint}')
+        de, normal = (math.floor(x * 1000) / 1000 for x in (de, normal))   # rounded down: never shows the limit
+        print(f'  {k:<7} {n1} ~ {n2}: {de:.3f} (normal vision {normal:.3f}, dL {floor2(dl):.2f}) -> {hint}')
     return 1
 
 # --- CLI --------------------------------------------------------------------------------------------
@@ -930,7 +1120,8 @@ def main(argv=None):
     m.add_argument('--apca', action='store_true', help='with --fg/--bg: add APCA Lc to each cell')
     m.add_argument('--from', dest='source', metavar='FILE.css', help='read custom properties from a CSS file')
     m.add_argument('--mode', choices=('light', 'dark', 'both'), default='both')
-    m.add_argument('--scope', help='also read blocks whose selector contains this text, e.g. data-family="ink"')
+    m.add_argument('--scope', help='also read blocks whose selector or @media condition contains this text, '
+                                   'e.g. data-family="ink" or prefers-contrast')
     m.add_argument('--text', help='globs forced to text roles (4.5), e.g. "brand-ink,label-*"')
     m.add_argument('--ui', help='globs forced to ui roles (3)')
     m.add_argument('--surface', help='globs forced to surfaces')

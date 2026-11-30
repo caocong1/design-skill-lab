@@ -3,7 +3,13 @@
 
 Sources of truth stay where they are: skills/ holds the three skills, workbuddy/experts/ holds
 the expert-only files (agents, plugin.json, avatars, rules). This script assembles upload zips
-under dist/workbuddy/ (gitignored) and validates every documented requirement before zipping.
+under dist/workbuddy/ (gitignored) from the files git does not ignore, and checks them against the
+platform docs (research/sources/workbuddy-open-platform-docs.md): SKILL.md required fields; plugin.json
+fields, author {name, email}, {en, zh} texts, displayDescription.zh 40-50 chars, exactly 3 tags and
+quickPrompts, skills paths that exist, 512x512 avatars <= 500 KB; agent files named as their name with
+description, displayName and profession; a team lead named {team}-team-lead, matching teamInfo, members
+and setting.json. categoryId is not checked (the docs' list and the platform's templates disagree).
+A run with any problem removes its zips and prints no manifest.
 
   dist/workbuddy/
     design-studio.zip        skill package   (skill dir at zip root, like the official template)
@@ -14,7 +20,7 @@ under dist/workbuddy/ (gitignored) and validates every documented requirement be
 
 Usage
   scripts/pack-workbuddy.py            build everything, print the manifest
-  scripts/pack-workbuddy.py --check    same validation, writes to a throwaway dir
+  scripts/pack-workbuddy.py --check    same build and validation in a temporary dir; writes nothing
 
 Stdlib only. Frontmatter parsing reuses scripts/gates.py's strict subset parser.
 """
@@ -23,11 +29,14 @@ import json
 import pathlib
 import shutil
 import struct
+import subprocess
 import sys
+import tempfile
 import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'scripts'))
+sys.dont_write_bytecode = True    # --check writes nothing, not even scripts/__pycache__
 import gates  # noqa: E402  (repo-local strict frontmatter parser)
 
 OUT = ROOT / 'dist' / 'workbuddy'
@@ -54,11 +63,20 @@ def skip(p):
     return any(part in EXCLUDE or part.endswith('.pyc') for part in p.parts)
 
 
+def files_of(src):
+    """Tracked and new files under src, without what .gitignore excludes (.design/, *.shot.png, smoke reports)."""
+    proc = subprocess.run(['git', '-C', str(ROOT), 'ls-files', '-z', '--cached', '--others', '--exclude-standard',
+                           '--', str(src)], capture_output=True)
+    if proc.returncode:                                   # not a git checkout: every file
+        return sorted(src.rglob('*'))
+    return sorted(ROOT / f for f in proc.stdout.decode('utf-8').split('\0') if f)
+
+
 def copytree(src, dst):
     if dst.exists():
         shutil.rmtree(dst)
     dst.mkdir(parents=True)
-    for p in sorted(src.rglob('*')):
+    for p in files_of(src):
         if p.is_file() and not skip(p):
             t = dst / p.relative_to(src)
             t.parent.mkdir(parents=True, exist_ok=True)
@@ -84,7 +102,7 @@ def png_size(p):
 
 def check_avatar(p, label):
     if not p.is_file():
-        return fail(f'{label}: avatar missing: {p.relative_to(ROOT)}')
+        return fail(f'{label}: avatar missing: {p.relative_to(OUT / "build")}')
     if png_size(p) != (512, 512):
         fail(f'{label}: {p.name} is not a 512x512 PNG')
     if p.stat().st_size > AVATAR_MAX:
@@ -111,11 +129,16 @@ def check_skill(name):
 
 
 def check_agent_md(path, names):
+    label = str(path.relative_to(OUT / 'build'))
     fm, err = gates.frontmatter(path.read_text(encoding='utf-8'))
     if err:
-        return fail(f'{path.relative_to(ROOT)}: {err}')
+        return fail(f'{label}: {err}')
     if fm.get('name') != path.stem:
-        fail(f'{path.relative_to(ROOT)}: name {fm.get("name")!r} != filename')
+        fail(f'{label}: name {fm.get("name")!r} != filename')
+    if not fm.get('description'):
+        fail(f'{label}: frontmatter missing description')
+    for key in ('displayName', 'profession'):
+        localized(fm.get(key), label, key)
     names.add(fm.get('name'))
 
 
@@ -143,6 +166,9 @@ def check_plugin(expert, build):
         fail(f'{expert}: plugin field must equal name')
     if cfg.get('expertType') not in ('agent', 'team'):
         fail(f'{expert}: expertType {cfg.get("expertType")!r}')
+    author = cfg.get('author')
+    if not isinstance(author, dict) or not author.get('name') or not author.get('email'):
+        fail(f'{expert}: author needs {{name, email}}')
     for key in ('displayName', 'profession', 'defaultInitPrompt'):
         localized(cfg.get(key), expert, key)
     dd = localized(cfg.get('displayDescription'), expert, 'displayDescription')
@@ -153,11 +179,18 @@ def check_plugin(expert, build):
     tags, qp = cfg.get('tags', []), cfg.get('quickPrompts', [])
     if len(tags) != 3:
         fail(f'{expert}: tags must be exactly 3')
+    for i, item in enumerate(tags):
+        localized(item, expert, f'tags[{i}]')
+    for i, item in enumerate(qp):
+        localized(item, expert, f'quickPrompts[{i}]')
     if len(qp) != 3:
         fail(f'{expert}: quickPrompts must be exactly 3')
     elif cfg.get('defaultInitPrompt') != qp[0]:
         fail(f'{expert}: defaultInitPrompt must equal quickPrompts[0]')
     check_avatar(build / cfg.get('avatar', ''), expert)
+    for rel in cfg.get('skills', []):
+        if not (build / rel / 'SKILL.md').is_file():
+            fail(f'{expert}: skills entry {rel} has no SKILL.md in the package')
 
     agents = cfg.get('agents', [])
     agent_names = set()
@@ -171,6 +204,8 @@ def check_plugin(expert, build):
         fail(f'{expert}: agentName {cfg.get("agentName")!r} not among agents {sorted(agent_names)}')
 
     if cfg.get('expertType') == 'team':
+        if not str(cfg.get('agentName')).endswith('-team-lead'):   # docs: {team}-team-lead.md, never plain team-lead
+            fail(f'{expert}: lead agent {cfg.get("agentName")!r} must be named {{team}}-team-lead')
         ti = cfg.get('teamInfo', {})
         if ti.get('leadAgent') != cfg.get('agentName'):
             fail(f'{expert}: teamInfo.leadAgent must equal agentName')
@@ -226,17 +261,18 @@ def build_expert(expert, suite_version):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--check', action='store_true', help='validate only, write nothing')
+    ap.add_argument('--check', action='store_true',
+                    help='same build and validation in a temporary dir that is removed; writes nothing')
     args = ap.parse_args()
 
     suite = skill_meta('design-studio').get('metadata', {}).get('version')
     if not suite:
         sys.exit('cannot read design-studio metadata.version')
 
-    if args.check:
-        OUT_CHECK = ROOT / 'dist' / 'workbuddy-check'
-        global OUT
-        OUT = OUT_CHECK
+    global OUT
+    tmp = tempfile.TemporaryDirectory() if args.check else None
+    if tmp:
+        OUT = pathlib.Path(tmp.name) / 'workbuddy'
     if OUT.exists():
         shutil.rmtree(OUT)
     OUT.mkdir(parents=True)
@@ -245,13 +281,21 @@ def main():
     for expert in EXPERTS:
         build_expert(expert, suite)
 
+    zips = sorted(OUT.glob('*.zip'))
+    if fails:                                             # no upload zips from a run that failed
+        for z in zips:
+            z.unlink()
+        if tmp:
+            tmp.cleanup()
+        sys.exit(f'\n{len(fails)} problem(s) found; no zips written')
     print()
-    for z in sorted(OUT.glob('*.zip')):
-        print(f'  {z.relative_to(ROOT)}  {z.stat().st_size / 1024:.0f} KB')
-    if fails:
-        sys.exit(f'\n{len(fails)} problem(s) found')
-    print(f'\nall checks passed; zips in {OUT.relative_to(ROOT)}/'
-          + (' (check run)' if args.check else ''))
+    for z in zips:
+        print(f'  {z.name if tmp else z.relative_to(ROOT)}  {z.stat().st_size / 1024:.0f} KB')
+    if tmp:
+        tmp.cleanup()
+        print('\nall checks passed (check run; nothing written)')
+    else:
+        print(f'\nall checks passed; zips in {OUT.relative_to(ROOT)}/')
 
 
 if __name__ == '__main__':

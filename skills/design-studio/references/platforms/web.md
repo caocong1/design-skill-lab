@@ -34,7 +34,7 @@ implication and link here. Elsewhere:
   shoots it ([render-and-look](../process/render-and-look.md)).
 - **Links are links.** Navigation is `<a>`, never a button or a clickable `div`, so open-in-new-tab,
   copy link and middle-click work. Actions are buttons.
-- **Zoom is never disabled.** No `user-scalable=no`, no `maximum-scale=1` (lint flags both). Content
+- **Zoom is never disabled.** No `user-scalable=no`, no `maximum-scale=1`. Content
   survives 200 % text and reflows at 320 CSS px, which is 1280 px at 400 % zoom, with no
   two-dimensional scrolling ([accessibility](../fundamentals/accessibility.md) owns the criteria).
 - **Text is selectable** in content. `user-select: none` belongs only on the chrome of app-like UIs
@@ -97,7 +97,7 @@ implication and link here. Elsewhere:
 
 ## 4. Baseline capability table
 
-Status from web-features 3.46.0 (2026-11-12; Chrome 157, Firefox 160, Safari 27.2 in its data).
+Status from web-features 3.48.0 (2026-11-26; Chrome 158, Firefox 161, Safari 27.2 in its data).
 **Baseline YYYY** = newly available that year: in every core browser (Chrome desktop and Android,
 Edge, Firefox desktop and Android, Safari macOS and iOS), but not yet in every user's hands.
 **Widely** = 30 months after that date. **Limited** = one or more core engines missing (named).
@@ -139,7 +139,7 @@ too; "enhancement" = the design must be complete without it.
 
 | Feature | Status | Design implication | Fallback |
 | --- | --- | --- | --- |
-| `color-scheme`; `light-dark()` | `color-scheme` widely; `light-dark()` Baseline 2024 (May; Chrome 123, Firefox 120, Safari 17.5), widely 2026-11-13 at the earliest (projected; still "newly" in 3.46.0 of 2026-11-12, the last release before that date) | one declaration per light/dark token pair; scrollbars and form controls follow the scheme | required on public pages: an engine without it treats a token holding `light-dark()` as invalid wherever it is used, so a solid button goes transparent. Give those engines the light theme in an `@supports not (color: light-dark(#000, #fff))` block, as the [tokens.css](../../templates/tokens.css) starter does; keep it while the audience includes in-app browsers or iOS before 17.5 |
+| `color-scheme`; `light-dark()` | `color-scheme` widely; `light-dark()` widely (2026-11-13; Chrome 123, Firefox 120, Safari 17.5) | one declaration per light/dark token pair; scrollbars and form controls follow the scheme | required on public pages: an engine without it treats a token holding `light-dark()` as invalid wherever it is used, so a solid button goes transparent. Give those engines the light theme in an `@supports not (color: light-dark(#000, #fff))` block, as the [tokens.css](../../templates/tokens.css) starter does; keep it while the audience includes in-app browsers or iOS before 17.5 |
 | `light-dark()` with image values | Baseline 2026 (Sep) | theme-specific images and logos in CSS | `<picture>` sources per `prefers-color-scheme` |
 | Relative colour (`oklch(from var(--c) ...)`) | Baseline 2024 (Sep) | alpha and chroma variants of one token; hover and pressed use `color-mix(in oklab, …)` toward the text colour, not a fixed lightness shift ([color](../fundamentals/color.md#derived-states)) | precomputed steps in the token file |
 | `color-mix()`; OKLab / OKLCH | widely (2025-11); mixing three or more colours limited (no Chrome) | safe for new work | none needed (two-colour mixes) |
@@ -169,7 +169,7 @@ too; "enhancement" = the design must be complete without it.
 
 | Feature | Status | Design implication | Fallback |
 | --- | --- | --- | --- |
-| `text-wrap: balance` | Baseline 2024 (May) | balanced headings | none needed |
+| `text-wrap: balance` | widely (2026-11) | balanced headings | none needed |
 | `text-wrap: pretty` | limited: Chrome, Safari 26; no Firefox | enhancement | the default rag |
 | `text-box` / `text-box-trim` | properties Baseline 2026 (Aug); edge value types lack Firefox data | optical centring of text in buttons, badges, pills | check the render in Firefox; padding that looks right untrimmed |
 | `font-size-adjust` | Baseline 2024 (Jul) | fallback fonts keep the x-height of the intended face | none needed |
@@ -194,8 +194,8 @@ too; "enhancement" = the design must be complete without it.
 | VirtualKeyboard API, `env(keyboard-inset-*)` | limited: Chromium only | keyboard-overlay layouts are enhancement | `interactive-widget`, or a layout that works with the visual viewport |
 | Window Controls Overlay, `env(titlebar-area-*)` | limited: Chromium desktop only | an installed app may draw into the title bar | the standard title bar |
 
-Recheck triggers: each web-features release, in particular the first after 2026-11-13 (`light-dark()`
-widely available; the fallback block stays while the audience includes old in-app browsers).
+Recheck trigger: each web-features release. A label turning "widely" does not end a fallback the row
+ties to the audience (`light-dark()`).
 
 ## 5. Verify
 

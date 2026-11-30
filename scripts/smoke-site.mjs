@@ -4,13 +4,14 @@
 //
 // Gates (exit 1 if any fails):
 //   every visit   no console errors · no failed same-origin request · every <img> loaded (naturalWidth > 0) ·
-//                 every link resolves (same-origin files, #ids, and github.com/caocong1/design-skill-lab/blob|tree/main/<path>
-//                 against this checkout), read from the live DOM and from the served HTML so <noscript> links count
+//                 every link resolves (same-origin files or a folder's index.html, #ids, and
+//                 github.com/caocong1/design-skill-lab/blob|tree/main/<path> against this checkout), read from the live
+//                 DOM and from the served HTML so <noscript> links count
 //   at 390        no horizontal overflow (document wider than the viewport)
 //   /, /catalog/ (incl. ?q= and ?id=), /skills/   axe-core: 0 serious/critical (light at both widths, dark at 1440)
 //   legacy links  /?style=<id> lands on /lab/?style=<id>; /?q= lands on /catalog/?q=
 //   search        docs/assets/search-goldens.json against the page's own engine (DSL.catalogSearch), and the
-//                 rendered list follows the engine's order
+//                 rendered list for ?q= follows the engine's order for that q
 //   home weight   HTML+CSS+JS+fonts+data before images ≤ 150 KB (gzip for text, raw for fonts)
 //   data fresh    data/thumbs.js wires exactly the QA-passed files in assets/thumbs/manifest.json (a stale build ships cards)
 //   static HTML   the build-written regions match data/catalog.json: home case (compartments, counts), data stamp,
@@ -26,7 +27,7 @@
 //        REPO=<repo root>          (default: the parent of this script's folder)
 import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import http from 'node:http';
@@ -148,6 +149,12 @@ async function settle(page) {
    click handlers that render their target first); this repo on GitHub → the path exists in REPO */
 const REPO_URL = /^https:\/\/github\.com\/caocong1\/design-skill-lab\/(?:blob|tree)\/main\/([^?#]+)/;
 const linkCache = new Map();
+/* GitHub Pages serves a file, or a directory's index.html (with or without the trailing slash), and 404s anything
+   else; python's http.server also answers a bare directory with a listing (200, or 301 to add the slash) */
+const onDisk = (pathname) => {
+  const p = join(DOCS, decodeURIComponent(pathname));
+  try { return statSync(p).isFile() || existsSync(join(p, 'index.html')); } catch { return false; }
+};
 async function checkLinks(page, base, ids) {
   const origin = new URL(base).origin;
   const { dom, missingIds, url } = await page.evaluate(() => ({
@@ -169,6 +176,7 @@ async function checkLinks(page, base, ids) {
     if (!linkCache.has(key)) linkCache.set(key, ask(origin + key, 'HEAD').then((r) => r.status));
     const st = await linkCache.get(key);
     if (!(st >= 200 && st < 400)) bad.push(u.pathname + ' (' + (st || 'no answer') + ')');
+    else if (!onDisk(key)) bad.push(u.pathname + ' (no file or index.html: 404 on GitHub Pages)');
   }
   return [...new Set(bad)];
 }
@@ -285,7 +293,7 @@ async function searchGoldens(browser, base) {
           const d = dom[r.domain], s = d.sections.find((x) => x.id === r.section) || {}, k = kinds[r.kind] || {};
           return !re.test([r.name, r.name_zh, (r.tags || []).join(' '), r.zh, r.best_for, r.how_to_use, r.zh_how, d.zh, d.en, s.zh, s.en, k.zh, k.en, r.host].join(' \n '));
         });
-        ok = !bad.length; detail = bad.length + ' of ' + ids.length + ' hits lack the whole word' + (bad.length ? ': ' + bad.slice(0, 3).map((r) => r.id).join(', ') : '');
+        ok = ids.length > 0 && !bad.length; detail = bad.length + ' of ' + ids.length + ' hits lack the whole word' + (bad.length ? ': ' + bad.slice(0, 3).map((r) => r.id).join(', ') : '');
       } else {
         const test = c.expect_domain ? (r) => r.domain === c.expect_domain
           : c.expect_section ? (r) => c.expect_section.includes(r.domain + ':' + r.section)
@@ -301,12 +309,12 @@ async function searchGoldens(browser, base) {
   for (const q of ['配色', 'font', '动效曲线', 'figma mcp']) {
     await open(page, base + 'catalog/?q=' + enc(q));
     await page.waitForSelector('#out [data-id]', { timeout: 10000 }).catch(() => {});
-    const same = await page.evaluate(() => {
+    const { same, box } = await page.evaluate((q) => {   /* the box must hold the requested q, not just any query */
       const dom = [...document.querySelectorAll('#out [data-id]')].map((e) => e.dataset.id);
-      const eng = DSL.catalogSearch(document.getElementById('q').value).slice(0, dom.length);
-      return dom.length > 0 && dom.join() === eng.join();
-    });
-    out.push({ q, expect: 'rendered order = engine order', ok: same, detail: same ? 'same' : 'differs', hits: null, top: [] });
+      const eng = DSL.catalogSearch(q).slice(0, dom.length), box = document.getElementById('q').value;
+      return { same: box === q && dom.length > 0 && dom.join() === eng.join(), box };
+    }, q);
+    out.push({ q, expect: 'rendered order = engine order', ok: same, detail: same ? 'same' : box !== q ? `search box holds ${JSON.stringify(box)}` : 'differs', hits: null, top: [] });
   }
   await ctx.close();
   return out;

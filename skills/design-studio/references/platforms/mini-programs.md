@@ -15,8 +15,8 @@ hosts are at the end. Posture and the cross-platform checklist: [README](README.
 Rules come from WeChat's design guide and its 适老化 (elderly-friendly) guide, read 2026-09-27.
 Facts marked † come from WeChat's developer docs read the same day (the `app.json` reference and the
 API pages for `wx.getMenuButtonBoundingClientRect`, `wx.getWindowInfo` and `onShareAppMessage`); they
-are not yet in the lab digest. Sub-guides for large screens (PC and tablet), accessibility and
-物料设计 exist and were not read.
+are not yet in the lab digest. The large-screen sub-guide was read on 2026-11-01; the accessibility one
+has not been read. 物料设计 is offline print material, not UI.
 
 ## Changed in the last release
 
@@ -92,6 +92,9 @@ content cannot change; only a light or dark scheme can be chosen.
 - Choose the canvas deliberately: 375 px (fixed, scales) or 390 px (responsive, adapted per size).
   rpx and the frame: [portable-mockups](../fundamentals/portable-mockups.md). Specify hairlines in px,
   not rpx (implementation note in [stacks](../../../implement-design/references/stacks.md)).
+- Large screens (大屏适配): a mini-program that is not adapted shows on PC in a fixed frame, 414 × 736
+  (portrait) or 768 × 1024 (landscape). The sub-guide has seven layout patterns for adapted pages;
+  open it before choosing one. The navigation bar and tab bar keep their height when adapted.
 - Follow the system font. Common sizes 22, 17, 15, 14 and 12 pt, with 17 as body.
 - Targets (about 7-9 mm physical, and the 适老化 hit areas): [layout-and-spacing](../fundamentals/layout-and-spacing.md).
   Contrast: [color](../fundamentals/color.md).

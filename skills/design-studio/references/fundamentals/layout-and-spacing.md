@@ -54,9 +54,9 @@ named token or a commented value so the implementer does not "fix" it back.
 - Few steps per screen, and neighbouring steps visibly different: 12 vs 14 is a mistake, 12 vs 24
   is a decision. One value used everywhere is a tell ([anti-slop](anti-slop.md)).
 - Container padding is at least the gap between its children (outer ≥ inner).
-- Text inside a filled or bordered container needs padding of at least 8 px, normally 12-16. The
-  lint floor: vertical padding under max(4 px, 0.3 × font size) or horizontal under max(8 px,
-  0.5 × font size) is cramped.
+- Text inside a filled or bordered container needs padding of at least 8 px, normally 12-16.
+  Impeccable's detector calls vertical padding under max(4 px, 0.3 × font size) or horizontal under
+  max(8 px, 0.5 × font size) cramped; `lint.mjs` does not check padding, so look at the render.
 - Running text never touches the viewport edge: 16 px minimum gutter on phones.
 - Buttons: horizontal padding about twice the vertical.
 - A heading sits closer to its own content than to the section above. Section rhythm on marketing
@@ -104,10 +104,10 @@ mid-task.
 | Android | 48 × 48 dp |
 | HarmonyOS phone, tablet, foldable | 48 × 48 vp recommended, 40 × 40 vp required (store review); watch 46 / 40; PC 5 mm with a mouse, 7 mm on touch |
 | Web, WCAG 2.2 AA | 24 × 24 CSS px, or a smaller target whose 24 px circle clears every neighbour; 44 × 44 is the AAA size and the touch default |
-| Mini-programs | about 7-9 mm physical; in 适老化 mode add 12 pt of hit area around icons and links, 40 × 40 pt minimum |
+| Mini-programs | about 7-9 mm physical; in 适老化 mode WeChat's own guide adds 12 pt of hit area around icons and links, 40 × 40 pt minimum; main components in an elder mode or elder app also follow the stricter 适老化 row |
 | Desktop pointer UI | 24-32 px controls; row hit areas run the full width |
 | macOS with a touch display (macOS 27) | keep the pointer sizes and density; extend each hit area beyond the visible control (Apple gives no size) and let small controls expand while touched |
-| China apps, MIIT 适老化 (elder mode) | main components 60 × 60 dp/pt, other pages 44 × 44; a standalone elder app's home screen 48 × 48 |
+| China apps and mini-programs, 适老化 | MIIT (the stricter, for the badge): elder-mode main components 60 × 60 dp/pt, other pages 44 × 44; a standalone elder app's home screen 48 × 48. GB/T 47523-2026: main components 48 × 48 on the home screen of an elder mode or elder app, 44 × 44 on other pages |
 
 - The visible shape may be smaller than the hit area; extend the hit area with padding or an
   overlay, not with a bigger drawing.

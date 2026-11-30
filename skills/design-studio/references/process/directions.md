@@ -76,8 +76,7 @@ Seven lines below the comments, in the order they come to mind, one per line:
 <referent> | <material family> | <quality to take> [| pinned]
 ```
 
-- From the audience's world: artefacts, systems, rituals, places, instruments, publications. Not
-  design galleries, not competitors.
+- From the audience's world, as [truth-files](truth-files.md) section 4 says.
 - Span at least three material families; more than three lines in one family means dig further.
   Families: print and publishing, signage and wayfinding, instruments and controls, textiles and
   fashion, architecture and interiors, packaging and retail, transport, craft and tools, nature and
@@ -181,7 +180,8 @@ References: <2-4, each with one isolated move, what not to take, and the host-sp
 Brief: .design/brief.md and .design/PRODUCT.md. Content: .design/directions/<round>/content.md.
 Spent, do not use: <the three # lines of referents.txt: rut, opposite, first idea>.
 Rules, read before drawing: <skill>/references/fundamentals/portable-mockups.md,
-<skill>/references/platforms/<target>.md, <skill>/assets/mockup-kit/kit.css for platform chrome;
+<skill>/references/disciplines/<discipline>.md, <skill>/references/platforms/<target>.md,
+<skill>/assets/mockup-kit/kit.css for platform chrome;
 the floor: <skill>/../critique-design/references/rubric.md section 1.
 Redesign only: apply in every frame the Baseline in .design/function-map.md; top jobs and
 first-principles answers are in the same file.
@@ -209,8 +209,8 @@ isolated move rather than a page to reproduce.
   and enough rows to fill the largest frame's main list, so density never differs by accident.
   Marketing: the first viewport, one section, the call to action. Brand: the mark, palette, type
   and one application.
-- A UI generator (Stitch) may draw from the same packet under the same board rules. Image comps may
-  stand in for visual-only directions ([image-generation](image-generation.md)); structure needs HTML.
+- A UI generator (Stitch) may draw from the same packet under the same board rules. An image comp
+  may sit beside a direction's HTML frame, never replace it ([image-generation](image-generation.md) section 2).
 - **No subagents**: freeze every thesis and coordinate row first; draw each direction from its own packet
   in one pass without reopening earlier frames; doubt the thumbnail test; say "single-context run"
   in the board footer and in decisions.md.
@@ -239,7 +239,7 @@ Assemble `.design/directions/<round>/index.html` from [options-board.html](../..
   what stays visible while acting).
 - Render at 1440 and 390 and look before showing ([render-and-look](render-and-look.md)). If two
   directions would be described with the same adjectives, they are one direction
-  ([anti-slop](../fundamentals/anti-slop.md)).
+  ([truth-files](truth-files.md) section 4).
 
 ## 8. Thumbnail test
 
@@ -273,7 +273,7 @@ enough to ship (section 4).
 - Record in decisions.md: chosen, rejected and why (so later rounds do not circle back), the seed
   line, what would change the decision, and who chose. "The user picked A", "the user kept A, B
   and C as themes" and "A is on by default, the user has not picked" are three different rows.
-- Complete the surface contracts (own-world, form + seed; [truth-files](truth-files.md)), then build
+- Complete the surface contracts (own-world, form + seed, task cost; [truth-files](truth-files.md)), then build
   the system ([system](system.md)) before more screens.
 - Autonomous run with no one to choose: build the recommendation, or let the fresh critic pick by the
   rubric's pairwise rule; say that the user did not pick and record the seed and the runner-up.

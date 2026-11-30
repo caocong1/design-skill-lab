@@ -9,9 +9,9 @@
 // Pixel work (QA, encoding, frame comparison) runs in a private about:blank page
 // per browser, so a captured site's CSP or patched globals cannot interfere.
 import { createRequire } from 'node:module';
-import { dirname, join, delimiter } from 'node:path';
+import { basename, dirname, join, delimiter } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { writeFileSync, unlinkSync } from 'node:fs';
+import { readdirSync, writeFileSync, unlinkSync } from 'node:fs';
 
 export const PLAYWRIGHT_VERSION = '1.63.0';
 
@@ -232,8 +232,11 @@ const CMP_ROOTS = [
 //      html/body scrolling is restored.
 // A modal is a dialog by markup, or by look: a full-viewport scrim dims the page and the topmost thing at the
 // viewport centre sits in a fixed layer.
+// {modals: false} skips step 2: a button found by its words may belong to the app and send a write, so only known
+// CMP buttons are clicked, and consent overlays and newsletter prompts are removed. A dialog stays unless it names
+// cookies, GDPR, CCPA or tracking technologies: on your own app it is a state under review.
 // Returns what it did, e.g. 'clicked:Reject all removed:2', or 'none'.
-export async function dismissConsent(page) {
+export async function dismissConsent(page, { modals = true } = {}) {
   const done = [];
   for (const frame of page.frames()) {
     // A loading="lazy" iframe that never scrolled into view has no URL and no document yet: locator calls on it
@@ -242,25 +245,25 @@ export async function dismissConsent(page) {
     const label = await soft(clickFirst(frame, CMP_REJECT)) || await soft(clickFirst(frame, CMP_ACCEPT));
     if (label) { done.push(`clicked:${label}`); await sleep(700); break; }
   }
-  for (let pass = 0; pass < 3; pass++) {
-    const label = await soft(page.evaluate(SWEEP, { click: true, roots: CMP_ROOTS, ads: AD_SELECTORS }));
+  for (let pass = 0; modals && pass < 3; pass++) {
+    const label = await soft(page.evaluate(SWEEP, { click: true, roots: CMP_ROOTS, ads: AD_SELECTORS, modals }));
     if (!label) break;
     done.push(`clicked:${label}`);
     await sleep(700);
   }
-  const removed = await soft(page.evaluate(SWEEP, { click: false, roots: CMP_ROOTS, ads: AD_SELECTORS, after: done.length > 0 }));
+  const removed = await soft(page.evaluate(SWEEP, { click: false, roots: CMP_ROOTS, ads: AD_SELECTORS, after: done.length > 0, modals }));
   if (removed) done.push(`removed:${removed}`);
   return done.join(' ') || 'none';
 }
 
 // Clears overlays, takes the screenshot (shoot() returns the PNG buffer), then sweeps once more: a popup that
 // arrived in the meantime (newsletter widgets on a timer or a scroll trigger) is removed and the shot retaken.
-// Returns {png, consent}.
-export async function cleanScreenshot(page, shoot) {
-  let consent = await dismissConsent(page);
+// Returns {png, consent}. opts go to dismissConsent.
+export async function cleanScreenshot(page, shoot, opts = {}) {
+  let consent = await dismissConsent(page, opts);
   if (consent !== 'none') await waitStable(page, 3000);
   let png = await shoot();
-  const late = await dismissConsent(page);
+  const late = await dismissConsent(page, opts);
   if (late !== 'none') {
     consent = `${consent === 'none' ? '' : consent + ' '}late ${late}`;
     await waitStable(page, 3000);
@@ -279,19 +282,24 @@ async function clickFirst(frame, selectors) {
 
 // Runs in the page. {click:true}: click the best button of the first consent overlay or modal, return its label.
 // {click:false}: remove CMP roots, ad slots, consent overlays, modals (+ backdrops); return how many were removed.
-function SWEEP({ click, roots, ads, after }) {
+// {modals:false}: a dialog by markup (or a layer holding one) counts only when it matches COOKIE, and no modal by
+// look is sought.
+function SWEEP({ click, roots, ads, after, modals = true }) {
   const vw = innerWidth, vh = innerHeight;
   const STRONG = /cookie|consent|gdpr|ccpa|tracking technolog|个人信息|使用\s*cookie/i;
+  const COOKIE = /cookie|gdpr|ccpa|tracking technolog/i; // "consent" and 个人信息 also appear in an app's own dialogs
   const WEAK = /privacy|newsletter|subscribe|同意|隐私|订阅/i; // not "sign up": hero CTAs say that
   const REJECT = /^(reject( all)?( cookies)?|decline( all)?|deny( all)?|refuse( all)?|(use )?(only )?(strictly )?(necessary|essential)( cookies)?( only)?|拒绝|仅必要|alle ablehnen|ablehnen|tout refuser|refuser|拒否)$/i;
   const CLOSE = /^(close|dismiss)\b|^(no,? thanks|not now|maybe later|skip|later)$|^[×✕✖xX]$|^关闭|以后再说|跳过|暂不/i;
   const ACCEPT = /^(accept( all)?( cookies)?|allow( all)?( cookies)?|agree|i agree|i accept|got it|ok(ay)?|understood|continue|同意|接受|我知道了|知道了|全部接受|alle akzeptieren|akzeptieren|tout accepter|accepter|同意する)$/i;
   const MODAL = 'dialog[open], [aria-modal="true"]';
+  const DIALOG = `${MODAL}, [role="dialog"], [role="alertdialog"]`;
   const EMAIL = 'input[type=email], input[name*=mail i], input[placeholder*=mail i], input[placeholder*=邮箱]';
   const all = [];
   (function walk(root) { for (const e of root.querySelectorAll('*')) { all.push(e); if (e.shadowRoot) walk(e.shadowRoot); } })(document);
   const textOf = (e) => ((e.innerText || '') + ' ' + (e.shadowRoot ? e.shadowRoot.textContent : '')).replace(/\s+/g, ' ').trim();
   const overlays = [], scrims = [];
+  let kept = false; // a dialog left in place keeps its backdrop
   const alpha = (c) => (c.startsWith('rgba') ? Number(c.match(/[\d.]+/g)[3]) : c.startsWith('rgb') ? 1 : 0);
   const page = (e) => e === document.body || e === document.documentElement; // app shells fix <body> itself (shots.so)
   for (const e of all) {
@@ -308,6 +316,7 @@ function SWEEP({ click, roots, ads, after }) {
     const area = (Math.min(r.right, vw) - Math.max(r.left, 0)) * (Math.min(r.bottom, vh) - Math.max(r.top, 0)) / (vw * vh);
     const text = textOf(e);
     const strong = STRONG.test(text) && text.length < 3000;
+    if (!modals && !(strong && COOKIE.test(text)) && (e.matches(DIALOG) || e.closest(DIALOG) || e.querySelector(DIALOG))) { kept = true; continue; }
     const weak = WEAK.test(text) && text.length < 1500 && area > 0.2;
     const header = r.top <= 2 && r.height < 160 && !strong;
     // banner along the top or bottom edge (or floating up to 32px off it: getstark.co), box clear of both sides,
@@ -327,7 +336,7 @@ function SWEEP({ click, roots, ads, after }) {
   }
   // Modal by look (same.energy, lummi.ai's role=dialog without aria-modal, isqqw.com's promo layer): with a scrim
   // present, the outermost fixed layer under the viewport centre is the modal. In-flow content there = no modal.
-  if (scrims.length) {
+  if (scrims.length && modals) {
     let layer = null;
     for (let x = document.elementFromPoint(vw / 2, vh / 2); x && !page(x); x = x.parentElement || (x.getRootNode() || {}).host) {
       if (getComputedStyle(x).position === 'fixed') layer = x;
@@ -364,7 +373,7 @@ function SWEEP({ click, roots, ads, after }) {
   document.querySelectorAll(ads).forEach((e) => e.remove());
   for (const { e, kind } of overlays) {
     if (!e.isConnected) continue;
-    if (kind === 'backdrop' && !(n || after)) continue; // a lone full-screen layer is only removed after its dialog
+    if (kind === 'backdrop' && (kept || !(n || after))) continue; // a lone full-screen layer is only removed after its dialog
     e.remove(); n++;
   }
   if (n || after) {
@@ -391,7 +400,7 @@ const WALL_TEXT = new RegExp([
   '(page|content) you.?re looking for (seems to have disappeared|does(n.?t| not) exist|(can|could)(no|n.?)t be found)',
   '请完成安全验证', '安全验证', '访问验证', '人机验证', '滑动验证', '请完成验证', '异常访问', '访问受限', '访问被拒绝', '页面不存在', '页面未找到', '服务不可用',
   'アクセスが拒否', 'ページが見つかりません', '접근이 거부',
-].join('|'), 'i');
+].join('|'), 'gi');
 const WALL_MARKERS = [
   '#challenge-form', '#challenge-running', '#challenge-stage', '#cf-challenge-running', '#cf-please-wait', '.cf-error-details',
   '#cf-error-details', '#px-captcha', '#sgcaptcha', '[class^="geetest_"]', '#nc_1_wrapper', '#tcaptcha_iframe', '#captcha-box',
@@ -400,19 +409,27 @@ const CAPTCHA_FRAMES = /challenges\.cloudflare\.com|hcaptcha\.com|captcha-delive
 const LOGIN = /^(accounts?|login|signin|passport|auth|sso)\.|\/(login|log-in|signin|sign-in|sign_in|passport|auth|sso)(\.\w+)?(\/|$|\?|#)/i;
 
 const ERROR_PAGE = /not found|could not be found|cannot be found|disappeared|does(n.?t| not) exist|unavailable|bad gateway|server error|can.?t be reached|^error|^404|^50\d|不存在|未找到|不可用|見つかりません/i;
+// Among the words above, those of a bot check: a designed error screen has no use for them.
+const BOT_WORDS = /moment|please wait|checking|verif|human|robot|security|interruption|blocked|press|javascript|redirected|rejected|unsuccessful|satisfied|attention|验证|异常/i;
 
-// Multi-signal: status, vendor headers, DOM markers, captcha frames, title and (short-page) text, login redirects.
-// `nav` is what gotoReady / navInfo returned. Returns {walled, kind, reason}; kind is
+// Multi-signal: status, vendor headers, DOM markers, captcha frames, title and (short-page) text (not on a file:
+// page), login redirects. `nav` is what gotoReady / navInfo returned. Returns {walled, kind, reason}; kind is
 // 'wall' (anti-bot or access block), 'error' (not found, server error) or 'login' (redirected to sign in).
-export async function detectWall(page, nav) {
+// With expectError (a designed error, not-found or no-access screen), the status, unless a CDN or bot wall sent it,
+// and error words are returned as `expected` ("kind: reason") instead; every other signal still counts.
+export async function detectWall(page, nav, { expectError = false } = {}) {
   const h = nav.headers || {};
   const vendor = h['cf-mitigated'] || h['cf-ray'] ? 'cloudflare' : h['x-amz-cf-id'] ? 'cloudfront'
     : h['x-sucuri-id'] ? 'sucuri' : h['x-datadome'] ? 'datadome' : h['x-iinfo'] ? 'imperva' : '';
   const hit = (kind, reason) => ({ walled: true, kind, reason });
+  let expected = null;
   if (h['cf-mitigated'] === 'challenge') return hit('wall', 'cloudflare challenge');
   if (nav.status >= 400) {
-    const blocked = vendor || [401, 403, 405, 429, 451].includes(nav.status);
-    return hit(blocked ? 'wall' : 'error', `http ${nav.status}${vendor ? ' ' + vendor : ''}`);
+    // CDN headers are on every response from those hosts, a missing page's included: 404 and 410 stay errors.
+    const blocked = [401, 403, 405, 429, 451].includes(nav.status) || (vendor && ![404, 410].includes(nav.status));
+    const found = hit(blocked ? 'wall' : 'error', `http ${nav.status}${vendor ? ' ' + vendor : ''}`);
+    if (!expectError || vendor) return found;
+    expected = found;
   }
   const dom = await soft(page.evaluate((markers) => {
     const text = ((document.body && document.body.innerText) || '').replace(/\s+/g, ' ').trim();
@@ -420,10 +437,17 @@ export async function detectWall(page, nav) {
   }, WALL_MARKERS));
   if (!dom) return hit('wall', 'page kept navigating');
   if (dom.markers.length) return hit('wall', `challenge markup ${dom.markers[0]}`);
+  // A loaded local file is no block page: its words are the design (a "page not found" state), so they are not read.
+  const local = (nav.finalUrl || '').startsWith('file:');
   const title = dom.title.trim();
-  if (WALL_TITLE.test(title)) return hit(ERROR_PAGE.test(title) ? 'error' : 'wall', `title "${title.slice(0, 50)}"`);
-  const m = dom.len < 2500 && dom.text.match(WALL_TEXT);
-  if (m) return hit(ERROR_PAGE.test(m[0]) ? 'error' : 'wall', `text "${m[0]}"`);
+  const words = []; // [matched words, finding]
+  const t = !local && title.match(WALL_TITLE);
+  if (t) words.push([t[0], hit(ERROR_PAGE.test(title) ? 'error' : 'wall', `title "${title.slice(0, 50)}"`)]);
+  const text = `${expectError ? title : ''}\n${dom.len < 2500 ? dom.text : ''}`;
+  if (!local) for (const [m] of text.matchAll(WALL_TEXT)) words.push([m, hit(ERROR_PAGE.test(m) ? 'error' : 'wall', `text "${m}"`)]);
+  const bad = expectError ? words.find(([w]) => BOT_WORDS.test(w)) : words[0];
+  if (bad) return bad[1];
+  if (words.length) expected = expected || words[0][1];
   // A captcha frame alone is no wall: forms embed invisible reCAPTCHA v3 / Turnstile widgets on normal pages
   // (awwwards.com, pricingpages.design, image galleries with little text). It is one when it covers a real part
   // of the viewport (a challenge dialog or a full-page captcha) or the page holds almost nothing else.
@@ -439,7 +463,7 @@ export async function detectWall(page, nav) {
   }
   const final = nav.finalUrl || '', asked = nav.requested || '';
   if (LOGIN.test(final.replace(/^https?:\/\//, '')) && !LOGIN.test(asked.replace(/^https?:\/\//, ''))) return hit('login', 'login redirect');
-  return { walled: false, kind: null, reason: null };
+  return { walled: false, kind: null, reason: null, ...(expected ? { expected: `${expected.kind}: ${expected.reason}` } : {}) };
 }
 
 // ---------------------------------------------------------------- pixels (run in a private page)
@@ -550,6 +574,9 @@ export async function imageSize(page, buf) {
 // ---------------------------------------------------------------- contact sheet
 
 // Renders a labelled grid of images to a PNG. tiles: [{file: absolute path | null, title, lines: [..], bad: bool}].
+// Chrome paints a screenshot into one texture of at most 16384 px a side and repeats the top past it, so a taller
+// sheet is split by rows into <out>-1.png, <out>-2.png, ... (the heading says which page), and a tile's image is cut
+// at 4x its width (a full-page capture). Returns the paths written.
 export async function contactSheet(browser, tiles, outPath, { cols = 5, tileWidth = 256, heading = '' } = {}) {
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const cells = tiles.map((t) => `<figure class="${t.bad ? 'bad' : ''}">${t.file
@@ -561,19 +588,52 @@ export async function contactSheet(browser, tiles, outPath, { cols = 5, tileWidt
     main{display:grid;grid-template-columns:repeat(${cols},${tileWidth}px);gap:12px;align-items:start}
     figure{margin:0;background:#fff;border:1px solid #ddd;border-radius:6px;overflow:hidden}
     figure.bad{border:2px solid #d33}
-    img{display:block;width:100%;height:auto;border-bottom:1px solid #eee}
+    img{display:block;width:100%;height:auto;max-height:${tileWidth * 4}px;object-fit:cover;object-position:top;border-bottom:1px solid #eee}
     .none{aspect-ratio:8/5;display:grid;place-items:center;background:repeating-linear-gradient(45deg,#eee 0 8px,#f7f7f7 8px 16px);color:#888}
     figcaption{padding:6px 8px;display:grid;gap:2px}figcaption span{color:#555;overflow-wrap:anywhere}
-  </style>${heading ? `<h1>${esc(heading)}</h1>` : ''}<main>${cells}</main>`;
+  </style>${heading ? `<h1>${esc(heading)}</h1>` : '<h1 hidden></h1>'}<main>${cells}</main>`;
   const htmlPath = outPath.replace(/\.png$/i, '') + '.sheet.html';
+  const pageOf = (n, of) => (of === 1 ? outPath : outPath.replace(/(\.png)?$/i, `-${n}.png`));
+  // Sheets of an earlier run under these names would otherwise pass for this run's.
+  const stem = basename(outPath).replace(/\.png$/i, '');
+  for (const f of readdirSync(dirname(outPath))) {
+    if (f === basename(outPath) || (f.startsWith(`${stem}-`) && /^\d+\.png$/i.test(f.slice(stem.length + 1)))) unlinkSync(join(dirname(outPath), f));
+  }
   writeFileSync(htmlPath, html);
   const page = await newPage(browser, { width: cols * (tileWidth + 12) + 20, height: 600, reducedMotion: 'no-preference' });
+  const written = [];
   try {
     await page.goto(pathToFileURL(htmlPath).href, { waitUntil: 'load' });
-    await page.screenshot({ path: outPath, fullPage: true });
+    // Rows of figures into pages: each page's heading + rows + padding stays under the texture limit.
+    const pages = await page.evaluate(({ cols, limit }) => {
+      const figs = [...document.querySelectorAll('figure')], h1 = document.querySelector('h1');
+      const top = h1.hidden ? 16 : h1.getBoundingClientRect().bottom + 12;
+      const out = [[]];
+      let height = top + 16;
+      for (let i = 0; i < figs.length; i += cols) {
+        const row = figs.slice(i, i + cols), rh = Math.max(...row.map((f) => f.getBoundingClientRect().height)) + 12;
+        if (out[out.length - 1].length && height + rh > limit) { out.push([]); height = top + 16; }
+        out[out.length - 1].push(i / cols);
+        height += rh;
+      }
+      return out;
+    }, { cols, limit: 16000 });
+    for (let p = 0; p < pages.length; p++) {
+      if (pages.length > 1) {
+        await page.evaluate(({ rows, cols, label }) => {
+          document.querySelectorAll('figure').forEach((f, i) => { f.style.display = rows.includes(Math.floor(i / cols)) ? '' : 'none'; });
+          const h1 = document.querySelector('h1');
+          h1.hidden = false;
+          h1.textContent = `${h1.dataset.heading ??= h1.textContent} · ${label}`.replace(/^ · /, '');
+        }, { rows: pages[p], cols, label: `${p + 1}/${pages.length}` });
+      }
+      const file = pageOf(p + 1, pages.length);
+      await page.screenshot({ path: file, fullPage: true });
+      written.push(file);
+    }
   } finally {
     await page.context().close();
     unlinkSync(htmlPath);
   }
-  return outPath;
+  return written;
 }

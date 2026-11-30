@@ -6,16 +6,20 @@
 
 FONT      a .ttf, .otf or .ttc/.otc file (use --index for a collection member)
 --size    font size in SVG units (default 100)
---tracking extra space after every glyph, in 1/1000 em (default 0; negative tightens)
+--tracking extra space between characters, in 1/1000 em (default 0; negative tightens); a combining
+          mark stays on its letter
 --pairs   extra space between two given characters, in 1/1000 em, added to the font's kerning:
-          the pair-by-pair spacing pass of a wordmark; re-run until the rhythm is even
---var     variable-font axis values, comma-separated: wght=650,wdth=90
+          the pair-by-pair spacing pass of a wordmark; re-run until the rhythm is even. It applies
+          across a ligature too (fi|n for "in"); a pair that never applies is reported
+--var     variable-font axis values, comma-separated: wght=650,wdth=90 (tags are case-sensitive;
+          an unknown tag is an error that lists the font's axes)
 --index   font number inside a collection (default 0)
 
-Needs fontTools (pip install fonttools). With uharfbuzz installed (pip install uharfbuzz) the text
-is shaped: kerning, ligatures and contextual forms are applied. Without it, glyphs are placed by
+Needs fontTools in a venv (Homebrew and distro Pythons refuse a bare pip install; the recipe is in
+references/disciplines/brand.md §5). With uharfbuzz installed in the same venv the text is shaped: kerning, ligatures and contextual forms are applied. Without it, glyphs are placed by
 their advance widths only and the script says so; space the letters by eye afterwards.
-Each glyph is its own <path data-char="..."> so letters can be adjusted one by one. Fill is
+Each glyph is its own <path data-char="..."> so letters can be adjusted one by one; data-char holds
+every character the glyph stands for ("fi" for a ligature). Fill is
 currentColor; the viewBox is tight to the ink. The font's licence (name ID 13) and embedding bits
 are printed to stderr: outlining does not change what the licence allows.
 """
@@ -28,16 +32,19 @@ def num(v):
 
 
 def shape(path, index, text, location, font, glyph_set):
-    """Return [(glyph_name, cluster_char, x_advance, x_offset, y_offset)] in font units."""
+    """Return [(glyph_name, cluster_start, x_advance, x_offset, y_offset)] in font units.
+
+    cluster_start is the index in text of the first character the glyph belongs to.
+    """
     try:
         import uharfbuzz as hb
     except ImportError:
         print("note: uharfbuzz not installed; no kerning or ligatures applied", file=sys.stderr)
         cmap = font.getBestCmap()
         out = []
-        for ch in text:
+        for i, ch in enumerate(text):
             name = cmap.get(ord(ch), ".notdef")
-            out.append((name, ch, glyph_set[name].width, 0, 0))
+            out.append((name, i, glyph_set[name].width, 0, 0))
         return out
     blob = hb.Blob.from_file_path(path)
     hb_font = hb.Font(hb.Face(blob, index))
@@ -50,7 +57,7 @@ def shape(path, index, text, location, font, glyph_set):
     order = font.getGlyphOrder()
     out = []
     for info, pos in zip(buf.glyph_infos, buf.glyph_positions):
-        out.append((order[info.codepoint], text[info.cluster], pos.x_advance, pos.x_offset, pos.y_offset))
+        out.append((order[info.codepoint], info.cluster, pos.x_advance, pos.x_offset, pos.y_offset))
     return out
 
 
@@ -71,7 +78,8 @@ def main():
         from fontTools.pens.transformPen import TransformPen
         from fontTools.ttLib import TTFont
     except ImportError:
-        sys.exit("text_to_path.py needs fontTools: pip install fonttools (uharfbuzz optional, for kerning)")
+        sys.exit("text_to_path.py needs fontTools in a venv (uharfbuzz optional, for kerning); "
+                 "a bare pip install fails on Homebrew and distro Pythons: see references/disciplines/brand.md §5")
 
     try:
         font = TTFont(a.font, fontNumber=a.index)
@@ -80,9 +88,18 @@ def main():
     location = {}
     for part in filter(None, a.var.split(",")):
         tag, _, value = part.partition("=")
-        location[tag.strip()] = float(value)
+        try:
+            location[tag.strip()] = float(value)
+        except ValueError:
+            sys.exit(f"--var: '{part}' must be an axis tag, = and a number, e.g. wght=700")
     if location and "fvar" not in font:
         sys.exit("--var given but this font is not variable")
+    if location:
+        axes = {ax.axisTag: ax for ax in font["fvar"].axes}
+        unknown = [tag for tag in location if tag not in axes]
+        if unknown:
+            listed = ", ".join(f"{t} {num(ax.minValue)}-{num(ax.maxValue)}" for t, ax in axes.items())
+            sys.exit(f"--var: no axis {', '.join(unknown)} in this font; axes: {listed}")
     glyph_set = font.getGlyphSet(location=location or None)
 
     upm = font["head"].unitsPerEm
@@ -91,17 +108,30 @@ def main():
     pairs = {}
     for part in filter(None, a.pairs.split(",")):
         pair, _, value = part.rpartition(":")
-        if len(pair) != 2:
+        try:
+            if len(pair) != 2:
+                raise ValueError
+            pairs[pair] = float(value) * upm / 1000
+        except ValueError:
             sys.exit(f"--pairs: '{part}' must be two characters, a colon and a number, e.g. AV:-40")
-        pairs[pair] = float(value) * upm / 1000
     ascender = font["hhea"].ascent
 
-    paths, x, prev = [], 0.0, ""
+    glyphs = shape(a.font, a.index, a.text, location, font, glyph_set)
+    # A cluster is the run of text one or more glyphs stand for (a ligature, a letter and its marks).
+    # Spans come from the sorted starts, not the next glyph: right-to-left runs arrive in visual order.
+    starts = sorted({g[1] for g in glyphs}) + [len(a.text)]
+    span = {c: a.text[c:starts[i + 1]] for i, c in enumerate(starts[:-1])}
+    paths, x, prev, last, used = [], 0.0, "", None, set()
     xmin = ymin = float("inf")
     xmax = ymax = float("-inf")
-    for name, ch, adv, dx, dy in shape(a.font, a.index, a.text, location, font, glyph_set):
-        x += pairs.get(prev + ch, 0.0)
-        prev = ch
+    for name, cluster, adv, dx, dy in glyphs:
+        ch = span[cluster]
+        if cluster != last:  # tracking and pairs go between clusters, never inside one
+            if last is not None:
+                key = prev[-1:] + ch[:1]
+                x += track + pairs.get(key, 0.0)
+                used.add(key)
+            prev, last = ch, cluster
         if name == ".notdef":
             print(f"warning: no glyph for {ch!r} in this font", file=sys.stderr)
         # font units, y up -> SVG units, y down, baseline at the ascender
@@ -116,7 +146,10 @@ def main():
             xmin, ymin, xmax, ymax = min(xmin, b[0]), min(ymin, b[1]), max(xmax, b[2]), max(ymax, b[3])
             safe = ch.replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;")
             paths.append(f'  <path data-char="{safe}" d="{d}"/>')
-        x += adv + track
+        x += adv
+    for pair in sorted(set(pairs) - used):
+        print(f"warning: --pairs {pair} never applied: not adjacent in the text, or inside one ligature",
+              file=sys.stderr)
     if not paths:
         sys.exit("nothing to draw: the text has no visible glyphs in this font")
 

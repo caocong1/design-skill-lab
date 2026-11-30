@@ -51,8 +51,9 @@ base. Where the Fluent site and the React v9 code tokens differ, the code is wha
 6 px (site 8), Subtitle 1 20 / 28 (site 20 / 26), and a Body 2 16 / 22 that only the code has.
 
 Office specifics that shape a design: a dialog opens at 80 % of the screen's height and width by
-default (99.5 % at most), one per page; ribbon commands need icons at 16, 32 and 80 px (20, 24, 40, 48
-and 64 optional) and labels under 16 characters (64 at most); the ribbon allows seven visible tabs, six
+default (99.5 % at most), one per page; ribbon commands need icons at 16, 20, 32 and 80 px (the
+manifest requires 16, 32 and 80, the icon guidance 16, 20 and 32; 24, 40, 48, 64 and 96 optional; line
+style: [icons](../disciplines/icons.md)) and labels under 16 characters (64 at most); the ribbon allows seven visible tabs, six
 groups, seven commands per group and 70 commands. In the pane, use a command bar from four sections
 up (44 px targets), a tab bar for two to four (labels up to twelve characters), and a back button of
 32 px or more (44 recommended); eight sections or more means rethinking the structure. Browser storage in
@@ -100,9 +101,9 @@ On top of MCP Apps. These are review rules, not style advice.
 | Picture-in-picture | parallel or live activity: a game, a quiz, live collaboration, video | sticks to the top on scroll; reacts to composer input; closes when the session ends; few controls; on mobile it may be presented fullscreen |
 
 - Inline surfaces appear before the model's reply, under the host's app name and icon.
-- **Colour**: system colours for text, icons and dividers. The brand accent appears only on primary
-  buttons, logos, icons and badges, never overriding backgrounds or text colours. No custom gradients
-  or patterns.
+- **Colour**: system colours for text, icons and dividers. The brand accent colour appears only on
+  primary buttons, accents and badges; brand logos and icons never override backgrounds or text
+  colours. No custom gradients or patterns.
 - **Type**: the platform system font, **no custom fonts, even in fullscreen**; bold, italic and
   highlight only inside content, never for structure; few sizes (body and body-small).
 - **Layout and icons**: system spacing and corner radii; consistent padding, no edge-to-edge text.
@@ -114,6 +115,8 @@ On top of MCP Apps. These are review rules, not style advice.
   page); commerce for physical goods, with checkout on the merchant's domain by default; content fit
   for ages 13-17; destructive or write actions need confirmation friction.
 - Accessibility: WCAG AA contrast, alt text on every image, layouts that survive text resizing.
+- **Versioning**: the resource URI is a cache key, and ChatGPT may serve cached contents for up to an
+  hour. A breaking UI change gets a new URI; a backward-compatible content update may keep it.
 
 Reference values for ChatGPT mockups, from `@openai/apps-sdk-ui` (repo, 2026-05; the host's variables
 win): text-md 16 / 24, text-sm 14 / 20, heading-md 20 / 26, heading-sm 18 / 26, heading-xs 16 / 24;
@@ -147,6 +150,9 @@ Native, Lynx, HarmonyOS and WeChat mini programs, and TDesign's chat engine and 
   on the same version.
 - A surface renders nothing until its root arrives, then fills in progressively: its first frames are
   placeholders, so draw them in the host's style.
+- Agents send semantic hints, never colours or font sizes. Renderers degrade: an unknown component
+  becomes a safe fallback or is skipped; a surface that fails as a whole becomes text or "This
+  interface could not be displayed."
 
 ## 5. Verify
 

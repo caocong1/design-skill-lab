@@ -23,8 +23,8 @@ Check the host first (truth-files step 1). One family per product; never mix fam
 | Android | Material Symbols (variable font: outlined, rounded, sharp; axes FILL, wght, GRAD, opsz) | Compose Material 3 no longer recommends the old `material-icons` artifacts |
 | HarmonyOS | HarmonyOS Symbol | 24 vp, icon size equals font size, symbol effects (the selected tab bounces) |
 | Windows | Segoe Fluent Icons; Fluent System Icons (Regular for wayfinding, Filled for selection) | crisp at 16, 20, 24, 32, 40, 48, 64; the Segoe font may be used in designs for other platforms but not shipped there |
-| chat hosts (Apps SDK widgets) | system icons, or custom icons that are monochrome and outlined | [embedded-hosts](../platforms/embedded-hosts.md) |
-| Office add-in commands | Fluent monoline ribbon icons: 16, 20 and 32 px required (up to 96); 1 px lines to 32 px, 2 px from 40 px; no orange | [embedded-hosts](../platforms/embedded-hosts.md) |
+| ChatGPT (plugins UI) | system icons, or custom icons that are monochrome and outlined | [embedded-hosts](../platforms/embedded-hosts.md) |
+| Office add-in commands | Fluent monoline ribbon icons: 1 px lines to 32 px, 2 px at 40-80, 3 px at 96; no orange | the sizes to deliver: [embedded-hosts](../platforms/embedded-hosts.md) §2 |
 | VS Code extensions | Codicons (`$(iconId)`); a view container takes a 24 px single-colour SVG, a command a 16 px icon with 1 px padding | [embedded-hosts](../platforms/embedded-hosts.md) |
 | web and custom brands | an open-source family chosen by the table below | - |
 
@@ -39,7 +39,7 @@ Choose an open family on evidence, not by name recall:
 | Licence | MIT, ISC or Apache-2.0 for product use; CC BY needs visible attribution; "free for personal use" does not ship; a custom licence is read clause by clause (Remix Icon since 2026-01: no logo, app-icon or brand use, [licensing](../fundamentals/licensing.md)) |
 | Maintenance | recent releases, versioned, stable names |
 
-Candidates come from the catalogue: `python3 "$S/catalog.py" find --section icons:families --free` (`S` = `skills/design-studio/scripts`),
+Candidates come from the catalogue: `python3 "$S/catalog.py" find --section icons:families --free` (`S`: SKILL.md > Tools),
 and `catalog.py recipes icons` lists raw-SVG endpoints an agent can fetch. Render the finalists on the
 [icon sheet](../../templates/icon-sheet.html) with the product's real concepts before choosing.
 

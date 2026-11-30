@@ -4,9 +4,9 @@
 
 # Decisions: <product>
 
-| Date | Decision | Options considered | Why | What would change it | Seed |
-| --- | --- | --- | --- | --- | --- |
-| <YYYY-MM-DD> | <chose B "<name>" for the queue screen> | <A "<name>", B, C, canon> | <because B halves the steps of the primary task; A and C failed the thumbnail test against each other> | <if most use moves to phones> | <seed.py value, or -> |
+| Date | Decision | By | Options considered | Why | What would change it | Seed |
+| --- | --- | --- | --- | --- | --- | --- |
+| <YYYY-MM-DD> | <chose B "<name>" for the queue screen> | <user, author, fresh critic, or none (default on, the user has not picked)> | <A "<name>", B, C, canon> | <because B halves the steps of the primary task; A and C failed the thumbnail test against each other> | <if most use moves to phones> | <seed.py value, or -> |
 
 ## Deviations from the skills
 

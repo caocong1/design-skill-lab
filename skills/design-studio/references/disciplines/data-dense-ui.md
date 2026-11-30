@@ -29,7 +29,7 @@ under the diagram hold in every direction.
 Sidebar (grouped, 1-2 levels, collapsible) | Top bar: breadcrumb, global search, scope (tenant / env / time range), user
                                            | Page header: title, status, primary action, secondary actions
                                            | Filter bar: the 3-5 most used filters inline; "more filters"; saved views
-                                           | Table (list or cards at narrow widths)
+                                           | Table (narrow widths: see Tables)
                                            | Pagination + total count + page size
 Create / edit: drawer for short forms (up to about 8 fields), page for long ones, wizard only for dependent steps
 ```
@@ -66,7 +66,7 @@ Structure:
 - A panel that serves one task orders its controls by the task's steps, with the step the user is on as the one primary action.
 - Admin data gets pagination with a total count and page size (people return to page 7); infinite scroll is for feeds. Coming back from a detail restores page, filters and scroll.
 - Large data: virtualise past about 50 rendered rows; sort and filter on the server; never load everything to paginate on the client.
-- Narrow widths: cards with the two or three key fields, or horizontal scroll with a sticky identifier. Decide per table and draw it.
+- Narrow widths: a list with the two or three key fields (cards only when an image identifies each row), or horizontal scroll with a sticky identifier. Decide per table and draw it.
 - States: skeleton rows while loading; the three empty states from [product-ui](product-ui.md); an inline error with retry; per-row results after a bulk action.
 
 ## Choosing a chart

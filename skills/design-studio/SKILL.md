@@ -13,10 +13,10 @@ examples_en:
 - "Redesign this landing page with a stronger point of view"
 - "Design the home screen of a budgeting app: DESIGN.md, tokens and mockups"
 - "Unify the look of this admin console across app and web"
-version: 0.20.0
+version: 0.21.0
 author: "caocong1"
 metadata:
-  version: 0.20.0
+  version: 0.21.0
   short-description: Design anything, from brief to handoff
 ---
 
@@ -37,10 +37,10 @@ metadata:
 
 Read in this order and no more; the route table names every file, so never list or `cat` the tree.
 - `quick`: this file; `--help` of the scripts you run at step 8; critique-design's heuristics at delivery.
-- `standard`: this file, one discipline file, and the platform file when the target is not the web.
+- `standard`: this file, your mode's Start-with file (`piece`: the discipline file; with `options`, directions too), and the platform file when the target is not the web.
   Only when needed: portable-mockups (a non-web frame), cjk-typography's checklist (CJK text), a second discipline
   (tables or charts; interaction for a daily tool or text input), render-and-look (a capture fails). The critic reads the rubric, not you.
-- `deep`: this file and your mode's Start-with file; at step 2 hand discipline and platform paths to
+- `deep`: this file and your mode's Start-with file; at step 4 hand discipline and platform paths to
   the direction subagents instead of reading them; load the rest at the step that uses it.
 
 ## Modes
@@ -128,7 +128,7 @@ A short iteration request maps to one move. Keep everything else fixed and say w
 | Find, capture and deconstruct references; query the catalogue | [process/research](references/process/research.md), [catalog](references/catalog/README.md) |
 | Directions, options board, direction cards, converge | [process/directions](references/process/directions.md) |
 | Redesign: function map, structural axes, equity, migration | [process/redesign](references/process/redesign.md) |
-| Tokens, DESIGN.md, theme families, DTCG resolver, hosted design-system stores | [process/system](references/process/system.md) |
+| Tokens, DESIGN.md, theme families, hosted design-system stores; token syntax (CSS, Tailwind v4, DTCG, resolver), toolchain versions | [process/system](references/process/system.md), [token-formats](references/process/token-formats.md) |
 | Rendering, capture traps, verification rounds | [process/render-and-look](references/process/render-and-look.md) |
 | Handoff package, handoff.json, acceptance by screenshots | [process/handoff](references/process/handoff.md) |
 | Image-model comps and raster assets | [process/image-generation](references/process/image-generation.md) |
@@ -182,7 +182,7 @@ host system of record (DESIGN.md, token file, themed library) is updated in plac
 - **Hierarchy first.** Decide what is seen first, second and third before any decoration.
 - **Constrain the vocabulary**: one type scale, one spacing scale, few colour roles, one radius logic, one icon family, one motion personality.
 - **Real content.** Use the user's copy, data and assets, or plausible domain content. Never invent testimonials, customer logos, metrics or awards; mark placeholders.
-- **The host brief before examples; reference, never clone.** Options are new designs for this host's audience, jobs, content and constraints, not entries selected from the lab's demos, showcases, eval artefacts, templates or old projects. Never import an existing direction's name + thesis + axes + layout as a bundle. For an options direction, borrow an isolated move only, record how it changes for this host, and re-derive the rest. Never copy logos, illustrations, photos, copy or trade dress.
+- **The host brief before examples; reference, never clone.** Options are new designs for this host's audience, jobs, content and constraints, not entries selected from the lab's demos, showcases, eval artefacts, templates or old projects. Never import an existing direction's name, thesis, referent, coordinates, tokens or DOM as a bundle ([directions](references/process/directions.md) section 0). For an options direction, borrow an isolated move only, record how it changes for this host, and re-derive the rest. Never copy logos, illustrations, photos, copy or trade dress.
 - **Accessibility is a constraint.** WCAG 2.2 AA is the design target; contrast is computed, never estimated. [accessibility](references/fundamentals/accessibility.md)
 - **Durable vs perishable.** Perception, hierarchy, type and accessibility last. Platform specs, tool versions, trends and social sizes carry a review date; re-check them before relying on them.
 - **Licences are part of the design.** Record the licence of every font, icon, image and code asset; trial and personal-use assets do not ship. [licensing](references/fundamentals/licensing.md)
@@ -207,7 +207,7 @@ path in the references means that), `--help` first. Ladder and traps: [render-an
 
 - Render: `capture.mjs` (Playwright; sizes x themes x states, saved login, wall and blank detection,
   `--sheet` contact sheets) > `shot.sh` (headless Chrome, no dependencies) > none: mark it unverified.
-- Check: `lint.mjs` (the floor at each declared size: contrast, overflow, clipped text, `--above-fold`, targets with `--platform`, labels, drift, motion); `color_tools.py` (contrast, OKLCH scales, CVD, token matrix).
+- Check: `lint.mjs` (at each declared size; floor: contrast, overflow, unnamed controls, `--above-fold`, targets with `--platform` or `--touch`; warnings: clipped text, labels, drift, motion); `color_tools.py` (contrast, OKLCH scales, CVD, token matrix).
 - Choose: `catalog.py` queries the catalogue (never read its files whole); `seed.py` rolls the divergence.
 - Outline: `text_to_path.py` sets a wordmark as SVG paths (needs fontTools in a venv): [brand](references/disciplines/brand.md).
 - Show: `record.mjs` records a direction's motion as an H.264 clip and poster (ffmpeg); `serve_board.py` serves a

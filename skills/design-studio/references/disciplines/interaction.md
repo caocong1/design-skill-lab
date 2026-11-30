@@ -164,8 +164,8 @@ leaves open. The last column is what the design must state or draw.
   half-done task saves or asks ([product-ui](product-ui.md)).
 - **Stay predictable.** One action has one name and one place on every surface; the same gesture
   means the same thing everywhere.
-- **Instant for the frequent.** Menus, palettes and key-driven navigation open without animation
-  ([motion](motion.md), frequency first).
+- **Instant for the frequent.** Palettes and key-driven navigation open without animation. A menu is
+  usable on the frame it appears; whether it animates at all: [motion](motion.md) §1 and §3.
 - **Gestures.** The effect follows the finger from the first pixel and can be reversed mid-way; a
   reversible action may fire during the gesture, a destructive one only on release and with undo;
   release commits on distance (about half the travel) or on a fast flick, and otherwise springs back;

@@ -5,7 +5,7 @@
 
 ## Query it (preferred)
 
-`S` = `skills/design-studio/scripts` (the design-studio skill's scripts folder; the script finds its data from any working directory):
+`S`: SKILL.md > Tools. The script finds its data from any working directory:
 
 ```
 python3 "$S/catalog.py" find "font pairing" --limit 8      # weighted keyword search, zh or en

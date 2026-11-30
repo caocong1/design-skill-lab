@@ -84,8 +84,10 @@ focus and selection stay visible, and no meaning rests on a background colour or
 
 Expose each check as a state of the mockup so it renders as its own PNG:
 
-- **Reflow**: `node "$S/capture.mjs" <file> --viewports 320x640` (`S` = `skills/design-studio/scripts`) and
-  `node "$S/lint.mjs" <file> --viewports 320x640` (lint fails on sideways page scroll).
+- **Reflow**: `node "$S/capture.mjs" <file> --viewports 320x640 --no-touch` (`S`: SKILL.md > Tools) and
+  `node "$S/lint.mjs" <file> --viewports 320x640 --no-touch` (lint fails on sideways page scroll;
+  `--no-touch` because the case is a zoomed desktop:
+  [render-and-look](../process/render-and-look.md) §3).
 - **Zoom 200 %** on a 1280 px window equals a 640 px CSS viewport: capture at `640x400`.
 - **Text spacing**: a `?check=spacing` state that adds the override, then look for clipping:
 
@@ -94,19 +96,20 @@ Expose each check as a state of the mockup so it renders as its own PNG:
   p, li, dd { margin-block-end: 2em !important; }
   ```
 
-- **Reduced motion**: `capture.mjs --reduced-motion`. **Forced colours**: capture.mjs has no switch;
-  emulate with Playwright `page.emulateMedia({ forcedColors: 'active' })` or Chrome DevTools >
-  Rendering.
-- **lint.mjs** covers text contrast, unnamed controls, target size and missing alt text (warnings;
-  `--strict` fails them). It does not check focus visibility, focus order or non-text contrast:
-  those stay with the critique and `color_tools.py matrix --from tokens.css`.
+- **Reduced motion**: `capture.mjs --reduced-motion`. **Forced colours**: `capture.mjs
+  --forced-colors` (files end `-fc`; [render-and-look](../process/render-and-look.md) §2).
+- **lint.mjs** fails on text contrast and unnamed controls, and with `--platform` or `--touch` on
+  the touch minimum; the 24 px target size and missing alt text are warnings that `--strict` fails.
+  Focus visibility, focus order and non-text contrast stay with the critique and
+  `color_tools.py matrix --from tokens.css`; the full list of what lint does not check is in its
+  `--help`.
 
 ## CJK large text
 
 WCAG's "large scale" is 18 pt or 14 pt bold (24 px, 18.67 px bold) "or equivalent size for CJK
 fonts", and gives no CJK number; any px value for Chinese is practice. In WCAG work apply the Latin
-thresholds to CJK, never a smaller "CJK large". China's app 适老化 spec defines its own boundary
-(below); it applies to work claiming that spec.
+thresholds to CJK, never a smaller "CJK large". China's app 适老化 rules define their own
+boundary (below); it applies to work claiming them.
 
 ## WCAG 3 and APCA: status on 2026-11-01
 
@@ -125,17 +128,17 @@ thresholds to CJK, never a smaller "CJK large". China's app 适老化 spec defin
   "WCAG 3". Its own site still calls it a public beta (0.1.7, revised 2022), and no new WCAG 3 draft
   appeared after 2026-09-10; the next is planned for December 2026.
 
-## Law by market (perishable, as of 2026-11-01)
+## Law by market (perishable, as of 2026-11-01; the EU, GB/T 37668 and GB/T 47523 entries 2026-11-30)
 
 | Market | Instrument | Covers | Cited standard | Dates |
 | --- | --- | --- | --- | --- |
-| EU, private sector | European Accessibility Act, Directive (EU) 2019/882 | consumer services: e-commerce, consumer banking, e-books and dedicated software, passenger-transport websites, apps, e-tickets and real-time information, e-communications, AV media; products such as computers, phones, terminals, e-readers | functional requirements (perceivable, operable, understandable, robust); presumption of conformity only from a standard cited in the OJEU. EN 301 549 V4.1.1 (WCAG 2.2) was written for the EAA but is not yet cited (still none on 2026-11-01; secondhand forecasts say late 2026); V3.2.1 is used in practice | applies from 2025-06-28; services may keep pre-existing products until 2030-06-28; V4.1.1 national dates: announcement 2026-11-30, publication 2027-05-31, conflicting standards withdrawn 2028-05-31 |
+| EU, private sector | European Accessibility Act, Directive (EU) 2019/882 | consumer services: e-commerce, consumer banking, e-books and dedicated software, passenger-transport websites, apps, e-tickets and real-time information, e-communications, AV media; products such as computers, phones, terminals, e-readers | functional requirements (perceivable, operable, understandable, robust); presumption of conformity only from a standard cited in the OJEU. EN 301 549 V4.1.1 (WCAG 2.2) was written for the EAA but is not yet cited (still none on 2026-11-30; ETSI's schedule targets 2027-01-22, but the Commission decides); V3.2.1 is used in practice | applies from 2025-06-28; services may keep pre-existing products until 2030-06-28; V4.1.1 national dates: announcement 2026-11-30, publication 2027-05-31, conflicting standards withdrawn 2028-05-31 |
 | EU, public sector | Web Accessibility Directive (EU) 2016/2102 | public-sector websites and apps | EN 301 549 V3.2.1 = WCAG 2.1 AA (Decision 2021/1339) | in force |
 | US, state and local government | ADA Title II rule | web content and mobile apps | WCAG 2.1 AA | population ≥ 50,000: 2027-04-26; smaller and special districts: 2028-04-26 (interim rule of 2026-04-20; the regulatory agenda lists a possible proposal to lighten the rule, date "to be determined", none published by 2026-11-01) |
 | US, federal agencies | Section 508 | federal ICT | WCAG 2.0 A and AA | in force |
 | US, private businesses | ADA Title III | - | no DOJ web technical standard in the sources read | - |
 | International | ISO/IEC 40500:2025 | - | WCAG 2.2 (October 2023 text) | approved 2025-10-21; W3C expects the December 2024 text as ISO/IEC 40500:2026 by late 2026 |
-| China | 无障碍环境建设法 | publicly funded sites, platforms and apps "应当逐步符合" national standards; news, social, shopping, health, finance, education and transport apps encouraged; self-service terminals in banks, hospitals, stations and airports must offer voice, large type and braille | GB/T 37668-2019 (推荐性); a revision adopting WCAG 2.2 non-equivalently (plan 20252537-T-469) is in approval | in force 2023-09-01 |
+| China | 无障碍环境建设法 | publicly funded sites, platforms and apps "应当逐步符合" national standards; news, social, shopping, health, finance, education and transport apps encouraged; self-service terminals in banks, hospitals, stations and airports must offer voice, large type and braille | GB/T 37668-2019 (推荐性) until 2027-01-31; then GB/T 37668-2026 (推荐性, issued 2026-10-30), a non-equivalent adoption of ISO/IEC 40500:2025 (WCAG 2.2) with no online text to quote from | the law: in force 2023-09-01; GB/T 37668-2026: in force 2027-02-01 |
 | China | MIIT 适老化 notice (工信厅信管函〔2021〕67号) | websites and apps applying for the 适老化 badge | its Annex 1 (web) and Annex 2 (apps), plus GB/T 37668-2019 | pass at ≥ 60/100; the badge is valid 2 years, with spot checks |
 
 - EAA details that change scope: service microenterprises (under 10 persons and at most EUR 2
@@ -146,10 +149,8 @@ thresholds to CJK, never a smaller "CJK large". China's app 适老化 spec defin
   px) and, for kiosks closed to text enlargement, a mode with x-height at least 16 CSS px.
 - Newer Chinese standards whose content was not read (do not quote numbers from them): GB/T
   45395-2025 mini-program accessibility; GB/T 46070-2025 mobile terminals (in force 2026-03-01);
-  GB/T 47523-2026 app 适老化 (in force since 2026-11-01; it covers installed apps and mini
-  programs alike, but its text sits behind a verification code on openstd and was not read); GB/T
-  45445-2025 e-commerce 适老化; GB/T 47797-2026 government-service 适老化 (in force 2026-11-01).
-  Until GB/T 47523 is read, the MIIT numbers below remain the design floor for Chinese apps.
+  GB/T 45445-2025 e-commerce 适老化; GB/T 47797-2026 government-service 适老化 (in force
+  2026-11-01).
 - China, 2026: MIIT's "数字适老中国行" campaign (May to December) reports 3,161 sites, apps and mini
   programs retrofitted; the national legislature's inspection of the 无障碍环境建设法 (reported
   2026-10-14) found ads and misleading buttons still inside some apps' 长辈模式 and urged mandatory
@@ -158,25 +159,38 @@ thresholds to CJK, never a smaller "CJK large". China's app 适老化 spec defin
 - Record the target markets and sectors in PRODUCT.md, derive the legal floor from this table, and
   state the conformance target (standard, version, level, market) in the handoff.
 
-## China 适老化: the MIIT numbers
+## China 适老化: GB/T 47523-2026 and the MIIT numbers
 
-Apps (Annex 2):
+Apps have two sources: GB/T 47523-2026 (推荐性, in force since 2026-11-01, read 2026-11-30;
+installed apps, mini programs and quick apps) and MIIT Annex 2, the basis of the badge. Both ask
+for what follows unless an item names one; where they differ, design to the stricter:
 
-- Type: sans-serif; size follows the system or an in-app setting; main functions and screens reach
-  a largest size of at least 30 dp/pt; in the elder-mode UI (长辈版) main text is at least 18 dp/pt.
+- Type: sans-serif; size follows the system or an in-app setting; in the elder-mode UI (长辈版) main
+  text is at least 18 dp/pt. MIIT only: main functions and screens reach a largest size of at least
+  30 dp/pt.
 - Line spacing at least 1.3×; paragraph spacing at least 1.3× the line spacing.
-- Contrast at WCAG's minima; text larger than 18 dp/pt counts as large (3:1).
+- Contrast 4.5:1 for text and for icons (WCAG asks 3:1 of icons); text larger than 18 dp/pt may drop
+  to 3:1. At exactly 18 use 4.5:1: GB/T clause 4.2.3 says "18 or more", its test 5.2.3 and MIIT
+  "larger than 18".
+- Time: where a limit is not essential and involves no legal commitment or financial transaction,
+  give enough time and do not change the screen before the user finishes. GB/T also tests three
+  floors: reading terms is untimed, a payment stays open at least 15 min, an SMS or payment code is
+  valid at least 5 min.
 - Targets: see the 适老化 row in [layout-and-spacing](layout-and-spacing.md#targets-and-density).
 - Gestures give feedback; none needs three or more fingers.
-- Pop-ups close only from the top-left, top-right or bottom-centre, with a hit area of at least
-  44 × 44.
-- Entry: a prominent switch on the home screen or a first-launch prompt, plus 长辈版 in Settings;
-  in-app search finds 长辈版 and the aliases 亲情版, 关爱版, 关怀版.
+- Close buttons, at least 44 × 44. MIIT: on pop-ups, only at the top-left, top-right or
+  bottom-centre. GB/T: on floating windows (浮窗, clause 3.3: a movable component above the page),
+  easy to close, with no position rule.
+- Entry: a prominent switch on the home screen or a first-launch prompt, plus 长辈版 in Settings
+  (GB/T: 设置 or 我的). GB/T also asks for a prominent guide to the elder settings and common
+  functions when the app is installed from a store. In-app search
+  finds 长辈版 and the aliases 亲情版, 关爱版, 关怀版.
 - Puzzle and image CAPTCHAs have a text or voice alternative.
-- No ads, ad plug-ins or random ad pop-ups in elder mode; no induced download or payment buttons
+- Ads in elder mode. MIIT (the stricter): no ads or ad plug-ins at all. GB/T: none that affect
+  normal use, and no random or temporary ad pop-ups. Both: no induced download or payment buttons
   anywhere in the app.
 
-Websites (Annex 1): mobile web offers at least one font size of 18 dp/pt or more; desktop sites
+Websites (MIIT Annex 1): mobile web offers at least one font size of 18 dp/pt or more; desktop sites
 offer page zoom and a large-text mode independent of OS and browser, full keyboard operation and an
 extra-large cursor; visual CAPTCHAs (drag ones included) need 2× magnification and a voice
 alternative; codes that expire in 3 minutes or less announce the limit by voice and extend to at
@@ -203,7 +217,8 @@ each screen (`?annotate=a11y`).
 | Resize behaviour | what wraps, truncates or scrolls at 200 % and at 320 px |
 | Conformance | standard, version, level and market |
 
-In a host built on a Chinese design system, its own figures agree with this file: Semi states 4.5:1 for
-text, 3:1 from 18 px and 3:1 for hover, active and focus against adjacent colours, and ships an
-accessibility theme with stronger contrast and larger type; TDesign publishes the ratio of each
-functional colour. Keep their tokens; check the pairs the product actually uses.
+In a host built on a Chinese design system, check its own figures against this file. Semi
+states 4.5:1 for text and 3:1 for hover, active and focus against adjacent colours, but lets text
+drop to 3:1 from 18 px: looser than WCAG, so apply this file's 24 px, or 18.67 px bold. It also
+ships an accessibility theme with stronger contrast and larger type; TDesign publishes the ratio of
+each functional colour. Keep their tokens; check the pairs the product actually uses.

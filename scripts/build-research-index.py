@@ -20,12 +20,14 @@ Output (generated; never edit by hand)
 Usage
   scripts/build-research-index.py                   validate, then write research/INDEX.md
   scripts/build-research-index.py --check           exit 1 if a header is malformed, a skill cites an
-                                                    unknown or archived id, or INDEX.md is stale
+                                                    unknown or archived id, an active source's review_by
+                                                    has passed, or INDEX.md is stale
   add --warn-unknown to either form                 report unknown cited ids as warnings, not errors
 
-"Overdue" is judged against today's date, so INDEX.md goes stale the day a review_by passes: --check then
-fails until the source is re-reviewed (new fetched + review_by) and the index is rebuilt. Archived
-sources are exempt: they stay as they were when retired.
+"Overdue" is judged against today's local date. The build still writes INDEX.md with overdue rows
+marked, so the index can be rebuilt while sources are re-reviewed one by one, but --check fails for
+every overdue source until it is re-reviewed (new fetched + review_by): rebuilding does not clear it.
+Archived sources are exempt: they stay as they were when retired.
 """
 import datetime
 import pathlib
@@ -56,7 +58,7 @@ def parse_date(value):
 
 def parse_header(path):
     """Return (record, errors) for one digest. The header is the title line plus the '- ' lines after it."""
-    lines = path.read_text().split('\n')
+    lines = path.read_text(encoding='utf-8').split('\n')
     rel = path.relative_to(ROOT)
     errors = []
     if not lines or not lines[0].startswith('# ') or not lines[0][2:].strip():
@@ -96,14 +98,14 @@ def parse_header(path):
 
 def frontmatter_sources(path):
     """The ids listed under "sources:" in a Markdown file's frontmatter (inline list or block list)."""
-    m = re.match(r'^---\n(.*?)\n---\n', path.read_text(), re.S)
+    m = re.match(r'^---\n(.*?)\n---\n', path.read_text(encoding='utf-8'), re.S)
     if not m:
         return []
     fm = m.group(1)
     inline = re.search(r'^sources:[ \t]*\[(.*?)\][ \t]*$', fm, re.M)
     if inline:
         return [s.strip().strip('\'"') for s in inline.group(1).split(',') if s.strip()]
-    block = re.search(r'^sources:[ \t]*\n((?:[ \t]+-[ \t]*.+\n?)+)', fm, re.M)
+    block = re.search(r'^sources:[ \t]*\n((?:[ \t]*-[ \t]*.+\n?)+)', fm, re.M)      # any indent, column 0 too
     if block:
         return [s.strip().strip('\'"') for s in re.findall(r'-[ \t]*(.+)', block.group(1))]
     return []
@@ -213,11 +215,15 @@ def main():
     text = render(records, cited, today)
     rel = INDEX.relative_to(ROOT)
     if check:
-        if not INDEX.exists() or INDEX.read_text() != text:
-            sys.exit(f'{rel} is stale (run scripts/build-research-index.py)')
+        problems = [f'{r["file"].relative_to(ROOT)}: review_by {r["review_date"]} has passed; re-review it'
+                    for _, r in sorted(records.items()) if not r['archived'] and r['review_date'] < today]
+        if not INDEX.exists() or INDEX.read_text(encoding='utf-8') != text:
+            problems.append(f'{rel} is stale (run scripts/build-research-index.py)')
+        if problems:
+            sys.exit('\n'.join(problems))
         print(f'OK  {len(records)} source headers valid, {rel} fresh, {len(warnings)} warnings')
         return
-    INDEX.write_text(text)
+    INDEX.write_text(text, encoding='utf-8')
     archived = sum(r['archived'] for r in records.values())
     overdue = sum(r['review_date'] < today for r in records.values() if not r['archived'])
     print(f'{rel}: {len(records) - archived} sources ({archived} archived), {len(cited)} cited by skills, '

@@ -3,8 +3,9 @@
 
   scripts/test-feedback-status.py        exit 0 = every install type is recognised
 
-Builds, in a temporary folder, a stand-in lab checkout and four installs of the skill (linked,
-copied, plugin, copied with DESIGN_SKILL_LAB_INBOX) and checks what the script says about each.
+Builds, in a temporary folder, a stand-in lab checkout and the installs of the skill (linked,
+copied, plugin, a checkout that merely sits in a folder named plugins, with and without
+DESIGN_SKILL_LAB_INBOX) and checks what the script says about each.
 The link is a symlink on macOS and Linux and a directory junction on Windows, which needs no
 administrator rights. Stdlib only; CI runs it on Linux and on Windows.
 """
@@ -60,6 +61,9 @@ def main():
         link(lab_skill, linked)
         copied = skill_in(tmp / 'copy' / 'skills')
         plugin = checkout(tmp / 'plugins' / 'cache' / 'lab')
+        marketplace = checkout(tmp / 'plugins' / 'marketplaces' / 'lab')
+        elsewhere = tmp / 'elsewhere' / 'skills' / 'design-studio'
+        link(checkout(tmp / 'plugins' / 'design-skill-lab'), elsewhere)
         drafts = tmp / 'drafts'
         drafts.mkdir()
         lab_inbox = (tmp / 'lab' / 'feedback' / 'inbox').resolve()
@@ -77,7 +81,20 @@ def main():
              run(copied, tmp / 'missing'), 1, ['capture: off', f'why: {ENV} is set to', 'not an existing folder']),
             ('a linked install ignores a broken variable and says so',
              run(linked, tmp / 'missing'), 0, ['capture: on', 'via: linked checkout', f'note: {ENV} is set to']),
+            ('a linked install with a usable variable writes into the variable\'s folder',
+             run(linked, drafts), 0, ['capture: on', f'inbox: {drafts.resolve()}', f'via: {ENV}']),
+            ('a marketplace clone is a plugin install too',
+             run(marketplace), 1, ['capture: off', 'why: plugin install']),
+            ('a checkout that sits in a folder named plugins is still a linked checkout',
+             run(elsewhere), 0, ['capture: on', 'via: linked checkout']),
         ]
+        # os.access ignores directory modes on Windows, and root may write anywhere.
+        if os.name != 'nt' and os.geteuid() != 0:
+            readonly = tmp / 'readonly'
+            readonly.mkdir(mode=0o555)
+            readonly.chmod(0o555)
+            cases.append(('a variable naming a read-only folder is reported',
+                          run(copied, readonly), 1, ['capture: off', 'not writable']))
         failed = 0
         for name, (code, out), want_code, want in cases:
             ok = code == want_code and all(w in out for w in want)

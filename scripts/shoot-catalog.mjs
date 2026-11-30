@@ -4,7 +4,8 @@
 //   npm run shoot -- [--ids a,b] [--only-failing] [--stale DAYS] [--force] [--limit N]
 //                    [--concurrency 6] [--headed] [--no-revalidate] [--sheet review.png]
 //
-// Which rows are shot (status "sunset" rows never are; they get a placeholder record):
+// Which rows are shot (status "sunset" rows never are: one never shot gets a placeholder record, one shot
+// before keeps its last thumbnail):
 //   default          rows without an ok thumbnail: never shot, URL changed, placeholder, failed re-validation
 //   --only-failing   only rows that already have a record that is not ok (skips rows never shot)
 //   --stale DAYS     also ok rows captured more than DAYS ago (a failed refresh keeps the old file)
@@ -19,6 +20,7 @@
 //   anything else              -> screenshot 1280x800 -> retry with longer settle and motion allowed
 //                                 -> (--headed only) headed Chrome
 //   then, if still no image    -> og:image / twitter:image -> placeholder (no file; the page draws a card)
+//                                 (no og fallback for a page judged gone, unless the override names an image)
 // Every image must pass pixel QA (QA in capture-core). Politeness: one request at a time per host,
 // hosts taken round-robin, at most --concurrency pages overall, the browser's native user agent.
 //
@@ -283,7 +285,8 @@ async function shootRow(browser, row) {
       if ((img = await screenshot(b, s, rung))) break;
     }
   }
-  if (!img && strategy !== 'placeholder') img = await ogImage(browser, s);
+  const gone = s.attempts.some((a) => a.result === 'gone'); // a soft 404's og:image is the site's, not the page's
+  if (!img && strategy !== 'placeholder' && (s.ov.image || !gone)) img = await ogImage(browser, s);
   return record(s, img);
 }
 

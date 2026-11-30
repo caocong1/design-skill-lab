@@ -30,6 +30,7 @@ Usage:
   scripts/check-links.py --report out.md       # also save the problem report as Markdown
   scripts/check-links.py --ids a,b,c           # check some rows (prints every result)
   scripts/check-links.py --only blocked        # re-check rows whose latest verdict or agent_access is blocked
+                                               # (latest log line, or latest answered one as the site shows)
   scripts/check-links.py --dry-run             # print the results; append nothing
 
 observed.jsonl is the record (dated, one line per id per run); the report is a reading aid. "unreachable" from
@@ -53,7 +54,8 @@ RESOURCES = ROOT / 'catalog' / 'resources.jsonl'
 OBSERVED = ROOT / 'catalog' / 'observed.jsonl'
 ACCESS = {'static': 'static', 'js': 'js', 'blocked': 'blocked'}          # every other verdict -> unknown
 
-# Explicit wall markers. Titles are matched case-insensitively; body markers are exact substrings.
+# Explicit wall markers. Titles are matched case-insensitively and count only on a near-empty page or a 4xx/5xx
+# answer (an article titled "Security checklist" is not a wall); body markers are exact substrings.
 WALL_TITLES = ['just a moment', 'attention required', 'one moment, please', 'vercel security checkpoint',
                "making sure you're not a bot", 'access denied', 'pardon our interruption', 'checking your browser',
                'ddos-guard', 'request unsuccessful', 'are you a robot', 'bot verification', 'security check',
@@ -84,8 +86,9 @@ BROWSER_UA = ('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.3
 MCP_INITIALIZE = json.dumps({'jsonrpc': '2.0', 'id': 1, 'method': 'initialize',
                              'params': {'protocolVersion': '2025-06-18', 'capabilities': {},
                                         'clientInfo': {'name': 'design-skill-lab check-links', 'version': '1'}}})
-SOFT_404 = re.compile(r'page not found|not found|error 404|404 error|\b404 -|- 404\b|doesn.t exist|does not exist|'
-                      r'no longer (exists|available)|页面不存在|页面未找到|找不到(该)?页面|ページが見つかりません|'
+SOFT_404 = re.compile(r'page not found|not found|error 404|404 error|^404\b|\b404\s*[-|–—:]|[-|–—]\s*404\b|'
+                      r'(could not|cannot|can.?t) be found|doesn.t exist|does not exist|no longer (exists|available)|'
+                      r'页面不存在|页面未找到|找不到(该)?页面|ページが見つかりません|'
                       r'페이지를 찾을 수 없', re.I)
 
 
@@ -105,7 +108,7 @@ def fetch(url, ua):
         proc = subprocess.run(cmd, capture_output=True, text=True)
         code, _, final = proc.stdout.partition('\t')
         body = body_file.read_bytes()[:1_500_000].decode('utf-8', 'replace') if body_file.exists() else ''
-        heads = head_file.read_text('latin-1') if head_file.exists() else ''
+        heads = head_file.read_bytes().decode('latin-1') if head_file.exists() else ''   # keep curl's \r\n
     last_headers = heads.strip().split('\r\n\r\n')[-1].lower()             # the final response after redirects
     return int(code or 0), final or url, body, last_headers, proc.stderr.strip()
 
@@ -129,7 +132,7 @@ def wall_vendor(code, body, headers, title, visible):
             return vendor
     low = title.lower()
     for marker in WALL_TITLES:
-        if marker in low:
+        if marker in low and (visible < NEAR_EMPTY or code >= 400):
             return f'wall page titled "{title}"'
     if visible < NEAR_EMPTY:
         for marker, vendor in NEAR_EMPTY_MARKERS.items():
@@ -227,13 +230,18 @@ def run_host(queue, ua, delay):
 
 
 def latest_observed():
-    latest = {}
+    """Per id, the records --only matches against: the latest log line (unreachable included, so --only unreachable
+    re-checks the last run's failures) and the latest answered one, which is what the catalogue views show
+    (scripts/build-catalog.py latest_observations: an unreachable line does not replace an answered one)."""
+    last, answered = {}, {}
     if OBSERVED.exists():
         for line in OBSERVED.read_text().splitlines():
             if line.strip():
                 record = json.loads(line)
-                latest[record['id']] = record
-    return latest
+                last[record['id']] = record
+                if record.get('verdict') != 'unreachable' or record['id'] not in answered:
+                    answered[record['id']] = record
+    return {rid: [last[rid], answered[rid]] for rid in last}
 
 
 def records(todo, results, today):
@@ -287,7 +295,8 @@ def report(recs, total, today):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--ids', help='comma-separated row ids to check')
-    ap.add_argument('--only', help='re-check rows whose latest verdict or agent_access equals this value')
+    ap.add_argument('--only', help='re-check rows whose latest verdict or agent_access equals this value, in the latest log line '
+                         '(unreachable included) or the latest answered one (what the site shows)')
     ap.add_argument('--workers', type=int, default=12, help='hosts checked in parallel (default 12)')
     ap.add_argument('--delay', type=float, default=1.0, help='seconds between requests to the same host')
     ap.add_argument('--ua', help='send this user agent instead of curl\'s own (for comparison runs only)')
@@ -304,8 +313,8 @@ def main():
         todo = [r for r in rows if r['id'] in wanted]
     elif args.only:
         latest = latest_observed()
-        todo = [r for r in rows if args.only in (latest.get(r['id'], {}).get('verdict'),
-                                                   latest.get(r['id'], {}).get('agent_access'))]
+        todo = [r for r in rows if any(args.only in (rec.get('verdict'), rec.get('agent_access'))
+                                       for rec in latest.get(r['id'], []))]
 
     queues = collections.defaultdict(list)
     for row in todo:

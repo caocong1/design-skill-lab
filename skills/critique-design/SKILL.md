@@ -13,10 +13,10 @@ examples_en:
 - "Review this screen and tell me what's wrong"
 - "Run an accessibility audit on this checkout flow"
 - "Accept this build against its handoff screenshots"
-version: 0.5.1
+version: 0.5.2
 author: "caocong1"
 metadata:
-  version: 0.5.1
+  version: 0.5.2
   short-description: Fresh-eye design review, scoring and build acceptance
 ---
 
@@ -147,8 +147,9 @@ paste). With none, acceptance has not happened: say so.
 4. Say how each thing a still cannot show was checked (targets, focus order and visibility,
    screen-reader names, contrast, text scaling, reduced motion; native desktop: one active-window shot
    per theme, text sampled on the selection fill), then fill the
-   [acceptance report](../design-studio/templates/acceptance-report.md). `ship` needs every region
-   `match` or `adapted` and no open P0 or P1; a region is fixed only on a re-captured build shot.
+   [acceptance report](../design-studio/templates/acceptance-report.md) (not installed: build under test,
+   coverage, deviations, these checks, accepted compromises, disposition). `ship` needs every region `match`
+   or `adapted` and no open P0 or P1; a region is fixed only on a re-captured build shot.
 
 ## Conduct
 

@@ -36,7 +36,8 @@ the brief: "fintech pricing section, trustworthy, light" is searchable; "cool we
 | A typeface or pairing in context | fonts-in-use archives | `type:in-use` |
 | A palette with a mood | palette tools, traditional colour references | `color:palettes` |
 
-Section ids change rarely; if one is unknown, `catalog.py route` finds the current one.
+Section ids change rarely; an unknown one is an error that names the closest ids, and
+`catalog.py route` finds the current one.
 
 ## 2. Harvest
 
@@ -65,12 +66,18 @@ python3 "$S/catalog.py" show <id>                                       # entry 
 ## 3. Capture
 
 Capture every candidate before judging any of it. Run `node "$S/capture.mjs" --help` first; then
-capture the candidates at 1280 x 800 and 390 x 844, first viewport and full page, with `--sheet` to
-get a contact sheet. Save into `.design/inspiration/<topic>/captures/`.
+capture the candidates at 1280 x 800 and 390 x 844 with `--sheet` (contact sheets), in two runs: the
+first viewport into `.design/inspiration/<topic>/captures/first`, then the full page (`--full --dpr 1`)
+into `captures/full`. File names do not say which is which, so in one folder the second run replaces the
+first.
 
-- A non-zero exit or a flagged capture (bot wall, login redirect, blank, error page), or a consent
-  overlay still in the image (`--consent auto` removes most), is not a reference: replace the
-  candidate, do not deconstruct it.
+- `too-tall` (also a non-zero exit) is a capture limit, not a bad reference: recapture that page at a
+  lower DPR or in sections ([render-and-look](render-and-look.md) section 3).
+- Any other non-zero exit or flagged capture (bot wall, login redirect, blank, error page), or a consent
+  overlay or promo modal still in the image, is not a reference: replace the candidate, do not
+  deconstruct it. `--consent auto` removes most consent overlays but leaves other dialogs and promo modals;
+  when a modal covers the page, capture again with `--consent dismiss`, on public sites only
+  ([render-and-look](render-and-look.md) section 4).
 - For an app flow, capture the same journey in every product (entry > first task > result).
 - No Playwright: `bash "$S/shot.sh"` per URL, then view the files side by side. It skips sizes under
   500 px on sites that refuse framing (exit 3) and detects no walls: check every image. Capture
@@ -78,7 +85,7 @@ get a contact sheet. Save into `.design/inspiration/<topic>/captures/`.
 
 ## 4. Look at the contact sheet first
 
-Open the sheet image and look before reading any code or text:
+Open the first-viewport sheet (in `captures/first`) and look before reading any code or text:
 
 1. **Squint.** Which three stand out, and why, in one phrase each. Which look alike: that cluster is
    either the category's table stakes or one gallery's house style.
@@ -175,8 +182,8 @@ When neither `capture.mjs`, `shot.sh` nor a browser tool works:
 
 ## 11. Deliverable
 
-`.design/inspiration/<topic>/notes.md` beside `captures/` and the contact sheet, or a chat answer
-for a small ask. The notes hold: the framed question; sources used, with catalogue ids and why; first
+`.design/inspiration/<topic>/notes.md` beside `captures/` (with both sets' contact sheets), or a chat
+answer for a small ask. The notes hold: the framed question; sources used, with catalogue ids and why; first
 impressions from the sheet; deconstructions with links, dates and sizes; synthesis (table stakes,
 design space, whitespace); moves mapped to this product; access problems; confidence (seen, or from
 memory).

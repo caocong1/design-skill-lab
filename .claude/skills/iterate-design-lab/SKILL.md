@@ -3,7 +3,7 @@ name: iterate-design-lab
 description: "Maintain this lab (the design-skill-lab repository): add or fix catalogue resources, run the link check, refresh catalogue thumbnails, add or re-review a research source, digest usage feedback into skill changes (evolve), run an eval round, cut a release. Repo-local and invoked by the owner. Not for: design work in any project (use design-studio), design reviews (critique-design) or building a design in code (implement-design)."
 disable-model-invocation: true
 metadata:
-  version: 0.3.0
+  version: 0.4.0
   short-description: Maintain this lab
 ---
 
@@ -40,10 +40,11 @@ Ground rules:
 2. Visit each site (fetch, or a real browser for JavaScript sites) and write a v2 row from what is there:
    `id` (kebab, permanent) · `name` (+ `name_zh`) · `url` (https, canonical, no tracking parameters) · `domain` +
    `section` (from `catalog/taxonomy.json`; `also` for a second home) · `kind` (taxonomy `kinds`) · `tags` (≤ 6,
-   kebab) · `best_for` (one specific sentence, no praise) · `how_to_use` (filters, deep-link patterns, API) · `zh`
-   (required Chinese one-liner; `zh_how` optional) · `access` · `login` · `license` (fonts, icons, assets, code) ·
+   lowercase, kebab where possible) · `best_for` (one specific sentence, no praise) · `how_to_use` (filters,
+   deep-link patterns, API) · `zh` (required Chinese one-liner; `zh_how` optional) · `access` · `login` · `license` (fonts, icons, assets, code) ·
    `tier` · `status` · `lang` · `region` · `entry_points` / `api` / `caveats` when useful · `origin`
-   (`user-YYYY-MM-DD` or `research-YYYY-MM-DD`) · `added`. No `|` in text fields.
+   (`user-YYYY-MM-DD` or `research-YYYY-MM-DD`) · `added` (a real date, no later than tomorrow).
+   Each text field stays on one line.
    Tier: S = the first place a senior designer looks (≤ 15% of a domain, and agent-reachable or with
    `entry_points` / `api`); A = strong and reliable; B = niche or with a stated weakness. Owner-supplied sites are
    always included; weak ones go to B with the reason in `best_for`.
@@ -107,7 +108,8 @@ Feedback arrives in `feedback/inbox/` per `skills/design-studio/references/feedb
 5. Append one section to `feedback/log.md` (date, entries, per-cluster action), then
    `scripts/collect-feedback.py --archive`, gates.
 6. Unattended runs are `scripts/evolve.sh` (launchd: `scripts/com.design-skill-lab.evolve.plist`): proposals and
-   Tier A only, on an `evolve/<date>` branch the owner reviews. Check it with `scripts/evolve.sh --dry-run`.
+   Tier A only, on an `evolve/<date>` branch (built in a temporary worktree) that the owner reviews. While one is
+   unmerged, a run does nothing. Check it with `scripts/evolve.sh --dry-run`.
 
 Act only on logged evidence. Thin evidence (one minor entry) goes to proposals, not into a skill. A correction from
 the owner outweighs any inference.
@@ -129,9 +131,10 @@ the owner outweighs any inference.
   routine re-reviews; MINOR new guidance, references, sources that change guidance, or a contract reshape while
   at 0.x; MAJOR a removal or rename from 1.0 on (after two MINOR releases under `弃用登记` in the CHANGELOG).
 - A suite release moves together: `skills/design-studio/SKILL.md` `metadata.version`, the README literal
-  `suite 当前 X.Y.Z`, the top `## [X.Y.Z] - YYYY-MM-DD` entry of `CHANGELOG.md` (Chinese; what changed and why,
-  per file), and `version` in `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json` (gate G7).
-  Other skills bump their own `metadata.version` only when their content changes.
+  `suite 当前 X.Y.Z` and its skill table, the top `## [X.Y.Z] - YYYY-MM-DD` entry of `CHANGELOG.md` (Chinese;
+  what changed and why, per file), and `version` in `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json` (gate G7).
+  Other skills bump their own `metadata.version` (and their README table row) only when their content changes.
+  `python3 scripts/pack-workbuddy.py --check` passes (the WorkBuddy packages build and meet its rules).
 - Gates pass; `npm run smoke` when `docs/` changed. The owner commits, one commit per logical step, staging named
   files (never `git add -A`); branch for anything beyond a catalogue patch; never push or merge unasked.
 - The site is GitHub Pages from `main:/docs`. A page fix is done when
@@ -143,10 +146,15 @@ the owner outweighs any inference.
 G1 catalogue schema + generated views fresh · G2 every catalogue id has a thumbnail record (ok with its file, or
 placeholder) · G3 research source headers valid, cited ids exist, `research/INDEX.md` fresh (fails when a
 `review_by` passes) · G4 skill frontmatter, line budgets (design-studio and this file 200, other SKILL.md 150,
-references 300), reference frontmatter (sources resolve, `review_by` not past), links and backtick paths resolve ·
-G5 feedback entries valid · G6 eval trigger set valid · G7 one version everywhere · G8 no hand-typed catalogue
-counts or dead links in `docs/` · G9 no stray files tracked. CI (`.github/workflows/check.yml`) runs the gates and
-the site smoke test on every push. When a gate is wrong, fix the gate in the same change and say so.
+references 300), reference frontmatter (dates strict YYYY-MM-DD; sources resolve; `review_by` not past and within
+366 days after `reviewed`), links and backtick paths resolve · G5 feedback entries valid · G6 eval trigger set valid ·
+G7 one version everywhere (README literal and skill table included) · G8 no hand-typed catalogue counts or dead
+links in `docs/` · G9 no tracked file that `.gitignore` matches.
+
+CI (`.github/workflows/check.yml`) also runs the self-tests (`scripts/test-*.py`, `npm run test:scripts`,
+`npm run test:evals`), the WorkBuddy check and the site smoke test on every push. Run the ones that cover what
+you changed; a failing one means the work is not done. When a gate is wrong, fix the gate in the same change and
+say so.
 
 Also: new rows were visited, licences read at the source, tiers defensible; digests say what was actually read;
 only intended files are staged.

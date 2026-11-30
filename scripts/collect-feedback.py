@@ -2,7 +2,7 @@
 """Aggregate skill-usage feedback entries into feedback/report.md.
 
 Usage:
-  scripts/collect-feedback.py                 refresh feedback/report.md
+  scripts/collect-feedback.py                 refresh feedback/report.md (valid entries only)
   scripts/collect-feedback.py --check         validate inbox only; exit 1 on problems
   scripts/collect-feedback.py --archive       move inbox entries to feedback/archive/YYYY-MM/
   scripts/collect-feedback.py --import PATH…  copy entries from host projects
@@ -32,7 +32,7 @@ TEMPLATE = ROOT / 'feedback' / 'TEMPLATE.md'
 TYPES = ('correction', 'bug', 'friction', 'missing', 'preference')
 SEVERITIES = ('blocker', 'major', 'minor', 'nit')
 SEVERITY_WEIGHT = {'blocker': 4, 'major': 3, 'minor': 2, 'nit': 1}
-DATE_RE = re.compile(r'^\d{4}-\d{2}-\d{2}$')
+DATE_RE = re.compile(r'^[0-9]{4}-[0-9]{2}-[0-9]{2}$')     # ASCII digits; real dates checked in is_date
 LABEL_RE = re.compile(r'^[a-z0-9]+(-[a-z0-9]+)*$')
 NAME_RE = re.compile(r'^\d{4}-\d{2}-\d{2}-.+\.md$')
 
@@ -43,6 +43,13 @@ TYPE_LABEL = {
 SEV_LABEL = {
     'blocker': '阻塞', 'major': '较重', 'minor': '较轻', 'nit': '打磨',
 }
+
+
+def is_date(value):
+    try:
+        return bool(DATE_RE.match(value)) and bool(datetime.date.fromisoformat(value))
+    except ValueError:
+        return False
 
 
 def known_skills():
@@ -58,20 +65,22 @@ def parse_entry(path):
         return {}, [f'{path.name}: missing frontmatter block (see feedback/TEMPLATE.md)']
     fields = {}
     for line in m.group(1).splitlines():
-        line = line.split('#', 1)[0].rstrip() if '#' in line else line.rstrip()
+        line = re.split(r'(?:^|\s)#', line, maxsplit=1)[0].rstrip()    # a comment is '#' after a space, as in YAML
         if not line.strip():
             continue
         if ':' not in line:
             problems.append(f'{path.name}: unparsable header line: {line!r}')
             continue
         key, _, value = line.partition(':')
+        if key.strip() in fields:
+            problems.append(f'{path.name}: duplicate header key {key.strip()!r}')
         fields[key.strip()] = value.strip()
     fm = m.group(1)
     if '\t' in fm:
         problems.append(f'{path.name}: tab in frontmatter')
     if not NAME_RE.match(path.name):
         problems.append(f'{path.name}: filename should be YYYY-MM-DD-<slug>.md')
-    if not DATE_RE.match(fields.get('date', '')):
+    if not is_date(fields.get('date', '')):
         problems.append(f'{path.name}: bad or missing date')
     skill = fields.get('skill', '')
     if skill not in known_skills():
@@ -96,10 +105,15 @@ def parse_entry(path):
 def collect():
     """Parse the inbox. Returns (entries, problems)."""
     entries, problems = [], []
-    for path in sorted(INBOX.glob('*.md')):
+    for path in sorted(INBOX.iterdir()) if INBOX.is_dir() else []:
+        if path.name.startswith('.'):                     # .gitkeep, Finder's .DS_Store
+            continue
+        if path.suffix != '.md' or not path.is_file():
+            problems.append(f'{path.name}: not an entry; an entry is one YYYY-MM-DD-<slug>.md file')
+            continue
         fields, probs = parse_entry(path)
         problems.extend(probs)
-        if fields:
+        if fields and not probs:                          # the report and the archive take valid entries only
             entries.append(fields)
     return entries, problems
 
@@ -196,7 +210,12 @@ def archive_entries(entries):
     dest_dir = ARCHIVE / month
     dest_dir.mkdir(parents=True, exist_ok=True)
     for e in entries:
-        shutil.move(str(INBOX / e['_file']), str(dest_dir / e['_file']))
+        dest = dest_dir / e['_file']
+        n = 2
+        while dest.exists():                              # never replace an archived entry of the same name
+            dest = dest_dir / f"{pathlib.Path(e['_file']).stem}-{n}.md"
+            n += 1
+        shutil.move(str(INBOX / e['_file']), str(dest))
     print(f'{len(entries)} file(s) archived to feedback/archive/{month}/.')
 
 
@@ -206,7 +225,8 @@ def main():
     ap.add_argument('--check', action='store_true',
                     help='validate inbox entries only; exit 1 on problems')
     ap.add_argument('--archive', action='store_true',
-                    help='move all inbox entries into feedback/archive/YYYY-MM/')
+                    help='move all inbox entries into feedback/archive/YYYY-MM/ (refused while any entry '
+                         'is invalid; a name already archived gets -2, -3)')
     ap.add_argument('--import', dest='imports', nargs='+', metavar='PATH',
                     help='import entry files (or directories of them) into the inbox')
     args = ap.parse_args()
@@ -218,6 +238,9 @@ def main():
     entries, problems = collect()
     for p in problems:
         print(f'FAIL  {p}')
+    if args.archive and problems:
+        print(f'\n{len(problems)} feedback problem(s); nothing archived. Fix the files above, then re-run.')
+        return 1
     if args.check:
         if problems:
             print(f'\n{len(problems)} feedback problem(s).')

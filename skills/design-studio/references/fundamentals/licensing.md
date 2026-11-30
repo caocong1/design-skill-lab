@@ -104,6 +104,6 @@ A font licence answers four separate questions; check each for the delivery you 
 ## Logos and trademarks
 
 An agent cannot clear a mark. Register and image-similarity searches catch obvious conflicts
-(`python3 "$S/catalog.py" find trademark`, with `S` = `skills/design-studio/scripts`, lists the official databases, including 中国商标网 and
+(`python3 "$S/catalog.py" find trademark`, `S`: SKILL.md > Tools, lists the official databases, including 中国商标网 and
 WIPO's image search). Tell the user that a professional clearance search is required before
 adoption, in every jurisdiction where the brand will operate.

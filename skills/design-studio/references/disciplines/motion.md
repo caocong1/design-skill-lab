@@ -54,7 +54,7 @@ decelerations, no bounce, nothing loops". Then take the default of the target's 
 | Posture | Default | Note |
 | --- | --- | --- |
 | custom web or cross-platform brand | little or no bounce: M3 standard springs or ease-out curves; bounce 0.1-0.3 only for a drag released with momentum or an explicitly playful brand | the suite's brand-neutral default |
-| native Android | M3 **expressive** springs for most products, **standard** for utilitarian ones; spatial springs may overshoot, effects springs never | Compose's plain `MaterialTheme` gives standard; expressive needs `MaterialExpressiveTheme` (material3 1.5.0, beta on 2026-11-01): flag it in the handoff |
+| native Android | M3 **expressive** springs for most products, **standard** for utilitarian ones; spatial springs may overshoot, effects springs never | Compose's plain `MaterialTheme` gives standard; expressive needs `MaterialExpressiveTheme` (material3 1.5.0; [android](../platforms/android.md), code availability): flag it in the handoff |
 | native iOS, iPadOS, macOS | system springs (`.smooth`, `.snappy`, `.bouncy`) and system transitions; spec only the custom moments; Apple: start at bounce 0 and stay under about 0.4 on UI | Liquid Glass controls bring their own elastic behaviour; Reduce Motion lowers the effect and turns the elasticity off |
 | HarmonyOS | system component motion and HarmonyOS Symbol effects (the selected tab bounces); springs first; page transitions no shorter than 200 / 250 / 300 ms by screen size (required) | [harmonyos](../platforms/harmonyos.md) |
 | Windows | Fluent curves and durations (167/250/333 ms), built-in page transitions and connected animation | [desktop](../platforms/desktop.md) |
@@ -63,7 +63,7 @@ Never re-specify a transition the platform draws itself (push, sheet presentatio
 the implementer gets it for free and a custom copy feels wrong on that device.
 
 Before speccing, watch two recordings of products in the category at 0.25x
-(`python3 "$S/catalog.py" find --section motion:recordings`, with `S` = `skills/design-studio/scripts`) and note durations, origins and
+(`python3 "$S/catalog.py" find --section motion:recordings`, `S`: SKILL.md > Tools) and note durations, origins and
 what does not move.
 
 ## 3. Rules that change the output
@@ -86,7 +86,7 @@ what does not move.
   scale finish within 150 ms. The first tooltip waits for a hover delay; neighbours then open at once,
   with no animation, while the pointer moves along the group.
 - **One focal motion at a time.** One entrance per container: the container or its children, never
-  both. Stagger siblings by 30-50 ms in slightly uneven steps, only the first handful of a long list,
+  both. Stagger siblings by 30-80 ms in slightly uneven steps, only the first handful of a long list,
   cap the whole group near 300 ms, and never block interaction while it runs. Never fade up every
   block on scroll.
 - **Hover motion only for fine pointers**: `@media (hover: hover) and (pointer: fine)`. Hover never
@@ -182,7 +182,8 @@ Look at it, do not trust it:
    the origin, overshoot, the end frame (it holds; nothing snaps or plays twice) and layout shift.
 2. Click a trigger rapidly: it must reverse from where it is.
 3. Capture frames: `motion-demo.html?moment=<id>&t=<ms>` starts the moment and freezes every
-   animation at `t`. Capture one URL per frame (t = 0, 40, 80, 120, 160, 240, 320, end) with
+   animation at `t`. Capture one URL per frame (t = 0, 40, 80, 120, 160, 240, 320 and the
+   moment's end time, always in ms) with
    `$S/capture.mjs --keep-animations` (without it every frame shows the end state) and build a contact
    sheet with its `--sheet`, or loop `$S/shot.sh`.
    Look at the sheet. A render you did not look at is unverified: say so.

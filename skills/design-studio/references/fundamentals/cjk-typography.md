@@ -81,7 +81,7 @@ its single weight gets synthetic bold, while simplified-only characters it lacks
 Yuanti or PingFang with real weights and another baseline. One line, two shapes, two weights, two
 baselines. Keep Japanese faces out of a `zh` stack, or after the companion, unless the text is
 Japanese. Same for `"Hiragino Sans"` and `"Yu Gothic"` in humanist or neutral stacks.
-`$S/lint.mjs` (`S` = `skills/design-studio/scripts`) warns on this (`cjk-font`).
+`$S/lint.mjs` (`S`: SKILL.md > Tools) warns on this (`cjk-font`).
 
 - **Single-weight faces** (Smiley Sans 得意黑, many display faces): `font-synthesis-weight: none`,
   or the browser fakes bold and one line looks like mixed weights.
@@ -225,7 +225,7 @@ Generic licence rules are in [licensing](licensing.md); logo use of CJK faces in
   per year for one official website (basic tier); Hanyi lists 0.3 万元 for a company website.
 - **Red flags**: a "free" face named 迷你… or 经典… is almost certainly a renamed commercial face;
   both foundries have issued public statements that they pursue these. A font directory listing
-  (maoken.com lists 846 "free" fonts and keeps a 存疑 section) is not a licence: read each font's own
+  (maoken.com lists hundreds of "free" fonts and keeps a 存疑 section) is not a licence: read each font's own
   terms. Read each OFL family's licence header for a reserved font name before shipping a subset.
 - Handoff line per font: name, licence, allowed delivery (system / bundled unmodified / subset
   webfont), and the notice text when one is required ([handoff](../process/handoff.md)).

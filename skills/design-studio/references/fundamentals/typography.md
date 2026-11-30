@@ -23,7 +23,7 @@ rendered specimen board.
 
 1. Shortlist 5-8 candidates across at least three structures (grotesque, humanist, geometric,
    serif, slab, mono, display), drawn from the voice the brief implies, the host's licensed fonts
-   and the catalogue: `python3 "$S/catalog.py" find <voice or genre> --domain type` (`S` = `skills/design-studio/scripts`).
+   and the catalogue: `python3 "$S/catalog.py" find <voice or genre> --domain type` (`S`: SKILL.md > Tools).
    `catalog.py show fonts-in-use` points to faces set in real work.
 2. Filter before rendering: licence for this use (web, app, logo, PDF; [licensing](licensing.md)),
    the weights and italics you need, coverage (Latin Extended, Vietnamese, Cyrillic, Greek, and the

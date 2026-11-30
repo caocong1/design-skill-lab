@@ -180,3 +180,39 @@
 - 即时设计、墨刀、稿定、即梦、秒哒、CodeBuddy 的更新日志（脚本外壳或连接被拒）。
 - 国内团队带测量结果的 AI + UI 文章仍然没有找到；微信公众号无法检索。
 - 两篇关于"评审会把好结果改坏"的 OpenReview 论文只读到摘要。
+
+
+## 2026-11-30 · 审计事实的复核与 ai-experience、graphics 的提前复核
+
+全仓审计报出一批过期或互相矛盾的事实。写进摘要的日期和数字都在当天重新抓原文核对；只有审计读过、这次没有重读的，正文写明了出处。
+
+**做法**
+
+- 用脚本下载原页面再检索；web-features 3.46.0、3.47.0、3.48.0 的 `data.json` 逐特性比对，兼容键只比对八组；Compose 下载 1.5.0 源码包核对实验性标注。
+- GB/T 47523-2026 用 openstd 自己的"在线预览"按钮在无头浏览器里打开（15 页，没有验证步骤），读了其中 5 页的渲染图，没有尝试下载。
+- 国务院公报的网页连不上，《人工智能拟人化互动服务管理暂行办法》改读发布机关网信办的原文；第二、十四、十八、十九条的首段与审计保存的公报文本逐字相同。
+- 重读了易腐部分的摘要才改 `fetched`；只查了版本、日期或个别文件的摘要加一条带日期的记录，头部日期不动。
+
+**证据层的变化**
+
+- 重读并更新头部 6 份：
+  - `ai-labelling-law`：新增陪伴类服务办法与数字虚拟人征求意见稿；欧盟签署方 103 + 219 家，第 50 条有了合并文本；
+  - `accessibility-law`：GB/T 37668-2026 已发布，GB/T 47523-2026 正文读到，EN 301 549 的公报引用目标是 2027-01-22；
+  - `web-baseline-2026`：`light-dark()` 与 `text-wrap: balance` 广泛可用；第 31 条的回退写法本来就不成立，改为 `@supports not` 块；
+  - `design-md-spec`：主干合并动效、语气、`@` 引用与分组 token，npm 仍是 0.4.0；
+  - `vercel-ai-elements`：新项目走 shadcn/ui；删掉自相矛盾的一条未决项；
+  - `workbuddy-open-platform-docs`：平台模板用 `setting.json`、`rules/` 和 `00-ExpertTeam`，与本仓库一致；打包脚本已检查主理人后缀，不查 `categoryId`。
+- 只加带日期的记录 6 份：`material-3-expressive`（1.5.0 稳定版）、`anthropic-design-skills`（Claude Design 关闭而不是转只读；原文在 11-16 当天改版，上次没有读错）、`dtcg-2025-10`（Terrazzo 2.11.0、Tokens Studio 2.13.4）、`fluent-2`（WinUI 插件的来源）、`a2ui`（标题改用 Markdown）、`apple-hig-liquid-glass`（六页没有更新日期，截图分组改名）。`wechat-miniprogram-design-guidelines` 补了第七种大屏布局，并改正事实编号。
+- `ai-experience.md` 复核：除上面几份，还核对了 Shape of AI 索引（仍是 57 个模式）、OpenAI 界面规则里的关键限制、Carbon for AI 页面的 AI 标签与恢复功能、Apple 生成式 AI 页的更新日期，以及 MCP Apps 规范目录、Ant Design X 和 UI Events 仓库的提交记录，都没有影响规则的变化。这些是定点核对，没有通读；PAIR 只确认首页能打开，内容没有重读。
+- `graphics.md` 复核：Meta、GitHub、Google Play、App Store Connect、YouTube、微信的官方页面与 Sprout 的尺寸表。审计之外另改了三处：领英与 Pinterest 的尺寸、Instagram 主页网格改为 3:4、Satori 0.63.2 支持 grid（目录条目同改）。YouTube 画板按 `--dpr 3` 导出，实测为 3840 × 2160。中文字体许可证、Office 字体和印刷数值没有重查；公众号封面与小红书仍标 practice。
+- 主题 01、03、04、06、07、08 与 backlog 随之更新：已触发的项关闭，EN 301 549 的两行合并为一行。
+
+**没做到的**
+
+- GB/T 37668-2026 没有在线正文；ETSI 的 PDF、iso.org、工信部附件、平台提示词文档、m3.material.io 和 Stitch 文档页没有重读。
+- DESIGN.md 主干的 CLI 和 Terrazzo 2.11.0 没有实际运行。
+- App Store Connect 对必交 iPhone 截图的说法自相矛盾，只能在实际上传时确认。
+
+**第二轮评测的事实更正**
+
+- 审计在第二轮里又查出两条对比度误报：03 样本 2 的"Today"和 06 样本 3 的"Find patient"。用修好的工具把 54 份产物重量一遍，判定变化的只有这两条；低于 AA 的节点更正为 no-skill 19 个、0.8.1 0 个。两组都没有重评，详见 `evals/runs/2026-09-27-r2/report.md` 第 5 节。2026-09-28 的条目保留原样。

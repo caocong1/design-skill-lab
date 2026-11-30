@@ -1,6 +1,6 @@
 # 01 资源版图与目录方法
 
-> 元数据：更新于 2026-11-16 · 依据：ui-ux-pro-max、design-md-spec、cjk-font-licensing、accessibility-law、mcp-apps、openai-apps-sdk-ui、alipay-miniprogram-design、vercel-design-md、ant-design-spec、semi-design-tokens-a11y、remix-icon-license；实测：2026-09-21 两次全量验链、2026-09-27 两次独立全量探测（目录审计与候选资源调研）、2026-09-27 缩略图重拍、2026-11-01 对 25 条受影响条目验链并为 6 条新条目拍图 · 复核期限：2027-01-30
+> 元数据：更新于 2026-11-30 · 依据：ui-ux-pro-max、design-md-spec、cjk-font-licensing、accessibility-law、mcp-apps、openai-apps-sdk-ui、alipay-miniprogram-design、vercel-design-md、ant-design-spec、semi-design-tokens-a11y、remix-icon-license；实测：2026-09-21 两次全量验链、2026-09-27 两次独立全量探测（目录审计与候选资源调研）、2026-09-27 缩略图重拍、2026-11-01 对 25 条受影响条目验链并为 6 条新条目拍图 · 复核期限：2027-01-30
 
 本篇回答两件事：设计师在用哪几类外部资源，每类的偏差是什么；一份给 agent 用的资源目录应该怎样建模，又怎样知道它现在还是对的。条目和计数以 `catalog/` 与生成视图为准，本文只写方法和判断。文中出现的数字都是某一天的测量，都带着日期。
 
@@ -113,7 +113,7 @@ UUPM 给风格表加了 active / supplemental / deprecated 三种状态，弃用
   - 产出是"动作 + 出处"，不是一串链接。
   - "不可达 ≠ 已死"。
 - `skills/design-studio/scripts/catalog.py`：
-  - 默认排序：先档位，再按可达性 `static > js > blocked > unknown`。
+  - 默认排序：有关键词时先按相关度四分档，再按档位，再按可达性 `static > js > unknown > blocked`；无关键词时先档位再可达性。
   - 支持 CJK 二元组匹配；查不到时明确输出"没有核实过的匹配"。
   - `recipes` 子命令列出全部机器端点，每个附一条示例请求。
 - `skills/design-studio/references/catalog/README.md`（由 `build-catalog.py` 生成）：图例只写一次；说明 `agent_access` 是带日期的观测，`tier` 是维护者的判断，`status` 表示生命周期。
@@ -135,3 +135,4 @@ UUPM 给风格表加了 active / supplemental / deprecated 三种状态，弃用
 - 2026-09-21 首版（旧分析 01）。
 - 2026-11-01 复核：结论 12 的 Mobbin MCP 改为已核实；新增结论 14（文档方为 agent 准备入口）、15（一个季度内的条目失真与季度复核）。目录同步：6 条新条目（VS Code UX 指南、Office 加载项设计、Chrome 侧边栏 API、Android 自适应图标、腾讯 Ardot、Vercel design.md），12 条既有条目按复核改写（AI Elements、taste-skill、Impeccable、Carbon for AI、支付宝、Harmonizer、APCA、Mobbin MCP、Figma Make、v0、MCP Apps、A2UI）。
 - 2026-11-16 复核：新增结论 16（全量验链、三处真实变化、抓取失败覆盖观测的回归及修正、新增 8 条）。
+- 2026-11-30：更正 `catalog.py` 的排序描述（unknown 排在 blocked 之前，有关键词时先看相关度档），与代码一致。

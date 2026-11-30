@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Self-test of skills/design-studio/scripts/seed.py, including pinned referents.
 
-  scripts/test-seed.py        exit 0 = deterministic rolls and pin exclusion hold
+  scripts/test-seed.py        exit 0 = deterministic rolls, pinned keys, the levers and pin exclusion hold
 
 Stdlib only; CI runs it on Linux and Windows.
 """
@@ -24,19 +24,22 @@ REFERENTS = [
 ]
 
 
-def run(folder, lines, pick):
+BRIEF = 'Community theatre volunteer scheduling; six directions.'
+
+
+def run(folder, lines, pick, round_no=1, seed=0, encoding='utf-8'):
     folder.mkdir(parents=True, exist_ok=True)
     brief = folder / 'brief.md'
-    brief.write_text('Community theatre volunteer scheduling; six directions.', encoding='utf-8')
+    brief.write_text(BRIEF, encoding=encoding)
     source = folder / 'referents.txt'
-    source.write_text('# rut: generic admin table\n' + '\n'.join(lines) + '\n', encoding='utf-8')
-    command = [sys.executable, str(SCRIPT), '--brief', str(brief), '--round', '1',
-               '--pick', str(pick), str(source)]
+    source.write_text('# rut: generic admin table\n' + '\n'.join(lines) + '\n', encoding=encoding)
+    command = [sys.executable, str(SCRIPT), '--brief', str(brief), '--round', str(round_no),
+               '--seed', str(seed), '--pick', str(pick), str(source)]
     return subprocess.run(command, capture_output=True, text=True, encoding='utf-8')
 
 
-def result(folder, lines, pick):
-    completed = run(folder, lines, pick)
+def result(folder, lines, pick, **options):
+    completed = run(folder, lines, pick, **options)
     assert completed.returncode == 0, completed.stderr
     return completed.stdout, json.loads(completed.stdout.splitlines()[-1])
 
@@ -54,6 +57,33 @@ def main():
         assert len({row['position'] for row in plain['board']}) == 6
         assert 'PIN=' not in plain_out
         print('PASS ordinary six-direction roll: unique positions, lead after skip, no pins')
+
+        # Pinned values: a seed line recorded in a decisions.md must re-check on every later version.
+        board = ' '.join(f"{row['slot']}=#{row['position']}" for row in plain['board'])
+        assert (plain['key'], board) == ('36324acf', 'A=#4 B=#6 C=#1 D=#3 E=#2 F=#7'), (plain['key'], board)
+        assert result(root / 'seed1', REFERENTS, 6, seed=1)[1]['key'] == '9522a465'
+        assert result(root / 'round2', REFERENTS, 6, round_no=2)[1]['key'] == '8e7bba54'
+        print('PASS pinned key and board; --seed and --round each change the key')
+
+        bom = result(root / 'bom', REFERENTS, 6, encoding='utf-8-sig')[1]
+        assert bom['key'] == plain['key'] and bom['board'] == plain['board'], bom
+        assert bom['total_count'] == 7
+        print('PASS a UTF-8 BOM (Windows PowerShell 5.1) changes neither the key nor the board')
+
+        utf16 = run(root / 'utf16', REFERENTS, 6, encoding='utf-16')
+        assert utf16.returncode == 2 and 'Traceback' not in utf16.stderr, utf16.stderr
+        assert 'UTF-8' in utf16.stderr, utf16.stderr
+        print('PASS a UTF-16 file fails with a one-line "save as UTF-8" message')
+
+        few = run(root / 'few', [line.replace('| craft and tools', '| signage')
+                                 .replace('| print and publishing', '| signage')
+                                 .replace('| transport', '| signage')
+                                 .replace('| instruments and controls', '| signage')
+                                 for line in REFERENTS[:3]], 1)
+        assert few.returncode == 0, few.stderr
+        assert '3 referents; the procedure asks for 7' in few.stderr, few.stderr
+        assert 'only 1 material families' in few.stderr, few.stderr
+        print('PASS warnings: too few referents and too few material families')
 
         pinned_lines = REFERENTS.copy()
         pinned_lines[1] += ' | pinned'

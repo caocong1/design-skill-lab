@@ -78,12 +78,12 @@ review_by: 2026-12-27
 
 ```bash
 python3 scripts/build-research-index.py                  # 校验，然后写 research/INDEX.md
-python3 scripts/build-research-index.py --check          # 头部不合格、引用了未知 id、INDEX.md 过期时退出 1
+python3 scripts/build-research-index.py --check          # 头部不合格、引用了未知 id、有来源的 review_by 已过、或 INDEX.md 过期时退出 1
 python3 scripts/build-research-index.py --check --warn-unknown   # 未知 id 只报警告（skill 正在改写时用）
 ```
 
 - 脚本只用 Python 标准库。它解析每个 `sources/*.md` 的头部（id、标题、url、fetched、method、review_by、superseded_by），再扫描 `skills/**/*.md` frontmatter 里的 `sources:`（行内列表或 YAML 块列表都可以），算出每份来源被哪些文件引用。
-- 表格按 id 排序。`review_by` 早于运行当天的来源标"逾期"。所以某个复核期限一过，`--check` 就会报 INDEX.md 过期，直到重新复核并重建。这是有意的：逾期必须有人处理。
+- 表格按 id 排序。`review_by` 早于运行当天的来源标"逾期"。所以某个复核期限一过，`--check` 就会报该来源逾期；重建只会把它在 INDEX.md 里标成逾期，清不掉这个失败，直到重新复核（更新 fetched 与 review_by）。这是有意的：逾期必须有人处理。
 
 ## 诚实规则
 

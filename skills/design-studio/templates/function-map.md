@@ -47,7 +47,7 @@ Per top job, as if no screen existed yet:
 
 ## Equity
 
-Fill this only after the directions are sketched.
+Fill this only after the directions' coordinates are fixed.
 
 | Users rely on | Evidence | Cost if it moves |
 | --- | --- | --- |

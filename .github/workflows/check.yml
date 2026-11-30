@@ -29,6 +29,15 @@ jobs:
         run: python3 scripts/test-seed.py
       - name: Board server self-test
         run: python3 scripts/test-serve-board.py
+      - name: Colour tools, catalogue search and link-check self-tests
+        run: |
+          python3 scripts/test-color-tools.py
+          python3 scripts/test-catalog.py
+          python3 scripts/test-check-links.py
+      - name: Gate self-test and WorkBuddy pack check
+        run: |
+          python3 scripts/test-gates.py
+          python3 scripts/pack-workbuddy.py --check
 
   windows:
     runs-on: windows-latest
@@ -44,11 +53,15 @@ jobs:
         run: python scripts/test-seed.py
       - name: Board server self-test
         run: python scripts/test-serve-board.py
+      - name: Colour tools and catalogue search self-tests
+        run: |
+          python scripts/test-color-tools.py
+          python scripts/test-catalog.py
 
   smoke:
     needs: gates
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

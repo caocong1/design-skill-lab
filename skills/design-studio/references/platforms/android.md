@@ -10,7 +10,7 @@ review_by: 2027-01-30
 
 Native Android in 2026 means Material 3 Expressive (announced 2025-05-13): an update of M3, not
 "M4", and M3 is not deprecated. It changed the structure (no drawer, no bottom app bar, a shorter
-navigation bar) and the motion (springs). The Figma spec runs ahead of stable code, so every
+navigation bar) and the motion (springs). The design spec can run ahead of the host's library, so every
 Android handoff carries a code-availability note (last section). Posture and the cross-platform
 checklist: [README](README.md).
 
@@ -139,24 +139,24 @@ rely on `onBackPressed` †. Support gesture and three-button navigation.
 | Predictive back | the destination screen as a real state | the gesture animation |
 | Motion | which component moves and with which scheme | the springs ([motion-tokens](../disciplines/motion-tokens.md)) |
 
-## Handoff: code availability (as of 2026-11-01)
+## Handoff: code availability (as of 2026-11-30)
 
 Put this note in every Android handoff that uses Expressive parts; the API mapping is in
 [stacks](../../../implement-design/references/stacks.md).
 
-- Compose material3 stable **1.4.0** (2025-09-24) ships the 64 dp flexible navigation bar and the
-  collapsed and expanded rails. It keeps the motion-scheme API and emphasized type internal (only the
-  standard scheme is used) and lacks toolbars, button groups, split button, FAB menu, medium FAB,
-  flexible app bars, loading indicator and the shape library.
-- Those are in **1.5.0**: beta since 2026-10-07, release candidate rc01 since 2026-11-04 (bug fixes
-  only). Its API is frozen and public, except the shape library and the loading indicator, which stay
-  experimental as of beta01; Material says 1.5.0 goes stable later in 2026.
+- Compose material3 **1.5.0** (stable, 2026-11-18) ships the expressive motion scheme, emphasized
+  type, toolbars, button groups, split button, FAB menu, medium FAB and flexible app bars as stable
+  APIs. Still experimental (the app opts in): the loading indicator, the shape library (`MaterialShapes`)
+  and the app bar with search (`AppBarWithSearch`).
+- **1.4.0** (2025-09-24, the previous stable release) has only the 64 dp flexible navigation bar and the
+  collapsed and expanded rails; its motion-scheme API and emphasized type are internal (only the
+  standard scheme is used).
 - Views: MDC-Android **1.14.0** has the Material3Expressive themes, the FAB menu is unavailable, and
   1.14.0 is the last stable Views release (maintenance mode): new Android work is Compose.
 - Web: the Expressive components and shape morph are unavailable; motion uses Material's curve table.
-- Template: "Uses M3 Expressive: <components>. Compose needs material3 1.5.0 (a release candidate
-  until it ships; stable 1.4.0 lacks them); Views needs MDC 1.14.0, the final Views release; <any
-  part with no Views or web version>."
+- Template: "Uses M3 Expressive: <components>. Compose needs material3 1.5.0 or later
+  (<any experimental part>); Views needs MDC 1.14.0, the final Views release; <any part with no Views
+  or web version>."
 
 ## Traps
 

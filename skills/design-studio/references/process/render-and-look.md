@@ -62,8 +62,9 @@ Frames or routes that need different sizes go into one run through a manifest wh
 their own `viewports` (`capture.mjs --help`).
 
 Name every file with what it claims. `capture.mjs` writes `<name>-<state>-<W>x<H>-<theme>.png`
-(`--name` sets the first part; a `?state=empty-first` variant is named `state-empty-first`) and records DPR, URL
-and verdict per file in `capture-report.json`. Acceptance shots use target ids instead of sizes
+(`--name` sets the first part; a `?state=empty-first` variant is named `state-empty-first`).
+`capture-report.json` records DPR and full-page once for the run (`dpr`, `full`), and the URL and
+verdict of each file. Acceptance shots use target ids instead of sizes
 (`<screen>-<state>-<target>-<theme>.png`): the rename recipe is in [handoff](handoff.md) section 3.
 
 ## 3. Capture traps
@@ -80,12 +81,14 @@ Each was hit in real runs; the first two were re-verified on Chrome 153.
   confirm `scrollY` is 0. Chrome paints at most 16384 device px a side: past that (8192 px of page
   at DPR 2) the image repeats the top of the page. `capture.mjs` fails such a file as `too-tall`;
   lower the DPR or capture the lower sections as states.
-- **Narrow is not always a phone.** Below 600 px both scripts emulate a phone: touch, no hover, a
-  mobile user agent, and `lint.mjs` adds 44 px `touch-target` and `input-zoom` warnings. A desktop
-  drawer, task pane, side panel or small window drawn as its own frame is not one: pass `--no-touch`
+- **Narrow is not always a phone.** Below 600 px `capture.mjs` and `lint.mjs` emulate a phone
+  (`shot.sh` never does): touch, no hover, a mobile user agent, and `lint.mjs` adds 44 px
+  `touch-target` and `input-zoom` warnings. A desktop drawer, task pane, side panel or small window drawn as its own frame is not one: pass `--no-touch`
   (in a manifest, `"touch": false` on that route), or its hover styles drop out of the image and a
   critic reads the warnings as failed targets (a 320 px drawer, 2026-10 host round).
-  `capture-report.json` records `touch` per capture.
+  `capture-report.json` records `touch` per capture. At 600 px and wider `lint.mjs --touch` or
+  `--platform` renders a tablet (coarse pointer, no hover, desktop user agent); `capture.mjs` has no
+  such switch and shows the pointer layout there, so the two can differ.
 - **Readiness.** Wait for `document.fonts.ready`, for lazy images (scroll through the page first)
   and for entrance animations to finish, or disable them. A fixed delay is not readiness.
 - **Fonts.** Confirm in the image that the intended face rendered: look at distinctive glyphs
@@ -133,7 +136,11 @@ Each was hit in real runs; the first two were re-verified on Chrome 153.
   keeps its language in a setting is still switched through the product itself (a URL parameter,
   or a setting the login script saves into the session). The report records both.
 - **Read-only.** Against shared servers a capture navigates and reads; no step submits, deletes or
-  changes data.
+  changes data. Capture your own app on a public host (staging, production) with `--consent keep`.
+  There the default `auto` clicks only known consent tools' buttons, but removes overlays it takes
+  for consent or newsletter prompts by their words (同意, 隐私, 订阅), and dialogs that name cookies:
+  a state under review can be gone from the image. Never use `--consent dismiss` on your own app: it
+  clicks buttons in any dialog, on local hosts too, which can send a write.
 - **Loading a page writes too.** Captures and lint runs execute the app's own scripts: autosave,
   playback progress on `pagehide`, "last seen", analytics. `capture.mjs` lists every request other
   than GET the pages sent, on leaving included, under `writes` in its report (`lint.mjs` and
@@ -143,7 +150,15 @@ Each was hit in real runs; the first two were re-verified on Chrome 153.
   2026-09 host round the player page saved its position on every capture.
 - **Assert every route** by its landing URL or ready element. A silent redirect, a login page or a
   loading state is not evidence of that route. When `capture.mjs` exits 1, read which files it
-  flagged (wall, login, error, blank, not-ready, stale-build, too-tall) and recapture those.
+  flagged (wall, login, error, blank, not-ready, stale-build, too-tall) and recapture those. A
+  capture still running after 10 times `--timeout` is abandoned as an `error`.
+- **A designed error is not a failed capture.** An error, not-found or no-access state in a local
+  mockup is not read as a wall. Over http, give that state its own manifest route with
+  `"expect": "error"` (`capture.mjs --help`): its status and error words pass, and the report records
+  them under `expected`. Challenges, captchas and login redirects still fail.
+- **Read the warnings.** Console errors and failed loads do not fail a capture: `capture.mjs` prints
+  them and records them in `console_errors` and `page_errors`. A failed font, stylesheet or script
+  changes the image, so check it before judging the file.
 - **Same environment on both sides** (both deployed or both local). Dev-only chrome and broken
   fixtures otherwise read as regressions.
 - **Stamp the build.** Each capture proves which build it shows (a version string, a hashed asset
@@ -157,7 +172,7 @@ One batched capture round, one fix batch, at most one confirm round:
 1. Build everything first: every surface, state, theme and target in scope.
 2. Capture once: all declared sizes x themes x states in one run, with a contact sheet.
 3. **Open every file** and check it shows what its name claims: right route, state, theme, size and
-   build; no wall, blank, spinner or error page. A file that fails is recaptured, never judged.
+   build; no wall, blank, spinner or unexpected error page. A file that fails is recaptured, never judged.
 4. Look (section 7) and run the floor: web `lint.mjs <page> --viewports <each declared size>`
    (default 1280x800 and 390x844; add `--touch` for a touch-first product, `--no-touch` for a
    desktop frame under 600 wide); native `lint.mjs <screen> --platform
@@ -169,13 +184,15 @@ One batched capture round, one fix batch, at most one confirm round:
    disclose what remains unfixed or unverified.
 
 The fresh critique (loop step 9, critique round 1) receives the confirmed set. Its P0/P1 fixes and
-the elevate variants (step 10) get one more capture-and-confirm round, judged as critique round 2,
-no more. Endless self-inspection anchors on the previous round's judgement and spends the context
-the critic needs.
+the elevate batch (step 10) get one more capture-and-confirm round, no more. At standard, the
+re-captured evidence shots close it, with no second critic. Deep: that round, with the elevate
+variants, is judged as critique round 2. Endless self-inspection anchors on the previous round's
+judgement and spends the context the critic needs.
 
 Freeze what the critic sees. Capture the set for a critique round into a folder of its own
 (`--out .design/shots/<round> --freeze`): `capture.mjs` then refuses to write into that folder
-again, and `capture-report.json` gives the set its `capture_id` and every PNG its `sha256`. Hand
+again, and `capture-report.json` gives the set its `capture_id` and every PNG its `sha256`. `--freeze`
+also refuses (exit 2) a folder that already holds PNGs this run would not write. Hand
 over that folder's manifest and do not edit the build until the report is back. Fixes are captured
 into a new folder, and a finding names the set it was seen in: a file replaced under the same name
 turns a finding into a dispute. A look taken while the code is still changing is exploratory: say
@@ -183,8 +200,10 @@ so, and raise no findings from it.
 
 ## 6. Contact sheets
 
-`capture.mjs --sheet` writes `contact-sheet.png`: every capture as a labelled tile, four per row,
-failed captures first and outlined in red, a capture with no image hatched.
+`capture.mjs --sheet` writes `contact-sheet.png` (`contact-sheet-1.png`, `-2.png`, ... when one sheet
+would be taller than the 16384 px Chrome can paint): every capture as a labelled tile, four per row,
+failed captures first and outlined in red, a capture with no image hatched. A tile is cut at four
+times its width, so a long `--full` capture shows only its top.
 
 - Use a sheet for coverage (does every file show what its name claims), for comparison at
   thumbnail size (directions, families: the thumbnail test) and for reference captures before

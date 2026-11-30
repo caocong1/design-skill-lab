@@ -1,6 +1,6 @@
 # 04 动效
 
-> 元数据：更新于 2026-11-16 · 依据：material-3-expressive、material-motion-tokens、emil-kowalski-animation、emil-kowalski-skills、web-baseline-2026、wcag-22、apple-hig-liquid-glass、apple-motion-springs、harmonyos-motion-curves、fluent-2、vercel-web-interface-guidelines、impeccable-slop-rules、anthropic-frontend-design-skill、taste-skill、dtcg-2025-10、design-md-spec · 复核期限：2027-01-30（Compose material3 1.5.0 正式版发布时提前复核）
+> 元数据：更新于 2026-11-30 · 依据：material-3-expressive、material-motion-tokens、emil-kowalski-animation、emil-kowalski-skills、web-baseline-2026、wcag-22、apple-hig-liquid-glass、apple-motion-springs、harmonyos-motion-curves、fluent-2、vercel-web-interface-guidelines、impeccable-slop-rules、anthropic-frontend-design-skill、taste-skill、dtcg-2025-10、design-md-spec · 复核期限：2027-01-30（Compose material3 1.5.0 已于 2026-11-18 转正式版，结论 5 已更新）
 
 动效回答三个问题：要不要动、用什么动、怎么证明它动对了。2026 年的变化是：Material 把动效从“缓动曲线 + 时长”换成弹簧物理，并分出 expressive / standard 两套方案；`linear()` 在 2026-06 成为 Web 上广泛可用的特性，弹簧第一次能在纯 CSS 里忠实表达；而 Emil Kowalski 把 Web 动效手艺写成了 agent 能执行的规则和评审契约。本篇给出“弹簧优先”的 token 立场、姿态默认值和减弱动效的设计法。交互规则中的加载时序归 03；token 文件格式归 06。
 
@@ -19,7 +19,7 @@
    | slow.spatial | 0.8 / 200 | 0.9 / 300 |
    | fast / default / slow .effects | 1.0 / 3800、1600、800 | 同左 |
 
-   空间类（位置、尺寸、旋转、圆角）可过冲，效果类（颜色、透明度）永不过冲；按覆盖面积选速度：小组件 fast、局部屏幕 default、全屏 slow；一个被按下的按钮同时用 fast spatial（形状）和 fast effects（颜色）。Material 建议**大多数产品用 expressive**，工具型产品用 standard。但代码现实相反：Compose 普通 `MaterialTheme` 默认 standard，只有 `MaterialExpressiveTheme` 默认 expressive；稳定版 material3 1.4.0（2025-09-24）的整套 motion scheme API 都是 `internal`，稳定版应用拿不到 expressive，要用 1.5.0（2026-10-07 进入 beta，beta02 为 2026-10-21，API 已冻结，`MotionScheme` 与 `MaterialExpressiveTheme` 已公开；Material 说年内转正式版）；Android Views 的六个 `motionSpring*` 属性只有 standard 值，且“尚未接入组件”。Material 还说数值按设备类别（手表 / 手机 / 平板）不同，公开的只有手机值。依据：material-3-expressive #4–12、#35–38，material-motion-tokens #2–11。一手资料。
+   空间类（位置、尺寸、旋转、圆角）可过冲，效果类（颜色、透明度）永不过冲；按覆盖面积选速度：小组件 fast、局部屏幕 default、全屏 slow；一个被按下的按钮同时用 fast spatial（形状）和 fast effects（颜色）。Material 建议**大多数产品用 expressive**，工具型产品用 standard。但代码现实相反：Compose 普通 `MaterialTheme` 默认 standard，只有 `MaterialExpressiveTheme` 默认 expressive；material3 1.4.0（2025-09-24）的整套 motion scheme API 都是 `internal`，应用拿不到 expressive，要用 1.5.0（2026-11-18 转稳定版，`MotionScheme` 与 `MaterialExpressiveTheme` 已公开）；Android Views 的六个 `motionSpring*` 属性只有 standard 值，且“尚未接入组件”。Material 还说数值按设备类别（手表 / 手机 / 平板）不同，公开的只有手机值。依据：material-3-expressive #4–12、#35–38、#44，material-motion-tokens #2–11。一手资料。
 6. **Web 上用 `linear()` 采样弹簧，比 Material 自己给的 cubic-bezier 替身更忠实。** `linear()` 自 2026-06-11 起广泛可用。本篇计算（质量 1，从静止出发）：CSS 必须运行到收敛时间 T（与终点误差 < 0.1%）才不会在末尾跳一下，T 约为感知时长 d 的 1.33–1.64 倍：
 
    | 弹簧 | d | 过冲 | T（0.1%） | Material Web 替身 |
@@ -35,7 +35,7 @@
 9. **物理感规则（全部可检查）。** 进入从 `scale(0.9–0.97)` + 透明度 0 开始，永不从 `scale(0)`；按下 `scale(0.97)`（0.95–0.98）；弹层的 `transform-origin` 对准触发器，模态对话框例外、保持居中；toast 从哪条边进就从哪条边出；tooltip 组第一个有延迟，之后的邻居立即出现且无动画；只动 `transform` 与 `opacity`（`clip-path` 是被认可的第四个，`blur()` 保持在 20 px 以下），从不 `transition: all`；悬停动效只在 `@media (hover: hover) and (pointer: fine)` 下生效；错开 30–80 ms，且错开期间不阻塞交互；SVG 变换放在 `<g>` 上并设 `transform-box: fill-box`。依据：emil-kowalski-animation #2–3、#9、#12–15，vercel-web-interface-guidelines #7。一手资料。
 10. **减弱动效是一份设计，不是开关。** `prefers-reduced-motion` 的意思是“更少、更轻”，不是“没有”：保留颜色与透明度反馈，去掉位移、缩放、视差；有过冲的弹簧换成无过冲。Apple 的 Reduce Motion 会降低玻璃效果强度并关掉弹性行为；Fluent 要求提供“无动效”设置。WCAG：自动开始、与内容并排、超过 5 s 的运动要能暂停（2.2.2，A）；每秒闪烁不超过 3 次（2.3.1，A）；交互触发的动效可被关闭（2.3.3，AAA，由减弱列满足）。`prefers-reduced-motion` 2022-07 起广泛可用。全局 `*{animation-duration: .01ms !important}` 是实现者给“没人设计过的代码”的兜底，不是设计。依据：emil-kowalski-animation #15，apple-hig-liquid-glass #7，fluent-2 #25，wcag-22 #24，web-baseline-2026 #24。一手资料。
 11. **Web 动效技术的状态（2026-09-27）。** 可当原生用：CSS transition、`@starting-style` + `transition-behavior: allow-discrete`（2024-08，进入动画不需 JS）、同文档视图过渡与 `view-transition-class`（2025-10）、`::details-content`（2025-09）、`sibling-index()`（2026-08）、`linear()`（广泛可用）。必须带静态回退：跨文档视图过渡与滚动驱动动画（均无 Firefox）、进出 `display: none` 的退出动画（无 Firefox）与 `overlay`（仅 Chrome）、`interpolate-size` / `calc-size()`（仅 Chrome）、元素级视图过渡（仅 Chrome）、锚定元素的动画。所以退出要设计成能降级为瞬间隐藏；展开到 `height: auto` 的可移植做法仍是 `grid-template-rows: 0fr → 1fr`。依据：web-baseline-2026 #7–11、#21、#24–25、#30。一手资料。
-12. **动效在交换格式里没有完整位置。** DTCG 2025.10 有 `duration`、`cubicBezier`、`transition`（三字段必填，但说不出“动哪个属性、从哪到哪”），没有 spring，也没有 `linear()`；弹簧参数放 `$extensions`（反向域名键）或成对的 `number` token。DESIGN.md 没有动效词汇，自定义 `motion:` 块会被警告并在导出时丢弃，动效个性只能写成散文章节。依据：dtcg-2025-10 #18–19，design-md-spec #19（均见 06）。一手资料 + 实测。
+12. **动效在交换格式里没有完整位置。** DTCG 2025.10 有 `duration`、`cubicBezier`、`transition`（三字段必填，但说不出“动哪个属性、从哪到哪”），没有 spring，也没有 `linear()`；弹簧参数放 `$extensions`（反向域名键）或成对的 `number` token。DESIGN.md 已发布的 CLI 0.4.0 没有动效词汇，`motion:` 块会被警告并在导出时丢弃；主干规范（2026-11-17 合并，未发布）有了 `motion:` token（时长、延迟、缓动，没有弹簧）和动效章节。所以动效个性暂时仍写成散文章节，放在 Shapes 之后、Components 之前。依据：dtcg-2025-10 #18–19，design-md-spec #19、#37（均见 06）。一手资料 + 实测。
 13. **agent 看不见动画，所以“看过”必须被制造出来。** 演示要能重播、能慢放到 0.25× / 0.1×、能切减弱动效、能切方案；快速连点检验打断；按时间点冻结抽帧拼成联系表再看；没看就如实说没看。评审沿用 Emil 的契约：发现项写成 Before | After | Why 一张表，“默认标记，批准要挣来”，结论明确写 Block 或 Approve；修正次序是先删、再减、再修缓动、再修原点与物理感、再做可打断、再挪到合成层、再做非对称时序，最后才打磨与补无障碍。依据：emil-kowalski-skills #4–7，emil-kowalski-animation #16。一手资料 + 业内共识。
 14. **动效的 AI 痕迹是带日期的，而且解药会腐坏。** 2025-11 Anthropic 的文章把“一次编排好的、错开 `animation-delay` 的首屏入场”当作提升品质的解药；到 2026-09，同一个 frontend-design skill 已把“每个区块淡入上滑、每张卡片都有悬停过渡”列为“读起来像 AI 生成”。Impeccable 2026-09 的动效痕迹：脉动状态点、装饰性闪烁光标、自动跑马灯、常规 UI 上的弹跳缓动、会改变布局的动画、悬停时缩放 / 旋转的图片。taste-skill 的动效 4–7 档直接写 `transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1)`——既违反“永不 transition: all”，这条 expo-out 曲线也已成为 AI 页面的签名。依据：anthropic-frontend-design-skill #7、#16，impeccable-slop-rules #9，taste-skill #8。一手资料。
 
@@ -86,12 +86,12 @@
 - `skills/design-studio/references/disciplines/motion-tokens.md`（数值的唯一所有者）：四种记法与换算（含过阻尼）；M3 两列明确标 standard / expressive，并写“Material 推荐 expressive、Compose 默认 standard、稳定版 1.4.0 不可切换”；d 与 T 的区别及收敛容差（0.1%）；每个 ζ 一条 `linear()`；SwiftUI 预设（0.5 s；0 / 0.15 / 0.3）引 Apple 文档；Material 的 cubic-bezier 表作回退，并注明 standard 替身时长长于弹簧收敛；Emil 的时长与曲线标“@d16ebe6”；Fluent 表；DTCG `$extensions` 形状。任何不在摘要里的数值（Motion 的 1.2 系数、ArkUI 映射、Flutter）要么补来源，要么标 practice。
 - `skills/design-studio/templates/tokens.css`：动效 token 按 spatial / effects × fast / default / slow 命名，方案用一个属性切换（如 `[data-motion-scheme]`）；附一段减弱动效的覆盖块，把空间类换成透明度或效果类。
 - `skills/design-studio/templates/motion-demo.html`：速度控制通过 `document.getAnimations()` 设 `playbackRate`；`?moment=&t=` 冻结到指定时刻；减弱开关；方案切换。
-- `skills/design-studio/references/platforms/android.md` 与 `references/process/handoff.md`：交接中出现 expressive 方案时标注“需要 material3 1.5.0-alpha 与 `MaterialExpressiveTheme`；Views 的 MDC 弹簧尚未接入组件”。
+- `skills/design-studio/references/platforms/android.md` 与 `references/process/handoff.md`：交接中出现 expressive 方案时标注“需要 material3 1.5.0 或更高版本与 `MaterialExpressiveTheme`；Views 的 MDC 弹簧尚未接入组件”。
 - `skills/design-studio/references/platforms/ios.md`：系统转场与玻璃动效不重新规定；写明 Reduce Motion 对玻璃的影响。
 - `skills/critique-design/references/heuristics.md`：Emil 的 14 条“一眼可判”触发项作为动效机械地板（数值由 motion-tokens 所有，这里只引用）；Before | After | Why 行；修正次序。
 - `skills/design-studio/scripts/lint.mjs`：`transition: all`；keyframes 或 `@starting-style` 里的 `scale(0)`；进入 / 退出用 `ease-in`；对 `width` / `height` / `top` / `left` / `margin` / `padding` 做动画；悬停规则不在 hover / pointer 媒体查询内；存在动画却没有 `prefers-reduced-motion` 分支；无限循环的装饰动画；UI 过渡超过 500 ms（警告）。
 - `skills/design-studio/references/fundamentals/anti-slop.md`：结论 14 的动效痕迹按日期与来源列出，并以“解药会腐坏”为例证；不写成绝对禁令。
-- `skills/design-studio/references/process/system.md`：DESIGN.md 中动效个性用一句散文（如“冷静精确：短减速、不回弹、不循环”）写在追加章节，不写自定义 YAML。
+- `skills/design-studio/references/process/system.md`：DESIGN.md 中动效个性用一句散文（如“冷静精确：短减速、不回弹、不循环”）写在 Motion 章节（Shapes 之后、Components 之前），不写自定义 YAML。
 - `skills/implement-design/references/stacks.md`：Web 工具阶梯（transition → `@starting-style` → keyframes → WAAPI → 弹簧库）；Compose 从 `MaterialTheme.motionScheme` 取规格；SwiftUI `spring(duration:bounce:)`；各平台的减弱动效开关。
 
 ## 变更记录
@@ -99,3 +99,4 @@
 - 2026-09-27 重写：由旧分析 04 迁入并全文重写。更正“0.9 系弹簧 = M3 Expressive”的错误，补上 expressive 数值、Material 的推荐与 Compose 的代码现实；按 SwiftUI 文档核验弹簧换算与预设；新增 `linear()` 采样的 d / T 计算及与 Material Web 替身的对照、按姿态的默认值与其张力、减弱动效的设计法、Web 技术的 Baseline 状态、token 格式的空缺、agent 评审契约、带日期的动效痕迹；删除“易腐与耐久”“注意”等仪式性小节。
 - 2026-11-01 复核：Compose material3 1.5.0 进入 beta 且 API 冻结（结论 5 改写）；新增结论 15（Apple 弹簧默认值与回弹阈值）、16（鸿蒙动效数值与转场下限）、17（删减动效的数字）；三条未决问题关闭或收窄。motion-tokens 的弹簧表加了 SwiftUI `.default` 与 ArkUI 两个默认弹簧（本篇计算）。
 - 2026-11-16 复核：新增结论 18（滚动驱动 Baseline、Emil 的更正与编排手势规则、Impeccable 逐帧动效检查、Figma 弹簧存储）。
+- 2026-11-30 更新：结论 5（Compose material3 1.5.0 转稳定版）与结论 12（DESIGN.md 主干加入动效章节与 `motion:`，未发布）改写，对 skill 的约束随之更新。

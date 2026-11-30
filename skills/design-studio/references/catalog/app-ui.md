@@ -3,7 +3,7 @@
 
 What actually ships: screens and flows from real products, component references, official platform guidelines and published design systems. Prefer these over concept shots for anything users will operate daily.
 
-64 resources, plus 12 cross-listed from other domains. Columns are explained in README.md; `python3 "$S/catalog.py" find` (`S` = `skills/design-studio/scripts`) searches every domain at once. Rows are sorted by tier, then by reach, so what an agent can fetch comes first.
+64 resources, plus 12 cross-listed from other domains. Columns are explained in README.md; `python3 "$S/catalog.py" find` (`S`: SKILL.md > Tools) searches every domain at once. Rows are sorted by tier, then by reach, so what an agent can fetch comes first.
 
 ## Real-product screens and flows · 真实产品界面与流程
 

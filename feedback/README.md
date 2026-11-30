@@ -59,6 +59,9 @@ scripts/collect-feedback.py            # 刷新 feedback/report.md
 # 然后在本仓库里对 agent 说：用 iterate-design-lab 的 evolve 模式处理反馈
 ```
 
+有条目不合格时，报告只收合格的条目，`--archive` 拒绝归档；先按 FAIL 行修好再跑。归档里已有同名条目时
+自动加 -2、-3，不会覆盖。
+
 ## 定时无人值守（macOS launchd）
 
 ```bash
@@ -71,8 +74,10 @@ launchctl bootstrap gui/$UID ~/Library/LaunchAgents/com.design-skill-lab.evolve.
 
 默认每周一 09:00 跑。`evolve.sh` 的规矩：
 
-- 工作区不干净就拒绝运行（不会把主人进行中的改动卷进去）；inbox 为空就直接退出。
-- 在新分支 `evolve/<日期>` 上工作，只 commit，不 push、不合并；跑完切回原分支。
+- 工作区不干净、处于 detached HEAD 或有不合格条目时拒绝运行；inbox 为空就直接退出。还有未合并进当前分支的
+  `evolve/*` 分支时也直接退出（退出码 0，状态写 awaiting review），不会把同一批反馈再消化一遍。
+- 在临时 git worktree 里的新分支 `evolve/<日期>` 上工作，只 commit，不 push、不合并。主检出始终不切分支，
+  运行期间写进主检出的改动不会被卷进提交。提交失败时退出码是 6，改动留在状态里写明的 worktree 中。
 - **只出提案**：写 `feedback/proposals.md`，外加 Tier A 措辞/失效路径修正；
   Tier B/C 一律不在无人值守时动手。
 - agent 用绝对路径定位（`AGENT_BIN` > `command -v claude` > 已知安装位置），

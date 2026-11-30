@@ -37,7 +37,7 @@
   "frames": {
     "iphone-17": { "platform": "ios", "size": [402, 874], "basis": "primary", "src": ["web:iphone-17", "web:iphone-17-pro"], "note": "px / 3 (@3x); iPhone 17 and 17 Pro share it. HIG Layout no longer lists device sizes (apple-hig-liquid-glass#20)." },
     "iphone-air": { "platform": "ios", "size": [420, 912], "basis": "primary", "src": ["web:iphone-air"], "note": "px / 3 (@3x)" },
-    "iphone-17-pro-max": { "platform": "ios", "size": [440, 956], "basis": "primary", "src": ["web:iphone-17-pro-max"], "note": "px / 3 (@3x); matches the 6.9-inch App Store screenshot size 1320x2868 px in apple-hig-liquid-glass (open items)" },
+    "iphone-17-pro-max": { "platform": "ios", "size": [440, 956], "basis": "primary", "src": ["web:iphone-17-pro-max"], "note": "px / 3 (@3x); matches the App Store \"Dynamic Island (large display)\" screenshot size 1320x2868 px in apple-hig-liquid-glass (open items)" },
     "ipad-11": { "platform": "ipados", "size": [820, 1180], "basis": "primary", "src": ["web:ipad-air-11"], "note": "px / 2 (@2x), portrait" },
     "android-phone": { "platform": "android", "size": [412, 915], "basis": "approx", "src": ["kit-0.7.0", "material-3-expressive#26"], "note": "a compact-width drawing size (compact < 600 dp); no device size is in a digest. Check 360 wide too." },
     "android-fold-open": { "platform": "android", "size": [840, 880], "basis": "approx", "src": ["material-3-expressive#26"], "note": "width = start of 'expanded' (840 dp); height is a drawing value" },

@@ -109,7 +109,7 @@ behaviour (single engine).
   it: the computed `background-color` of an element with `background: var(--color-accent-hover)`
   gives `oklab(0.512525 -0.0242829 -0.195345)` in light and `oklab(0.588212 -0.0240114 -0.192467)`
   in dark (measured, Chromium 147, 2026-09-27). Convert each with
-  `python3 "$S/color_tools.py" convert "<value>"` (`S` = `skills/design-studio/scripts`; here `#245bd5` and `#3a74ee`).
+  `python3 "$S/color_tools.py" convert "<value>"` (`S`: SKILL.md > Tools; here `#245bd5` and `#3a74ee`).
 
 ## Design moves these unlock
 

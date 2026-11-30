@@ -2,8 +2,8 @@
 title: Graphics (posters, social and OG, decks, print, generative)
 evidence: practice
 sources: [anthropic-design-skills, cjk-font-licensing]
-reviewed: 2026-09-27
-review_by: 2026-12-26
+reviewed: 2026-11-30
+review_by: 2027-02-28
 ---
 
 # Graphics
@@ -80,34 +80,34 @@ Moves that change a graphic, beyond the fundamentals:
 ## 4. Social, OG and store graphics
 
 Sizes are perishable: before a launch, re-check the row in the platform's own help page; rows marked
-practice were never confirmed there (`python3 "$S/catalog.py" find --section graphic:social-og`, with `S` = `skills/design-studio/scripts`,
-lists a maintained tracker).
+practice were never confirmed there (`python3 "$S/catalog.py" find --section graphic:social-og`, `S`: SKILL.md > Tools, lists a
+maintained tracker).
 
 | Use | Size (px) | Checked | Notes |
 | --- | --- | --- | --- |
-| Open Graph / link preview | 1200 x 630 (1.91:1) | 2026-09-27, Meta sharing docs | at least 200 x 200, at most 8 MB; shown as small as about 300 px wide; X and LinkedIn crop differently, so keep text central (a rule of thumb, not a platform rule) |
-| X in-feed image | 1600 x 900 | 2026-05, Sprout Social | a link card uses the OG image |
-| LinkedIn | link 1200 x 627; post 1080 x 1080 or 1920 x 1080 | 2026-05, Sprout Social | |
-| Instagram feed | 1080 x 1350 (4:5) or 1080 x 1080 | 2026-05, Sprout Social | the profile grid crops to the centre: keep the subject central |
-| Stories, Reels, TikTok | 1080 x 1920 (9:16) | 2026-05, Sprout Social | keep text clear of about the top 250 px and bottom 340 px (app UI; varies) |
-| YouTube thumbnail | 1280 x 720 | 2026-05, Sprout Social | readable at 160 px wide; the duration badge covers the bottom right |
-| Pinterest pin | 2:3 (735 x 1102 or larger) | 2026-05, Sprout Social | |
+| Open Graph / link preview | 1200 x 630 (1.91:1) | 2026-11-30, Meta sharing docs | at least 200 x 200, at most 8 MB; shown as small as about 300 px wide; X and LinkedIn crop differently, so keep text central (a rule of thumb, not a platform rule) |
+| X in-feed image | 1600 x 900 | 2026-11, Sprout Social | a link card uses the OG image |
+| LinkedIn | link or landscape post 1200 x 628; square post 1200 x 1200 | 2026-11, Sprout Social | its summary table says 1200 x 627 |
+| Instagram feed | 1080 x 1350 (4:5) or 1080 x 1080 | 2026-11, Sprout Social | the profile grid shows 3:4, so a 4:5 post loses its sides: keep the subject central |
+| Stories, Reels, TikTok | 1080 x 1920 (9:16) | 2026-11, Sprout Social | keep text clear of about the top 250 px and bottom 340 px (app UI; varies) |
+| YouTube thumbnail | 3840 x 2160 (16:9, at least 640 wide); Shorts 2160 x 3840 (at least 640 high) | 2026-11-30, YouTube Help | JPG or PNG, up to 50 MB; the artboard's `youtube` board is 1280 x 720, so export it with `--dpr 3`; readable at 160 px wide; the duration badge covers the bottom right |
+| Pinterest pin | 2:3 (1000 x 1500) | 2026-11, Sprout Social | a taller pin may be cut off in the feed |
 | WeChat 公众号 cover | 900 x 383 (2.35:1) | practice, 2026-09 | shares and secondary slots show a 1:1 centre crop: the centre square must work alone; confirm in the 公众号 backend |
-| WeChat mini-program share card | 5:4 (for example 500 x 400) | WeChat docs, not re-fetched | [mini-programs](../platforms/mini-programs.md) |
+| WeChat mini-program share card | 5:4 (for example 500 x 400) | 2026-11-30, WeChat docs (the ratio) | [mini-programs](../platforms/mini-programs.md) |
 | 小红书 note | 3:4 (1080 x 1440 up to 1242 x 1660) | practice, 2026-09 | the cover carries the title in large type |
-| GitHub social preview | 1280 x 640 (at least 640 x 320) | 2026-09-27, GitHub docs | PNG, JPG or GIF under 1 MB; seen on light and dark pages |
-| App Store, iPhone | 6.9": 1320 x 2868, 1290 x 2796 or 1260 x 2736; else 6.5": 1284 x 2778 or 1242 x 2688 | 2026-09-27, App Store Connect | one of 6.9" or 6.5" is required; iPad 13": 2064 x 2752; iPhone Duo sizes are required from April 2027 ([ios](../platforms/ios.md)) |
-| Google Play | feature graphic 1024 x 500; screenshots 9:16 at least 1080 x 1920 | 2026-09-27, Play Console Help | JPEG or 24-bit PNG, no alpha |
+| GitHub social preview | 1280 x 640 (at least 640 x 320) | 2026-11-30, GitHub docs | PNG, JPG or GIF under 1 MB; seen on light and dark pages |
+| App Store, iPhone | Dynamic Island medium display: 1206 x 2622 or 1179 x 2556; Dynamic Island large: 1320 x 2868, 1290 x 2796 or 1260 x 2736; Face ID large: 1284 x 2778 or 1242 x 2688 | 2026-11-30, App Store Connect | the page disagrees with itself: its summary requires a Dynamic Island medium set, its group notes require Face ID large unless Dynamic Island large is given. Confirm in an upload. iPad 13": 2064 x 2752 or 2048 x 2732. iPhone Duo (outer 1398 x 2034, inner 2007 x 2853): required from April 2027 for apps using the iOS 27.1 SDK or later |
+| Google Play | feature graphic 1024 x 500; screenshots 9:16 at least 1080 x 1920 | 2026-11-30, Play Console Help | JPEG or 24-bit PNG, no alpha |
 | Slides | 1920 x 1080 (16:9) | - | 4:3 only on request |
 
 - **Survive the thumbnail.** Compute the scale of the smallest rendering (300 / 1200 = 0.25 for OG)
   and make the headline at least 12 px after scaling (a 48 px headline on the 1200 card). Few words,
   large type, strong contrast, the brand small but present.
 - **Many cards from one template** (per article, per product): a JSX-to-image renderer such as Satori
-  (to SVG, then rasterised) or Takumi, with font files passed in; Satori lays out with a flexbox
-  subset (no CSS grid).
+  (to SVG, then rasterised) or Takumi, with font files passed in. Satori lays out flexbox and grid
+  (no `subgrid` or `masonry`; 0.63.2) but is not a full CSS engine: render before you trust a layout.
 - **Export** PNG for type and flat colour, JPEG or WebP for photographs, under about 1 MB for feeds,
-  at the exact pixel size (DPR 1).
+  at the exact pixel size (DPR 1, unless the row says otherwise).
 
 ## 5. Decks
 
@@ -220,7 +220,7 @@ proof approval.
    (`?preset=` or `?w=&h=`), or an SVG. A deck from [deck](../../templates/deck.html).
 2. Fonts: bundle the files, load them with `@font-face` by relative path, and confirm in the image
    that the intended face rendered ([render-and-look](../process/render-and-look.md) §3).
-3. Export at the exact pixels: `bash "$S/shot.sh" page.html out 1200x630 --dpr 1`, or
+3. Export at the exact pixels: `bash "$S/shot.sh" page.html out 1200x630 --dpr 1` (or the row's `--dpr`), or
    `$S/capture.mjs`; a PDF for print and decks (routes above).
 4. Look at the exported file at 100%, then at the artboard's review views: the smallest real size
    (`?thumb=1`), greyscale (`?gray=1`), edges, bleed and safe zones (`?guides=1`). Check image

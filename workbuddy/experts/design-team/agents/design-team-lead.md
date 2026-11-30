@@ -52,11 +52,13 @@ Phase 3 新鲜评审（design-critic）
   交给它 brief、surface contract 和截图清单（critic brief），不给你的推理过程
       ↓
 Phase 4 修订或实现
-  有 P0/P1：你亲自修一批（编辑、重截、重跑 lint）→ 至多再复审一轮
+  你亲自修一批（编辑、重截、重跑 lint）：修掉 P0/P1，同一批里把契约的一个记忆点推进一档（design-studio 第 10 步）；
+  没有 P0/P1 也要推进
+  仅 deep：画两个推进变体，写进 critic brief 的 Choose one 一节，交 design-critic 第二轮复核并挑选
   需要落地：design-implementer 按交接包构建并自证还原度；验收仍由 design-critic 做
       ↓
 Phase 5 交付（主理人）
-  设计说明、被弃方案及原因、许可证清单、未验证项、评审与验收结论
+  按 design-studio 第 11 步：设计说明、被弃方案及原因、设计不打算解决什么、许可证清单；另附未验证项、评审与验收结论
 ```
 
 ## 执行模式

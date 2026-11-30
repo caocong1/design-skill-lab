@@ -30,7 +30,7 @@ Re-read on 2026-11-01 (headless browser plus the markdown mirror `/miniprogram/d
 18. **Tooling** (§四): an automatic 适老化 adaptation tool exists but does not cover all cases; test and adapt manually afterwards.
 
 Re-checked 2026-11-01
-19. Page edit dates: index "最后一次编辑于 2026-04-20"; elderly 2026-07-04; adapt 2026-03-01; accessibility 2026-07-04; MaterialDesign 2026-09-16, all before the first read. Facts 3, 6, 8–13 and 15–17 match verbatim (including "23.8（「关怀模式」字号）", iPad +2 = 24.5, nav "16 17 18.5 20 20 20 20", "*1.4（「关怀模式」倍率）", "缩放倍率：1.18", "12pt的反馈热区", "至少≥44pt", "最少40*40pt热区"). WeUI: the design page names no version and links `WEUI_1_0_161226_Sketch.zip` / `WeUI1.0.psd.zip`, while the code is Tencent/weui `v2.6.26` (2026-03-12; npm `weui` 2.6.26, weui-wxss v2.6.26): do not imply that the 1.0 kits match current WeUI. 大屏适配 (`adapt`): unadapted mini programs on PC render at "手机尺寸414x736" (portrait) or "平板尺寸768x1024" (landscape); seven layout patterns; "Navigation Bar与Tab Bar高度（若有），适配后高度保持不变". 物料设计 is offline print material.
+19. Page edit dates: index "最后一次编辑于 2026-04-20"; elderly 2026-07-04; adapt 2026-03-01; accessibility 2026-07-04; MaterialDesign 2026-09-16, all before the first read. Facts 3, 6, 8–13 and 15–17 match verbatim (including "23.8（「关怀模式」字号）", iPad +2 = 24.5, nav "16 17 18.5 20 20 20 20", "*1.4（「关怀模式」倍率）", "缩放倍率：1.18", "12pt的反馈热区", "至少≥44pt", "最少40*40pt热区"). WeUI: the design page names no version and links `WEUI_1_0_161226_Sketch.zip` / `WeUI1.0.psd.zip`, while the code is Tencent/weui `v2.6.26` (2026-03-12; npm `weui` 2.6.26, weui-wxss v2.6.26): do not imply that the 1.0 kits match current WeUI. 大屏适配 (`adapt`): unadapted mini programs on PC render at "手机尺寸414x736" (portrait) or "平板尺寸768x1024" (landscape); seven layout patterns (re-read 2026-11-30: the seventh, 侧边栏, turns the navigation module into a sidebar past a width breakpoint); "Navigation Bar与Tab Bar高度（若有），适配后高度保持不变". 物料设计 is offline print material.
 20. Other mini-program hosts were read the same day and digested separately: `alipay-miniprogram-design` (750 px canvas, 24 px margins, 56 px circular logo, tab bar hidden under the keyboard, `.md` endpoints), `baidu-smartprogram-design` (34 px margins, 17 pt reading text, 适老化 18–30 pt) and `cn-mini-program-douyin-kuaishou`.
 
 ## What it changes for the skills
@@ -40,7 +40,7 @@ Re-checked 2026-11-01
 - skills/critique-design/references/heuristics.md: capsule overlap, >5 tabs, transient error toasts, two loaders on one page and custom nav bars that ignore the font setting are review findings.
 
 ## Not verified / open
-- Correction vs the previous version (2026-11-01): none; facts 18–19 added.
+- Correction vs the previous version (2026-11-01): none; facts 19–20 added.
 - The colour palette, list, form, button and icon specs (§5.2-5.6) are images and were not read.
-- The accessibility sub-guide was not read; 大屏适配 was read on 2026-11-01 (fact 18); 物料设计 is offline print material, not UI.
+- The accessibility sub-guide was not read; 大屏适配 was read on 2026-11-01 (fact 19); 物料设计 is offline print material, not UI.
 - The 2026-09-20 digest said the design canvas is "375 px or 390 px"; the page now distinguishes them (375 = fixed/scaled, 390 = responsive), which is recorded above.

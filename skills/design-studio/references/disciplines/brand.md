@@ -96,7 +96,7 @@ paste each finalist and the competitors, render it, and record pass or fail per 
 | Longevity | depends on no current effect (gradient-only, glass, 3D gloss) |
 
 **Originality and trademark.** Search for look-alikes: reverse image search, logo archives, and the
-trademark registers in the catalogue (`python3 "$S/catalog.py" find --section brand:naming-trademark`, with `S` = `skills/design-studio/scripts`:
+trademark registers in the catalogue (`python3 "$S/catalog.py" find --section brand:naming-trademark`, `S`: SKILL.md > Tools:
 中国商标网 for the mainland, WIPO Global Brand Database, USPTO, EUIPO). Then write in the deliverable
 that a professional trademark clearance search, per market and per class, is required before
 adoption. An agent cannot clear a mark.
@@ -183,9 +183,9 @@ darker. Match them optically, then confirm by rendering.
 - **Motion**: the logo animation with its still fallback, and the product's motion personality
   ([motion](motion.md)). Sound only if the brand has sonic cues.
 - **Voice**: a few principles, each with "we say / we do not say" examples.
-- **Hosted surfaces**: inside chat hosts the host shows the app's logo and name. In Apps SDK widgets
-  there is no logo in the widget, no custom font, and brand colour only on primary buttons and
-  badges; MCP Apps hosts pass their own theme variables. The brand's presence there is colour
+- **Hosted surfaces**: inside chat hosts the host shows the app's logo and name. In ChatGPT
+  plugin widgets there is no logo in the widget, no custom font, and brand colour only on primary
+  buttons and badges; MCP Apps hosts pass their own theme variables. The brand's presence there is colour
   accents and voice ([embedded-hosts](../platforms/embedded-hosts.md)).
 - **Applications**, rendered, never described: app icon on a home screen, site header, social avatar
   and banner, OG image, slide, business card, one product screen; merchandise or signage if relevant.

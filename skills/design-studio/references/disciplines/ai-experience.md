@@ -2,8 +2,8 @@
 title: AI experience (interaction patterns, agent control, hosted and generative UI, disclosure)
 evidence: digest
 sources: [shape-of-ai, ai-labelling-law, mcp-apps, openai-apps-sdk-ui, a2ui, web-baseline-2026, ui-events-ime, apple-hig-generative-ai, pair-guidebook, carbon-for-ai, vercel-ai-elements, ant-design-x]
-reviewed: 2026-11-01
-review_by: 2026-12-03
+reviewed: 2026-11-30
+review_by: 2027-02-28
 ---
 
 # AI experience
@@ -66,13 +66,13 @@ Family names follow Shape of AI (shapeof.ai; CC BY-NC-SA, so paraphrase, never c
 
 | Part | Rule |
 | --- | --- |
-| Composer | grows with content (`field-sizing: content`, newly Baseline 2026, with a fallback); Enter sends and Shift+Enter breaks a line (the reverse for long-form tools; decide and show a hint), never while an input method is composing ([interaction](interaction.md) section 4); attachments, paste, drag-drop; send becomes stop while generating; the draft survives a failure; on mobile the field stays above the keyboard with the last message visible |
-| Streaming | echo the user's message on send; the working indicator follows product-ui's loading timing and stops when output starts; a stable layout; follow the bottom only while the reader is there, else offer "jump to latest"; Markdown, code and tables render progressively without flicker; motion in [motion](motion.md) §3 |
+| Composer | grows with content (`field-sizing: content`; status and fallback: [web](../platforms/web.md) §4); Enter sends and Shift+Enter breaks a line (the reverse for long-form tools; decide and show a hint), never while an input method is composing ([interaction](interaction.md) section 4); attachments, paste, drag-drop; send becomes stop while generating; the draft survives a failure; on mobile the field stays above the keyboard with the last message visible |
+| Streaming | echo the user's message on send; a stable layout; follow the bottom only while the reader is there, else offer "jump to latest"; Markdown, code and tables render progressively without flicker; text and indicator motion in [motion](motion.md) §3, indicator timing in product-ui |
 | Progress text | names the step and the object ("Checking 3 invoices against the bank feed"), never "Thinking…" or "Processing…" |
 | Showing work | one compact activity line that expands to tool calls, sources read and durations; finished steps collapse; a reasoning summary only when it helps judge the answer |
 | Answers | the answer first; headings and lists only for structured content; copy, retry, edit-and-resend and voluntary, non-blocking feedback on each response; code blocks with language, copy and wrap; citations as numbered inline chips with a sources panel |
 | Output controls | edit, undo, retry, adjust next to the output; a visible confirmation when a correction took effect; alternatives only when they genuinely differ, the likeliest first (Apple HIG, Generative AI) |
-| Errors and limits | tell apart model refusal, tool failure, network failure, rate limit and context limit; say what happened and what the user can do; keep the conversation and the draft |
+| Errors and limits | tell apart model refusal, tool failure, network failure, rate limit and context limit; wording: [product-ui](product-ui.md), Words; keep the conversation and the draft |
 | History | searchable, renameable threads; branch or edit an earlier turn without losing the original; show which model and context produced a result |
 
 ### 1.4 Streamed text and accessibility
@@ -148,10 +148,10 @@ link; a missing one is where trust breaks.
 Three options: **text only** (always designed, because it is the fallback), **a widget in a chat host**
 (MCP Apps; ChatGPT's plugins UI runs on the same bridge: your server owns the look, inside the host's
 variables and rules), and **host-rendered generative UI** (A2UI: the host's renderer and design system
-own the look). The choice rule, host mechanics and protocol facts are in
-[embedded-hosts](../platforms/embedded-hosts.md) §3-4. The options combine (A2UI output from an MCP
-server, an MCP App inside an A2UI component, an A2UI renderer inside an MCP App); the design decision
-is only who owns the styling.
+own the look). **Choose by who owns the styling**: A2UI when the host must keep one design system
+across agents, a widget when your server must own a bespoke UI. They combine (A2UI output from an MCP
+server, an MCP App inside an A2UI component, an A2UI renderer inside an MCP App). Host mechanics and
+protocol facts: [embedded-hosts](../platforms/embedded-hosts.md) §3-4.
 
 ### 3.2 Widget in a chat host
 
@@ -176,9 +176,9 @@ the Basic catalogue, semantic hints, partial and failure mechanics): embedded-ho
 2. **Per component**, write: purpose and when not to use it; the semantic variants an agent may pick;
    allowed parents and children and the nesting depth (v1.0 `allowedParents` / `allowedChildren`);
    copy rules with length limits and one good and one bad example (v1.0 carries them in the
-   catalogue's `instructions`); validation messages and the disabled-until-valid state; its
-   placeholder while data streams in; an accessible name taken from visible text (v1.0 renderers infer
-   screen-reader semantics from visible text).
+   catalogue's `instructions`); validation messages and the disabled-until-valid state (a Button
+   given checks is disabled while one fails); its placeholder while data streams in; an accessible
+   name in visible text (v1.0 renderers infer screen-reader semantics from it).
 3. **Per surface**: the attribution slot (agent name and icon, verified by the orchestrator), the
    unknown-component fallback, the failed-surface text, and the text-only answer.
 4. **Examples**: a few worked compositions per common task, used as few-shot prompts in the
@@ -212,12 +212,13 @@ the assumed scope in decisions.md.
 | EU | Code of Practice on transparency of AI-generated content (voluntary): label design and placement | final 2026-06-10, judged adequate by the Commission 2026-07-08; signatory task forces draft an EU audio earcon and a hover-or-click second layer for the icon from January 2027 |
 | EU | Commission guidelines on Art. 50 (non-binding) | published in the Official Journal 2026-11-12 (C/2026/6005); para 68 puts short outputs (single words, captions, alt text, UI labels, icon-scale graphics) and source code outside the 50(2) marking duty |
 | China | 人工智能生成合成内容标识办法 + mandatory standard GB 45438-2025: explicit and implicit labels | in force since 2025-09-01; enforced: apps removed from stores (2025-11-25), 剪映 and 即梦AI summoned (2026-04-28), a WeChat mini program ordered offline for missing labels, missing metadata and unlabelled exports (2026-09-15) |
+| China | 人工智能拟人化互动服务管理暂行办法 (令第21号): only services that give the public sustained emotional interaction while simulating a person (companionship, care, support). Customer service, Q&A, work assistants, education and research without it are out of scope | in force since 2026-07-15 |
 
 ### 4.2 Where labels must appear
 
 | Surface | EU | China | A default that satisfies both |
 | --- | --- | --- | --- |
-| Chat, assistant, agent UI | inform at the latest at the first interaction; persistent badges or icons near the input or output field count; disclose whenever asked; periodic reminders for agents acting for the user, companions, children, older users, and finance, legal or health advice | text containing 人工智能 or AI plus 生成 and/or 合成, persistently near the content and/or persistently at the top, bottom or background of the interface (GB §5.6); the standard's examples: "AI生成" at the foot of a bubble, "以上内容由人工智能生成合成" under the composer | a first-turn statement, a persistent "AI" label by the composer, and an "AI生成" / "AI-generated" footnote on each output |
+| Chat, assistant, agent UI | inform at the latest at the first interaction; persistent badges or icons near the input or output field count; disclose whenever asked; periodic reminders for agents acting for the user, companions, children, older users, and finance, legal or health advice | text containing 人工智能 or AI plus 生成 and/or 合成, persistently near the content and/or persistently at the top, bottom or background of the interface (GB §5.6); the standard's examples: "AI生成" at the foot of a bubble, "以上内容由人工智能生成合成" under the composer. Companion services in scope of the 2026 measures (§4.1) also: say the user is talking to AI, not a person; a prominent reminder such as a pop-up, on signs of over-dependence, that the content is AI-generated; a chat or pop-up reminder for every 2 hours of continuous use; an easy exit, where a button, voice or keyword request promptly stops the service; no virtual relatives or partners for minors, guardian consent under 14 for other such services, and a minor mode | a first-turn statement, a persistent "AI" label by the composer, and an "AI生成" / "AI-generated" footnote on each output. In-scope China companion services also need every companion item in the China column |
 | Message an agent sends (email, chat to others) | an "AI" label at the top | a text label at the start or end | the label at the top |
 | Voice | say so at session start; reminders in long calls; an earcon alone is not enough | a spoken label with both elements, or the rhythm short-long short-short, at start, end or middle; for voice assistants, every round | spoken disclosure at session start and on request |
 | Generated images, video, virtual scenes | see [image-generation](../process/image-generation.md) §5 | same | reserve the label slot on the artboard |
@@ -238,10 +239,9 @@ first interaction plus a small persistent label beats a modal on every turn.
   says "generated" or "modified" and what changed. EU icons: three forms (AI, AI + GENERATED, AI +
   MODIFIED) in four variants (black, white, black 50 %, white 50 %); icons with a text label did better
   in user tests. No minimum pixel size is set.
-- **China**: the text contains 人工智能 or AI plus 生成 and/or 合成; text content may use a corner mark
-  containing "AI". The user agreement states the label method and style; unlabelled output only at the
-  user's request, with logs kept at least 6 months: an "export without label" setting needs its
-  agreement text and a confirmation.
+- **China**: wording in §4.2; text content may use a corner mark containing "AI". The user agreement
+  states the label method and style; unlabelled output only at the user's request, with logs kept at
+  least 6 months: an "export without label" setting needs its agreement text and a confirmation.
 - **Label the action, not only the feature** ("Rewritten with AI"); name the actor on every message
   and keep the identity visible through a handoff to a human; a style reserved for AI content helps.
 - **One label, two jobs** (Carbon for AI): the label is also the way into a short explanation; when a
@@ -260,7 +260,7 @@ Paste into the surface contract and the handoff spec, filled in:
 - First exposure: <exact text zh/en; where; before or at the first turn>
 - Persistent indicator: <element, position, how it looks in every state incl. mobile and collapsed>
 - Per-output label: <wording zh/en; position; style reserved for AI content>
-- Reminders: <triggers: long session, agent acting for the user, advice contexts>
+- Reminders and exit: <triggers: long session, agent acting for the user, advice contexts; CN companion: §4.2>
 - On request: <the answer to "are you an AI?">
 - Human handoff: <how the change of actor is shown>
 - Generated media: <label slots, per image-generation §5>
@@ -278,7 +278,7 @@ Add these rows to the [product-ui](product-ui.md) state matrix; reach each by `?
 | Agent run | plan proposed, plan awaiting confirmation, running step n of m, waiting for approval, approval timed out (not approved), rejected, partly approved, step failed with recovery choices, stopped, completed with report, undone |
 | Hosted widget | the list in §3.2, plus host dark theme and missing host variables (the fallback path) |
 | Generative UI | partial render, unknown-component fallback, failed surface, disabled until valid |
-| Disclosure | first-exposure notice; the persistent label present in every state above |
+| Disclosure | first-exposure notice; the persistent label present in every state above; for a CN companion, the §4.2 reminders, exit and minor mode |
 
 Name the parts as the host's component library does, so the build maps one to one: AI Elements, now on
 shadcn/ui (Plan, Task, Tool, Confirmation, Checkpoint, Queue, Context, Sources, Reasoning), or Ant Design X

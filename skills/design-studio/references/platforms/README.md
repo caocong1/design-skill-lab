@@ -31,10 +31,10 @@ one target file the surface needs. How the design is drawn (frames, units, the p
 
 Platform numbers and component names change with OS releases. Each file carries `review_by` in its
 frontmatter, and the numbers come from dated digests in the lab (`research/sources/<id>.md`, same
-ids as in `sources:`; the mobile, web and host digests are due for review on 2026-12-26, fluent-2 on 2027-09-27).
+ids as in `sources:`).
 
 1. Before a number goes into a spec, check the file's `review_by`. Past it, or for any number the file
-   does not give, open the official page: `python3 "$S/catalog.py" find --section app-ui:platform-guidelines` (`S` = `skills/design-studio/scripts`).
+   does not give, open the official page: `python3 "$S/catalog.py" find --section app-ui:platform-guidelines` (`S`: SKILL.md > Tools).
 2. Apple HIG, Material 3 and the HarmonyOS guide are JS apps: use a browser tool, or the JSON routes
    given at the top of [ios](ios.md), [android](android.md) and [harmonyos](harmonyos.md).
 3. Never quote a platform number from memory. A value from a UI kit the lab has not read (Apple's
@@ -87,7 +87,7 @@ each changing thing is specified:
 | Job | iOS, iPadOS | Android | HarmonyOS | WeChat mini-program |
 | --- | --- | --- | --- | --- |
 | Top-level destinations, phone | floating glass tab bar | flexible navigation bar | bottom tabs, floating capsule or flat | native tab bar, home page only |
-| Wide window | tab bar that becomes a sidebar | expanded navigation rail | side tabs; Navigation split | large-screen sub-guide (not read) |
+| Wide window | tab bar that becomes a sidebar | expanded navigation rail | side tabs; Navigation split | one of the large-screen guide's layout patterns; bars keep their height |
 | Back | back symbol, no label; edge swipe | system back with predictive animation | back control, system back | top-left back; iOS swipe, Android back key |
 | The screen's primary action | one prominent (tinted) toolbar item, trailing | FAB, or a FAB menu of 2-6 | not fixed by the guide; place it in the layout | in the page, clear of the capsule |
 | Other screen actions | toolbar groups | app bar actions, docked or floating toolbar | title-bar buttons, toolbar | in the page |
@@ -98,16 +98,16 @@ each changing thing is specified:
 
 ## Changed in the last release
 
-As of 2026-11-01; each file's own box has the detail.
+As of 2026-11-01 (Android code availability and Web support data: 2026-11-30); each file has the detail.
 
 | Target | Headline |
 | --- | --- |
 | [iOS, iPadOS](ios.md) | 26: Liquid Glass functional layer, floating tab bar that minimises, trailing search tab, toolbar groups with one prominent action. 27: no opt-out with the 27 SDKs, transparency slider, iPhone apps resizable (size classes, not devices), prominent tab, iPhone sidebars, iPhone Duo side bars. The HIG no longer lists device sizes |
-| [Android](android.md) | M3 Expressive: 64 dp flexible navigation bar, expanded rail replaces the drawer, docked and floating toolbars replace the bottom app bar, button groups, split button, FAB menu, springs. Target SDK 36: no edge-to-edge opt-out, predictive back animations on †. Android 17: no large-screen orientation opt-out. Compose material3 1.5.0 (beta) carries the Expressive parts; Views are in maintenance |
+| [Android](android.md) | M3 Expressive: 64 dp flexible navigation bar, expanded rail replaces the drawer, docked and floating toolbars replace the bottom app bar, button groups, split button, FAB menu, springs. Target SDK 36: no edge-to-edge opt-out, predictive back animations on †. Android 17: no large-screen orientation opt-out. Compose carries the Expressive parts (which release: its code-availability section); Views are in maintenance |
 | [HarmonyOS](harmonyos.md) | Guide release 2026-06-12: 沉浸光感 material with user strength and five levels; HarmonyOS 6.1 floating 56 vp capsule tabs beside the flat 48 vp bar; large-screen standard no longer requires side navigation. HarmonyOS 7 = API 26 (uiMaterial); transition floors of 200 / 250 / 300 ms by screen size are required |
 | [Mini-programs](mini-programs.md) | 375 px canvas = fixed and scaled, 390 px = responsive; 适老化 reads `wx.getAppBaseInfo`, care mode × 1.4 |
 | [Desktop](desktop.md) | macOS 27: sidebars reach the window edges, the selected sidebar item is semibold, bordered toolbar items over the sidebar become glass; touch Macs (2026-11): same density, larger hit areas, no hover-only controls |
-| [Web](web.md) | The capability table (section 4) was re-read against web-features 3.46.0 (scroll-driven animation is now Baseline 2026); `light-dark()` needs a fallback block until the host's browsers all support it; status, dates and fallbacks are kept there only |
+| [Web](web.md) | Scroll-driven animation and `light-dark()` changed status; `light-dark()` still needs its fallback block until the host's browsers all support it. Status, dates and fallbacks are only in the capability table (section 4) |
 | [Embedded hosts](embedded-hosts.md) | MCP Apps is a stable MCP extension (spec 2026-01-26), now in 12 hosts plus Gemini Enterprise; OpenAI's UI guidelines sit under "Plugins" and run on MCP Apps; Office, VS Code and Chrome pane rules come from the hosts' own docs |
 
 ## Cross-platform checklist

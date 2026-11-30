@@ -25,8 +25,10 @@ workbuddy/
 
 ```bash
 scripts/pack-workbuddy.py                # 生成 dist/workbuddy/*.zip（含校验）
-scripts/pack-workbuddy.py --check        # 只校验，产物写到 dist/workbuddy-check/
+scripts/pack-workbuddy.py --check        # 在临时目录里完整打包并校验，不写任何文件
 ```
+
+只要有一项 FAIL，这次运行就不留下 zip。git 忽略的文件（`.design/`、`*.shot.png`、`smoke-report.json` 等）不会打进包。
 
 脚本只校验头像（512×512、不超过 500 KB），不渲染。改了 `avatar-src/avatars.html` 之后逐个重拍，
 `role` 取 `lead`（`design-team-lead.png` 与 `expert.png`）、`critic`、`implementer`、`team`：
@@ -49,7 +51,10 @@ npx playwright screenshot --viewport-size "512, 512" \
 
 注意：三个技能在 WorkBuddy 技能市场是独立包；`../critique-design/` 这类跨技能引用在
 用户同时安装相邻技能时才解析。三个 SKILL.md 都写明了单独安装时怎么做：design-studio 第 9 步的新鲜评审
-改由子 agent 按底线和核心规则来评，并说明没有用评审量表；critique / implement 模式提示安装对应技能。专家包内
+改由子 agent 按底线和核心规则来评，并说明没有用评审量表；critique / implement 模式提示安装对应技能。
+critique-design 的 Track B 和 implement-design 的验证改用宿主现有的工具，并写明用了什么；两者都列出了没有模板时
+验收报告要有的部分；没有 critique-design 时，implement-design 说明这次验收没有用它的流程。references 里指向相邻技能的链接
+在单独安装时仍打不开。专家包内
 `skills/` 目录保持兄弟布局，跨技能引用始终成立。
 
 ## 版本

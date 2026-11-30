@@ -6,6 +6,7 @@
 REFERENTS is a text file with one referent per line, in the order they came to mind:
     <referent> | <material family> | <quality to take> [| pinned]
 Blank lines and lines starting with # are ignored; list markers ("1.", "-") are stripped.
+Both files are read as UTF-8; a byte-order mark (Windows PowerShell 5.1) is ignored.
 A fourth field `pinned` marks a user-pinned referent: it is reported separately and excluded from
 the roll, so --pick counts only rolled directions and the two sets cannot overlap.
 
@@ -33,9 +34,17 @@ def fail(message):
     sys.exit(2)
 
 
+def read_text(path):
+    """UTF-8 text with any byte-order mark dropped, so a BOM changes neither the key nor line 1."""
+    try:
+        return path.read_text(encoding="utf-8-sig")
+    except UnicodeDecodeError:
+        fail(f"{path} is not UTF-8; save it as UTF-8 and roll again")
+
+
 def read_referents(path):
     lines = []
-    for number, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+    for number, raw in enumerate(read_text(path).splitlines(), 1):
         text = raw.strip()
         if not text or text.startswith("#"):
             continue
@@ -123,7 +132,7 @@ def main():
         fail(f"the lead comes after the first {args.skip} unpinned lines, but there are only {count}; "
              "list more or lower --skip")
 
-    brief_text = args.brief.read_text(encoding="utf-8").replace("\r\n", "\n").strip()
+    brief_text = read_text(args.brief).replace("\r\n", "\n").strip()
     key, board = roll(brief_text, args.round, args.seed, count, args.pick, args.skip)
 
     warnings = family_warnings(all_referents)

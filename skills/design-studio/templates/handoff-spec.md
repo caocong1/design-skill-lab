@@ -36,8 +36,9 @@ over content. Mark each part SYSTEM (use the platform's own component) or CUSTOM
 
 ## Tokens
 
-<Link tokens.css / tokens.json / tokens.resolver.json. List tokens this feature adds. Units:
-1 px in a mockup = 1 pt / dp / vp; 2 rpx in a 375-wide mini-program.>
+<Link tokens.css / *.tokens.json / *.resolver.json. Versions: DTCG 2025.10 when token JSON ships; built
+with tool@version, or hand-written CSS. Implements: path to DESIGN.md. List
+tokens this feature adds. Units: 1 px in a mockup = 1 pt / dp / vp; 2 rpx in a 375-wide mini-program.>
 
 ## Components
 
@@ -82,6 +83,16 @@ system materials) and what the design knowingly leaves to the platform.>
 - Every visible asset is checked in its slot, at its call site and at its rendered size.
 - Stop and ask when reality contradicts the spec (a missing API, a system component that cannot be
   styled as drawn): record the answer in Open questions, do not improvise.
+
+## Migration
+
+Redesign only, otherwise delete: the rows of `.design/function-map.md` > Migration that this build
+implements. Each row is also a Build plan step. Draw any "what moved" tip and the way back as states
+in Screens.
+
+| Change | Old > new | Build (redirect, label alias, phase flag) | Verify |
+| --- | --- | --- | --- |
+| <what moves> | <old URL or label > new> | <redirect> | <`curl -sI <old URL>` -> 301, `Location: <new URL>`> |
 
 ## Open questions and known compromises
 

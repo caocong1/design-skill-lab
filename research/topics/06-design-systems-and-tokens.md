@@ -1,6 +1,6 @@
 # 06 设计系统与 token
 
-> 元数据：更新于 2026-11-16 · 依据：dtcg-2025-10、design-md-spec、radix-colors-scale、web-baseline-2026、mcp-apps、openai-apps-sdk-ui、a2ui、v0-design-systems-2、figma-make-guidelines、vercel-design-md、ant-design-spec、tdesign-spec、semi-design-tokens-a11y（旧摘要 dtcg-design-tokens-format、design-md-format 已归档）· 复核期限：2027-01-30
+> 元数据：更新于 2026-11-30 · 依据：dtcg-2025-10、design-md-spec、radix-colors-scale、web-baseline-2026、mcp-apps、openai-apps-sdk-ui、a2ui、v0-design-systems-2、figma-make-guidelines、vercel-design-md、ant-design-spec、tdesign-spec、semi-design-tokens-a11y（旧摘要 dtcg-design-tokens-format、design-md-format 已归档）· 复核期限：2027-01-30
 
 一句话：系统是“一次决定、处处复用”的那组决策。2026 年它有三种载体——给工具交换的 DTCG token（含 Resolver 主题模块）、给下一个 agent 读的 DESIGN.md、给浏览器的 `tokens.css`——外加一批只能容纳其中一部分的托管存储与宿主变量。本篇回答：分几层、主题怎么表达、DESIGN.md 管什么、怎么和别人的存储共处。
 
@@ -13,7 +13,7 @@
 5. **工具链是硬约束（2026-09-27，易腐）。** 结论：`*.tokens.json` + `*.resolver.json` 是源，给 Figma 的是按模式降级的导出副本。依据：dtcg-2025-10 #40–43。一手资料。
    - Terrazzo ≥ 2.0：完整支持 2025.10，含 resolver 与 JSON Pointer `$ref`，按排列输出 CSS。
    - Style Dictionary 5.7.1（2026-11-01）：读对象颜色（≥ 5.3）、对象尺寸（≥ 5.4）与对象时长（≥ 5.7），**仍不读 resolver**，只能在外部解析后每个排列跑一次；`$root` 泄漏已在 5.6.0 修复。
-   - Tokens Studio 2.13.2：DTCG 模式仍写自有类型和字符串尺寸；2.13.1 起把 Figma 的时长与缓动变量导入为 `duration` / `cubicBezier`。Terrazzo 到 2.10.0，结论不变。
+   - Tokens Studio 2.13.2：DTCG 模式仍写自有类型和字符串尺寸；2.13.1 起把 Figma 的时长与缓动变量导入为 `duration` / `cubicBezier`。Terrazzo 到 2.11.0（2026-11-27；此前的版本会把颜色分量里的 `"none"` 报错并在 CSS 里写成 NaN），Tokens Studio 到 2.13.4，结论不变。
    - Figma 原生变量导入：一个文件 = 一个模式；只收 sRGB / HSL 颜色、px 尺寸、s 时长、单字符串字体；不收复合类型。
 6. **DTCG 没有的类型。** spring、字体样式、百分比 / 不透明度、资源文件、字符串、布尔都没有；`transition` 说不出“动哪个属性、从哪到哪”；`gradient` 不区分线性 / 径向。弹簧参数放 `$extensions`（反向域名键）或成对的 `number` token。依据：dtcg-2025-10 #18–19。一手资料。
 7. **DESIGN.md 描述系统，token 文件实现系统。** 规范版本仍是 `alpha`，0.4.0 是 CLI `@google/design.md` 的版本（2026-07-27）。front matter 的 token 为准，正文给理由；`lint` 有错误时退出 1；`diff` 在错误或警告增多时退出 1。`export` 有损：广色域被压成 sRGB hex、别名被展开、组件丢失、`em` 被写成非法 DTCG 单位、`lineHeight: 24px` 被写成 24 倍行高。永远不把 export 当 token 源。依据：design-md-spec #3、#20–25。一手资料 + 实测（CLI 探针）。
@@ -35,8 +35,8 @@
 15. **CSS 落地的第四个作用域事实：`light-dark()` 写在自定义属性里，在不支持它的引擎里会让所有读这个 token 的声明在计算值阶段失效。** 同一属性再写一个普通值不能回退；要用 `@supports not (color: light-dark(#000, #fff))` 块重写一遍浅色角色。tokens.css 模板已加此块，`color_tools.py matrix` 会跳过它、只检查 `light-dark()` 分支（新旧脚本输出逐项相同）。依据：web-baseline-2026 #13；实测（Chromium 模拟）。
 
 16. **2026-11 托管设计系统与格式的变化。**
-   - Claude Design 独立站 12-14 之后只读；"迁移到 Claude"把项目和设计系统变成 artifact，迁过去的设计系统不能在页面上直接改（要让 Claude 改），对话和批注不迁移。
-   - DESIGN.md 仓库里的 0.4.1 修好了 `lineHeight` 和 `letterSpacing` 的导出，但 npm 上仍是 0.4.0，所以"`lineHeight` 写成带引号的无单位数"这条照旧；动效一节的 PR 仍未合并。
+   - Claude Design 独立站 2026-12-14 关闭（关闭前只有已迁走的副本只读），没迁走的内容和对话、批注之后会被删除，要在此之前迁移或下载；"迁移到 Claude"把项目和设计系统变成 artifact，迁过去的设计系统不能在页面上直接改（要让 Claude 改），对话和批注不迁移。
+   - DESIGN.md 仓库里的 0.4.1 修好了 `lineHeight` 和 `letterSpacing` 的导出，但 npm 上仍是 0.4.0，所以"`lineHeight` 写成带引号的无单位数"这条照旧；动效、语气、`@` 引用与分组 token 四个 PR 已于 2026-11-17 至 18 合并进主干，同样未发布（design-md-spec #37）。
    - A2UI v1.0 去掉了智能体一侧的主题，品牌完全在渲染器；组件目录用 `instructions` 携带设计规则。
    - Style Dictionary 5.8 仍不支持 2025.10 的 resolver；Stitch 迁到 stitch.google.com，主题字段不变；Ant Design 6.7.0 只改了 Alert 的一个组件 token。
 
@@ -86,7 +86,7 @@
   - 宿主内 UI：语义角色 → MCP Apps `--color-{background|text|border|ring}-{role}` 等 76 个变量的映射表，每个变量本地回退；间距不映射；ChatGPT 继承系统字体；A2UI 的视觉值只在渲染端（`--a2ui-*`）。
   - CSS 作用域两条实测陷阱（派生 token 在每个覆盖作用域重声明；切换模式的颜色角色不要用 `@property` 注册），以及 `contrast-color()` 只保证 3:1。
 - `skills/design-studio/templates/tokens.resolver.json`：必须通过 resolver schema——`version: "2025.10"`、有 `resolutionOrder`、`contexts` 用复数、`default` 是上下文键之一、每个 modifier ≥ 2 个上下文、根键只含 name / version / description / sets / modifiers / resolutionOrder / `$schema`，不写 `$defs`；族与模式正交；可选示例一个独立的 `density` modifier。
-- `skills/design-studio/templates/DESIGN.md`：保持八节顺序、定义 `primary`；每个字阶写全五个属性（无单位 `lineHeight`，`letterSpacing` 用 px 或 rem，以免导出非法 DTCG）；组件同时写 `backgroundColor` 与 `textColor`（让 lint 检查对比度），状态用同级键；不写自定义顶层 YAML，正文不放 yaml 围栏；Overview 一句具体参照；Do's / Don'ts 可核对；Colors 带频率预算；Motion、Modes and themes、Contrast、Not covered 作为追加的散文章节。
+- `skills/design-studio/templates/DESIGN.md`：保持规范的十节顺序（可省略，见 design-md-spec #37）、定义 `primary`；每个字阶写全五个属性（无单位 `lineHeight`，`letterSpacing` 用 px 或 rem，以免导出非法 DTCG）；组件同时写 `backgroundColor` 与 `textColor`（让 lint 检查对比度），状态用同级键；不写自定义顶层 YAML，正文不放 yaml 围栏；Overview 一句具体参照；Do's / Don'ts 可核对；Colors 带频率预算；Motion 放在 Shapes 之后、Components 之前，Modes and themes、Contrast、Not covered 作为追加的散文章节。
 - `skills/design-studio/templates/tokens.css`：角色用未注册的自定义属性 + `light-dark()`；派生 token 在 `:root, [data-family]` 同时声明；可选一段宿主变量回退块（嵌入式目标用）。
 - `skills/design-studio/references/fundamentals/color.md`：Radix 12 级角色映射作为默认语义层；DTCG 颜色对象（`colorSpace` + `components` + `alpha`，可选 6 位 `hex` 回退）；OKLCH 的 L 取 0–1 而非百分比；导出器自选色域映射，sRGB 回退要核对；APCA 与 WCAG 2 并列报告、不互相替代。
 - `skills/design-studio/references/disciplines/motion-tokens.md`：DTCG 有 `duration`、`cubicBezier`、`transition`（三字段必填）而无 spring；弹簧进 `$extensions` 或成对 number；DESIGN.md 没有动效词汇。
@@ -100,3 +100,4 @@
 - 2026-09-27 重写：由旧分析 07 迁入并全文重写。更正“Resolver 仍在演进”与“`$schema` 属于 token 文件规范”两处错误；新增 Color / Resolver 模块、族 × 模式的正交组织法、工具支持现状、DESIGN.md 规范全文与 CLI 实测（export 损失、lint 两个漏检反例）、PHILOSOPHY、托管存储与宿主变量互通、CSS 作用域实测；删除“易腐与耐久”“对最终 skill 的影响”等仪式性小节。
 - 2026-11-01 复核：结论 5 的工具版本更新；新增结论 13（DESIGN.md 穿插 yaml 块）、14（托管存储与组件库系统文件的一手核实）、15（`light-dark()` 的回退）；三条未决问题更新。
 - 2026-11-16 复核：新增结论 16（Claude Design 迁移、DESIGN.md 0.4.1 未发布、A2UI 去主题、工具版本）。
+- 2026-11-30 更新：结论 16 改写 Claude Design 的关闭方式（原文 2026-11-16 当天改版，不是关闭后只读）与 DESIGN.md 主干的四个合并；结论 5 的工具版本更新；DESIGN.md 模板的章节顺序随主干规范。

@@ -5,6 +5,8 @@
 
 **Design read.** Reading this as <kind of thing> for <audience>: <two or three qualities>;
 <convention or novelty, and why>. Mode: <full | piece | redesign | ...>. Effort: <quick | standard | deep>.
+Posture (native or multi-platform targets; otherwise delete): <native | branded-native | custom shell>,
+decided by <user | author, assumed>.
 
 **Referent.** <One specific referent: a real object, place, publication or instrument from the
 audience's world, and the quality to take from it. Shape: "Like <specific thing>: <quality to take>,

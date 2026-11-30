@@ -16,7 +16,7 @@ what the files below show, against the brief and the contract (fresh) or the han
 | --- | --- |
 | `.design/PRODUCT.md` | who uses it, their jobs, targets, constraints |
 | `.design/brief.md` | the design read, referent, scene, "X, not Y" attributes |
-| `.design/surfaces/<surface>.md` | the contract: thesis, own-world, story, first viewport, form, finish line |
+| `.design/surfaces/<surface>.md` | the contract: thesis, own-world, story, first viewport, form, finish line. A line tagged `(user)` is the user's decision: a finding against it is for the user to decide, never a fix to apply |
 | `.design/brand/strategy.md` | brand work: replaces the surface contract; the tests in `<skills path>/design-studio/references/disciplines/brand.md` section 4 are the finish line, judged on the rendered test sheet (a manifest row), not on the author's pass/fail record |
 | `<skills path>/critique-design/references/rubric.md` | floor, anchors, gate |
 | `<.design/system/DESIGN.md or the host's token file>` | only to check drift from the system; its prose is not evidence |

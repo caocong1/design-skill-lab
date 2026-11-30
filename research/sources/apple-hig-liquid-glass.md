@@ -120,11 +120,12 @@ Re-checked 2026-11-01
 - skills/design-studio/references/disciplines/brand.md: "Express brand colour in the content layer, not on controls" (fact 16).
 
 ## Not verified / open
+- 2026-11-30: the latest change-log dates of the Materials, Color, Layout, Typography, Scroll views and Branding pages (DocC JSON) are 2025-09-09, 2025-12-16, 2026-09-09, 2025-12-16, 2026-06-08 and 2026-09-09, all before the last read. Dates only; the pages were not re-read. The App Store Connect screenshot groups have new names (below).
 - Correction vs the previous version (2026-11-01): none; facts 33–35 added. Still open: the iOS 27 transparency slider range, and whether the `UIDesignRequiresCompatibility` compatibility mode persists for 26-SDK apps running on 27.
 - Apple publishes no blur radius, tint opacity or refraction numbers for Liquid Glass, and the only numeric rule is the 35% dimming layer. Any CSS numbers in the kit must be marked as an approximation.
 - The exact range of the iOS 27 transparency slider and its default position are not in the HIG. The only sources are the Newsroom and WWDC26 269, and the HIG Materials page has no 2026 update. A secondary report of an "ultra clear to fully tinted" range remains unverified.
 - It is not confirmed whether the HIG's "preferred look for Liquid Glass" setting and the iOS 27 slider are the same control.
-- Device point sizes are no longer in the HIG Layout page, and it is not verified where Apple now publishes them. App Store Connect screenshot sizes (for example 6.9" 1320×2868 px) exist but are pixel sizes, not point sizes.
+- Device point sizes are no longer in the HIG Layout page, and it is not verified where Apple now publishes them. App Store Connect screenshot sizes (for example 1320×2868 px for "iPhone with Dynamic Island (large display)", formerly the 6.9" group) exist but are pixel sizes, not point sizes.
 - The Figma and Sketch kit metrics (bar heights, glass insets, corner radii) were not read, because the kits need Figma or Sketch.
 - The 2026-09-09 Layout rewrite was compared only against the change log, not against an archived earlier version, so text removed beyond the specification tables was not checked.
 - `UIDesignRequiresCompatibility` is ignored "when you build for" the 27 releases. The doc does not say whether an app still built with the 26 SDK keeps compatibility mode when it runs on iOS 27.

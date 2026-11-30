@@ -133,7 +133,7 @@ everywhere.
 | `data-state` variants | widget parameters / states | view state | state hoisting | `@State` / `stateStyles` | `data` + `wx:if` |
 | transition token (duration and easing, or spring) | `AnimatedFoo`, curves, `SpringSimulation` | `withAnimation`, `.spring` | `animate*AsState`, `spring()` | `animateTo`, curves | `wx.createAnimation` / CSS transition |
 | bars in the frame | `Scaffold`, `NavigationBar`, `SafeArea` | `NavigationStack`, `TabView` | `Scaffold`, `NavigationBar`, `NavigationRail` | `Navigation`, `Tabs` / `HdsTabs` | `app.json` window and tabBar; custom nav placed with `wx.getMenuButtonBoundingClientRect()` |
-| content under a floating bar | `Scaffold(extendBody: true)` | system `TabView` (floats and minimises itself), `.safeAreaInset(edge:)` | `Scaffold` inner padding, `HorizontalFloatingToolbar` (material3 1.5 alpha) | `HdsTabs` floating style, `barOverlap(true)`, `expandSafeArea` | custom tabBar with `position: fixed` and bottom padding |
+| content under a floating bar | `Scaffold(extendBody: true)` | system `TabView` (floats and minimises itself), `.safeAreaInset(edge:)` | `Scaffold` inner padding, `HorizontalFloatingToolbar` (material3 1.5.0; [android](../platforms/android.md)) | `HdsTabs` floating style, `barOverlap(true)`, `expandSafeArea` | custom tabBar with `position: fixed` and bottom padding |
 | system material role | `BackdropFilter` (an approximation; no platform glass) | `.glassEffect()` on the functional layer, `.regularMaterial` in the content layer | tonal `surfaceContainer*` roles | `systemMaterial` / `hdsMaterial` levels | an opaque fill |
 
 Where the platform has a system component (navigation bar, tab bar, sheet, date picker, switch,
