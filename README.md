@@ -98,7 +98,7 @@ python "$env:USERPROFILE\.codex\skills\design-studio\scripts\feedback_status.py"
 
 **迭代用语**：`bolder`、`quieter`、`distill`、`harden`、`clarify`、`typeset`、`recompose`、`colorize`、`streamline`、`delight`。一个词对应一种改法，其余不动。比如"标题区 typeset 一下"。
 
-维护本仓库用的 `iterate-design-lab`（0.4.1）在 `.claude/skills/`，只在本仓库里可用，不随插件安装。
+在本仓库打开 Codex 后可显式调用 `$design-skill-lab:iterate-design-lab`（0.5.0）。[Codex 入口](.agents/skills/iterate-design-lab/SKILL.md) 与 Claude Code 共用[维护流程](.claude/skills/iterate-design-lab/SKILL.md)。
 
 ### 角色：设计师，不是前端工程师
 
@@ -178,6 +178,9 @@ python "$env:USERPROFILE\.codex\skills\design-studio\scripts\feedback_status.py"
 - 各轮结果在 `evals/runs/` 和站点的[套件页](https://caocong1.github.io/design-skill-lab/skills/)，汇总写进 `research/field/`，输了也照样公布。方法见 `evals/README.md`，评审规则见 `evals/judging.md`。
 
 ## 使用反馈与自我迭代
+
+- 改进设计套件时说「用 `$design-skill-lab:iterate-design-lab` 的 `evolve` 模式，从已有反馈选一个问题，验证候选改动」。涉及设计判断时，它会在相同条件下比较旧版和候选，再用独立案例检查是否引入退步。
+- 改进维护流程时说「用 `$design-skill-lab:iterate-design-lab` 的 `self-iterate` 模式，复盘最近一次维护误判」。它会重放历史任务，比较两版的实际处置，把采纳、否决或待补证的理由记入 `feedback/log.md`。
 
 套件在本地项目里使用时，如果 agent 能解析到本仓库的 `feedback/inbox/`（符号链接安装时可以），就会静默记下被纠正、指引出错、流程别扭、能力缺口和偏好，宿主项目只按形态描述，不写名字。`scripts/collect-feedback.py` 把它们聚合成 `feedback/report.md`；`iterate-design-lab` 的 evolve 模式分级消化。`scripts/evolve.sh` 可以挂 launchd 每周跑，但无人值守时只在 `evolve/<日期>` 分支上写提案和措辞修正，等主人合并。拷贝安装和插件安装解析不到 inbox，采集默认是关着的。三条路：设 `DESIGN_SKILL_LAB_INBOX` 指向一个已存在的文件夹（本仓库的 `feedback/inbox/`，或任意文件夹，之后 `--import`）；直接问 agent"反馈采集开着吗"，它跑 `feedback_status.py` 回答；或让它把复盘写成未提交的草稿，再用 `scripts/collect-feedback.py --import` 收进来。约定见 `feedback/README.md`。
 

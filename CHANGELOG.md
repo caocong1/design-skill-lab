@@ -12,6 +12,11 @@
 
 各 skill 的当前版本记录在对应 `SKILL.md` frontmatter 的 `metadata.version`；逐来源的抓取日期与复核期限见 `research/INDEX.md`（0.8.0 之前是 `analysis/SOURCE_INDEX.md`，已随 `analysis/` 删除）。下面旧版本条目里提到的路径保持原样，是当时的路径。
 
+## iterate-design-lab [0.5.0] - 2026-12-01
+
+- 增加仓库内的 Codex 调用入口，复用 Claude Code 维护流程。
+- 引入 ai-agent-skill-lab 的基线对照、独立案例验收与否决记录。在 `evolve` 中比较设计输出，在新增的 `self-iterate` 中比较维护者对同一任务的实际处置。两个模式均沿用现有反馈日志与提案表。
+
 ## [0.22.0] - 2026-11-30
 
 处理剩下的提案：4 条全部或部分实施（P14、P16–P18），1 条实测后关闭（P10），2 条不做或保持现状（P20、P21），新增 P22。P3、P4、P5、P19 保留。MINOR：`capture.mjs` 有新参数，新增一个打包脚本；模式名、交付物、产出目录与 reference 路径都不变。

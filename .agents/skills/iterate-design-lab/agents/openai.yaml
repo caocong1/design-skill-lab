@@ -1,0 +1,6 @@
+interface:
+  display_name: "Iterate Design Lab"
+  short_description: "Evaluate and improve the design suite and its maintainer"
+  default_prompt: "用 $design-skill-lab:iterate-design-lab 根据仓库中的反馈和评测记录迭代一轮。"
+policy:
+  allow_implicit_invocation: false

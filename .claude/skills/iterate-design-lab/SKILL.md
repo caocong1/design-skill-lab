@@ -1,9 +1,9 @@
 ---
 name: iterate-design-lab
-description: "Maintain this lab (the design-skill-lab repository): add or fix catalogue resources, run the link check, refresh catalogue thumbnails, add or re-review a research source, digest usage feedback into skill changes (evolve), run an eval round, cut a release. Repo-local and invoked by the owner. Not for: design work in any project (use design-studio), design reviews (critique-design) or building a design in code (implement-design)."
+description: "Maintain the design-skill-lab repository. Improve the shipped design skills from field feedback (evolve), improve this maintainer skill from past maintenance decisions (self-iterate), maintain catalogue and research evidence, run evals or cut a release. Repo-local and invoked by the owner. Not for: design work (design-studio), design reviews (critique-design) or building a design in code (implement-design)."
 disable-model-invocation: true
 metadata:
-  version: 0.4.1
+  version: 0.5.0
   short-description: Maintain this lab
 ---
 
@@ -11,6 +11,12 @@ metadata:
 
 The maintenance counterpart of the shipped suite (`skills/`). Pick a mode, run its steps, finish with the
 Definition of Done. Scripts do the mechanical work; this file says which one and when.
+
+Start at the design-skill-lab checkout. Check `git status --short`, recent decisions in `feedback/log.md` and
+open items in `feedback/proposals.md`. Resume an unfinished round from its recorded evidence. Leave unrelated
+work intact and report overlapping edits before changing those files. For an open-ended iteration, pick one
+documented problem within the requested scope. An empty inbox can still leave a prior proposal or failed eval
+to investigate. If no evidence supports an edit, record what observation would warrant another round.
 
 ## The lab in one table
 
@@ -83,7 +89,8 @@ Ground rules:
    pinned repo commits first), write `research/sources/<id>.md` with the header block, `## Key facts` (exact
    numbers and rules with the URL fragment), `## What it changes for the skills`, `## Not verified / open`.
    Paraphrase; never mirror. A new version of a source gets a new id and `superseded_by` on the old one.
-2. Edit the skill references it changes and add the id to their frontmatter `sources:`; set `reviewed` and
+2. Edit the skill references it changes and add the id to their frontmatter `sources:`; test any change in
+   design decisions with the paired replay below. Set `reviewed` and
    `review_by` (+90 days perishable, +365 durable). Update the `research/topics/` file whose conclusion moved.
 3. `python3 scripts/build-research-index.py`, a line in `research/log.md`, gates.
 4. Re-review (a `review_by` passed, so gates fail): re-fetch, correct the digest and say what changed, move
@@ -100,19 +107,49 @@ Feedback arrives in `feedback/inbox/` per `skills/design-studio/references/feedb
 1. `scripts/collect-feedback.py`; read `feedback/report.md`, then every raw entry (the entries are the evidence).
 2. Cluster by root cause, not by skill. An entry that repeats a "won't fix" in `feedback/log.md` is archived with a
    pointer to it.
-3. Tier each cluster. **A**: misleading wording, factual errors, dead paths, two files contradicting each other;
-   apply. **B**: new guidance inside an existing section or reference; apply interactively and list it in the
-   summary so the owner can veto. **C**: new sections, references, modes or skills, contract changes, conflicting
-   entries, a lone nit or preference; write to `feedback/proposals.md` with evidence and a concrete plan.
-4. Apply A/B in the file that owns the rule; stay inside the line budgets; judge the version bump (release).
-5. Append one section to `feedback/log.md` (date, entries, per-cluster action), then
-   `scripts/collect-feedback.py --archive`, gates.
+3. Tier each cluster. **A** covers misleading wording, factual errors, dead paths and contradictions.
+   **B** covers new guidance inside an existing section or reference. Test it interactively and report the decision.
+   **C** covers new sections, references, modes or skills, contract changes, conflicting entries and lone preferences.
+   Record C proposals in `feedback/proposals.md` with evidence and a concrete plan.
+4. Fix verifiable A errors against the source or command. For a change to design, routing or review decisions,
+   run the paired replay below before adopting it in the owning skill. Observe the line budget and release rules.
+5. Append the date, evidence and decision for each cluster to `feedback/log.md`. Use
+   `scripts/collect-feedback.py --archive` once every entry currently in the inbox is accounted for, then run gates.
 6. Unattended runs are `scripts/evolve.sh` (launchd: `scripts/com.design-skill-lab.evolve.plist`): proposals and
    Tier A only, on an `evolve/<date>` branch (built in a temporary worktree) that the owner reviews. While one is
    unmerged, a run does nothing. Check it with `scripts/evolve.sh --dry-run`.
 
 Act only on logged evidence. Thin evidence (one minor entry) goes to proposals, not into a skill. A correction from
 the owner outweighs any inference.
+
+### self-iterate
+
+Use this mode when the maintenance procedure itself made a wrong decision or the owner asks to improve it.
+Reconstruct one maintenance task from a prior review, correction, commit or gate failure. For example, a
+reported fix might have passed structural checks while the original host failure was still reproducible.
+Record the task and the old decision. Keep this evidence in `feedback/log.md` or its original field note.
+The inbox accepts the three shipped skill names only. Compare the current version of this file with one
+candidate edit using the paired replay. Give each executor the request and pre-decision evidence as they stood
+at the time. Judge its actual triage, edits or commands in a scratch checkout. Keep expected decisions with the
+reviewer. Reserve a different maintenance incident for acceptance. Keep suite briefs for changes to design output.
+Apply an accepted edit to this canonical file, update its own version, README and skill-specific CHANGELOG entry.
+The unattended `scripts/evolve.sh` path only processes shipped-skill feedback. Finish the requested self-iteration
+after recording the decision. Start another round only for the next piece of evidence within the user's scope.
+
+### Paired replay for a behavioral change
+
+1. Before editing, record the target path and baseline revision, the failing task, the behavior to observe, the
+   preservation check, run count/budget and pass condition. Reserve an independent case the editor has not used
+   to choose the rule. A rewrite of the failing brief counts as the same case.
+2. Save the baseline output. Stage one addition, deletion or replacement in isolation. Run old and candidate
+   on the same inputs in fresh contexts with the same model, tools and budget. For design quality, compare
+   blind canonical renders and measured facts per `evals/judging.md`. For routing, use `evals/run_triggers.md`.
+   For maintenance, compare decision records and repository diffs. Re-run the pair on the reserved case.
+3. Keep the candidate only when it meets the predeclared improvement and preservation checks. Reject a flat
+   result or a regression and discard only this candidate. If evidence, budget or an independent case is missing, defer in
+   `feedback/proposals.md`. Log accepted, rejected and deferred outcomes in `feedback/log.md` with case IDs,
+   baseline and candidate versions or diff references, paired observations, and evidence needed to resume.
+   Keep the grader and stopping condition fixed throughout the round.
 
 ### eval
 

@@ -10,7 +10,7 @@
         ↓  scripts/collect-feedback.py
 聚合排序（feedback/report.md）
         ↓  iterate-design-lab 的 evolve 模式（交互式，或定时无人值守）
-分流：交互式 → Tier A/B 直接改 skill、升版本、写 CHANGELOG、跑 gates；Tier C 进提案
+分流：交互式 → 可核实的 Tier A 直接修，行为变化经新旧对照与独立案例复测后采纳；Tier C 进提案
       无人值守 → 只写提案和 Tier A 措辞修正，在 evolve/<日期> 分支上，等主人合并
         ↓
 条目归档到 feedback/archive/，处置记录写进 feedback/log.md
@@ -36,6 +36,7 @@
   `feedback/archive/YYYY-MM/`。
 - **消化**：分级策略写在 `.claude/skills/iterate-design-lab/SKILL.md` 的 evolve 模式。
   处置历史追加到 `feedback/log.md`；被否决的条目也记录原因，避免重复提出。
+- **维护者复盘**：用同一个 skill 的 `self-iterate` 模式回放维护任务。证据可直接引用旧提交、评测或处置记录，结论追加到 `feedback/log.md`；待取得独立案例的改动留在 `feedback/proposals.md`。
 - **自动化**：`scripts/evolve.sh` 是无头入口，可挂 launchd（示例
   `scripts/com.design-skill-lab.evolve.plist`）。
 
