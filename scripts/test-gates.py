@@ -225,6 +225,20 @@ def test_budget_counts_last_line():
     check('G4 counts a last line without a trailing newline', '151 body lines (budget 150' in out, out)
 
 
+def test_maintainer_body_budget():
+    t = fixture('maintainer-budget')
+    skill = t / '.claude/skills/iterate-design-lab/SKILL.md'
+    header = skill.read_text(encoding='utf-8').split('\n---\n', 1)[0] + '\n---\n'
+    skill.write_text(header + 'body line\n' * 150, encoding='utf-8')
+    code, out = run(t, 'scripts/gates.py', 'G4')
+    check('G4 accepts a 150-line repo-local maintenance skill', code == 0, out)
+    with skill.open('a', encoding='utf-8') as f:
+        f.write('one line over\n')
+    code, out = run(t, 'scripts/gates.py', 'G4')
+    check('G4 stops the 151st maintenance-skill body line', code != 0 and
+          '.claude/skills/iterate-design-lab/SKILL.md: 151 body lines (budget 150' in out, out)
+
+
 # ---------------------------------------------------------------- gates.py G7 G8 G9
 def test_readme_versions():
     t = fixture('g7')

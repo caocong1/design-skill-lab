@@ -98,7 +98,7 @@ python "$env:USERPROFILE\.codex\skills\design-studio\scripts\feedback_status.py"
 
 **迭代用语**：`bolder`、`quieter`、`distill`、`harden`、`clarify`、`typeset`、`recompose`、`colorize`、`streamline`、`delight`。一个词对应一种改法，其余不动。比如"标题区 typeset 一下"。
 
-在本仓库打开 Codex 后可显式调用 `$design-skill-lab:iterate-design-lab`（0.5.0）。[Codex 入口](.agents/skills/iterate-design-lab/SKILL.md) 与 Claude Code 共用[维护流程](.claude/skills/iterate-design-lab/SKILL.md)。
+在本仓库打开 Codex 后可显式调用 `$design-skill-lab:iterate-design-lab`（0.5.1）。[Codex 入口](.agents/skills/iterate-design-lab/SKILL.md) 与 Claude Code 共用[维护流程](.claude/skills/iterate-design-lab/SKILL.md)。
 
 ### 角色：设计师，不是前端工程师
 
@@ -289,7 +289,7 @@ scripts/pack-skills.py                       # 打单个 skill 的上传包到 d
 按改动类型：
 
 - **加资源**：写进 `catalog/resources.jsonl`（必须有 `zh`）→ `check-links.py --ids` → `npm run shoot -- --ids` → `build-catalog.py` → 闸门。
-- **改 skill**：守住行数预算（SKILL.md 只数正文、不含 frontmatter：design-studio 200 行，另外两个 150 行；reference 按整份文件 300 行）；reference 的 frontmatter 写好来源和复核期限；一条规则只在一个文件里写。
+- **改 skill**：SKILL.md 的预算只数正文，design-studio 上限 200 行，其余技能含仓库维护技能上限 150 行。每篇 reference 全文上限 300 行，frontmatter 写好来源和复核期限。一条规则只在一个文件里写。
 - **改站点**：`docs/` 里的目录数字只能由 `build-catalog.py` 写进 `<!-- gen:* -->` 区块；跑 `npm run smoke`；GitHub Pages 从 `main:/docs` 发布，Pages 构建显示 `built` 才算上线。
 - **复核来源**：更新 `research/sources/<id>.md` 的 `fetched` / `review_by`，同步引用它的 reference，重建 INDEX，在 `research/log.md` 记一笔。
 - **发版**：每次非琐碎提交都当场判断要不要升版本，一个闭环一个版本；suite 版本在 `skills/design-studio/SKILL.md`、本 README、`CHANGELOG.md` 顶部条目和 `.claude-plugin/` 两个清单里保持一致（闸门 G7）。

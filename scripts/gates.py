@@ -227,7 +227,7 @@ def g2_thumbs():
 # ---------------------------------------------------------------- G4 skills
 SHIPPED = sorted(p for p in (ROOT / 'skills').iterdir() if (p / 'SKILL.md').is_file())
 LOCAL = sorted(p for p in (ROOT / '.claude/skills').glob('*') if (p / 'SKILL.md').is_file())
-BUDGET = {'design-studio': 200, 'iterate-design-lab': 200}     # SKILL.md lines; others 150
+BUDGET = {'design-studio': 200}     # SKILL.md body lines; others 150
 REF_BUDGET = 300
 MAX_REVIEW_DAYS = 366          # as for research sources: +90 perishable, +365 durable
 REMOVED_SKILLS = ('explore-design-directions', 'find-design-inspiration', 'design-product-ui',
