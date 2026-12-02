@@ -425,6 +425,57 @@ const core = await import(`file://${join(S, 'lib/capture-core.mjs')}`);
     own.every((r) => r.left && !r.clicked) && !div.clicked && !cookie.clicked && !cookie.left, JSON.stringify({ own, div, cookie }));
 }
 {
+  // Field captures: the component owns the fixed box; its shadow stylesheet can dwarf the visible banner.
+  const pg = await core.newPage(browser);
+  await pg.setContent(page('<h1>Store</h1><site-notice></site-notice><region-picker></region-picker>',
+    'site-notice,region-picker{position:fixed;inset:0}'));
+  await pg.evaluate(() => {
+    document.querySelector('site-notice').attachShadow({ mode: 'open' }).innerHTML =
+      '<style>' + '/* layout */'.repeat(400) + '</style><section style="position:absolute;bottom:0">Choose optional cookies <button>Reject</button></section>';
+    document.querySelector('region-picker').attachShadow({ mode: 'open' }).innerHTML =
+      '<style>.cookie-link{color:blue}</style><section role="dialog">Choose your region <button>Continue</button></section>';
+    document.addEventListener('click', () => { document.title = 'clicked'; });
+  });
+  const auto = () => core.dismissConsent(pg, { modals: false });
+  const shadow = await auto();
+  check('consent auto reads visible shadow copy, ignores stylesheet words and keeps the region picker',
+    shadow === 'removed:1' && await pg.locator('site-notice').count() === 0 && await pg.locator('region-picker button').isVisible()
+    && await pg.title() !== 'clicked', shadow);
+  await pg.setContent(page('<div id="notice">We use optional cookies</div><div id="closed-picker"></div>',
+    '#notice{position:fixed;bottom:0;width:100%}#closed-picker{position:fixed;inset:0;z-index:400;pointer-events:none}'));
+  const closed = await auto();
+  check('consent auto keeps a closed transparent menu wrapper when removing a banner',
+    closed === 'removed:1' && await pg.locator('#closed-picker').count() === 1, closed);
+
+  // Two simultaneous store modals: the marketing offer owns an email form, the region selector still owns the background lock.
+  await pg.setContent(page('<div role="dialog" aria-modal="true" id="store">Select your store <button>Continue</button></div>' +
+    '<div class="backdrop"></div><div role="dialog" aria-modal="true" id="offer"><p>Join our marketing emails</p><button>Sign up</button>' +
+    '<form hidden><input type="email"><button>Sign up</button></form></div>',
+    'body{overflow:hidden}[role=dialog],.backdrop{position:fixed;inset:0;z-index:20}.backdrop{z-index:10;background:#0008}'));
+  await pg.evaluate(() => document.addEventListener('click', () => { document.title = 'clicked'; }));
+  const offer = await auto();
+  check('consent auto removes an email offer without clicking and preserves the other dialog, its backdrop and scroll lock',
+    await pg.locator('#offer').count() === 0 && await pg.locator('#store button').isVisible() && await pg.locator('.backdrop').isVisible()
+    && await pg.evaluate(() => getComputedStyle(document.body).overflowY === 'hidden' && document.title !== 'clicked'), offer);
+  await pg.setContent(page('<dialog open><h2>Account settings</h2><input type="email"><label><input type="checkbox">Subscribe to marketing emails</label><button>Save</button></dialog>'));
+  check('consent auto keeps account settings with an optional mailing list checkbox', await auto() === 'none' && await pg.locator('dialog').isVisible());
+  await pg.setContent(page('<dialog open><h2>Create an account</h2><input type="email"><input type="password"><label><input type="checkbox">Marketing emails</label><button>Sign up</button></dialog>'));
+  check('consent auto keeps account registration with a marketing opt-in', await auto() === 'none' && await pg.locator('dialog').isVisible());
+
+  await pg.setContent(page('<div id="truste-consent-track"><button id="truste-consent-button">Accept All</button>' +
+    '<button id="truste-consent-required">Reject Optional</button></div><button class="uc-deny-button" id="deny">Deny order</button>'));
+  const trust = await auto();
+  check('consent auto prefers the known optional-cookie reject button over Accept All', trust.startsWith('clicked:Reject Optional'), trust);
+  await pg.setContent(page('<button class="uc-deny-button" id="deny">Deny order</button><aside id="usercentrics-cmp-ui"></aside>'));
+  await pg.evaluate(() => {
+    document.querySelector('aside').attachShadow({ mode: 'open' }).innerHTML =
+      '<div role="dialog" id="uc-main-dialog"><button class="uc-deny-button" id="deny">Deny cookies</button><button id="accept">Accept all</button></div>';
+  });
+  const uc = await auto();
+  check('consent auto targets the CMP shadow button even with a matching page button outside it', uc.startsWith('clicked:Deny cookies'), uc);
+  await pg.context().close();
+}
+{
   // An app served under *.localhost is local: --consent auto keeps its dialog and sends no write.
   const { spawn } = await import('node:child_process');
   const srv = file('app-server.mjs', `import http from 'node:http';

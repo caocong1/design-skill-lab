@@ -169,3 +169,24 @@
 | 方案项沿用了实验室的预设 `options-use-lab-presets`（major） | — | 已在 0.15.0 处置（`directions.md` §0 宿主事实先于示例、`seed.py` 的来源记录、`evals/options-preset-leak.md` 回归），条目当时没有归档，这次一并归档 |
 
 仍未验证：`--keep-animations`、`--forced-colors`、按视口的 `--above-fold` 和两道 lint 防御在宿主里的使用；两条没复现的 lint 缺陷在宿主自己的 Playwright 版本上是否就此消失；原生 macOS 的做法只来自一个宿主。
+
+## 2026-12-02 · 公开网站的截图弹窗（0.22.1）
+
+在 macOS、Chrome 158、Playwright 1.63.0 下，每站用全新匿名会话分别拍 `--consent keep` 与 `--consent auto`，视口 1280 × 800、DPR 1。AI 比对两张 PNG，并在实际截图时核对弹窗 DOM 和点击事件。下表是修复后的有效配对，20 张均为 `ok`。所有 `keep` 均无点击，报告省略 `consent`。两个计数是各自报告里 `writes[].count` 的和，含页面自己的分析请求及离页 beacon。
+
+| 公开页面 | keep → auto 的可见结果 | auto 的 consent | 写请求 keep / auto |
+| --- | --- | --- | --- |
+| [Acer 繁中](https://www.acer.com/tw-zh) | OneTrust 横幅消失，顶部地区提示保留；首层提供设置和接受，点击 `#onetrust-accept-btn-handler` | clicked:全部接受 removed:1 | 3 / 25 |
+| [Cookiebot](https://www.cookiebot.com/en/) | 首屏对话框消失，点击 `#CybotCookiebotDialogBodyButtonDecline` | clicked:Deny removed:1 | 3 / 3 |
+| [Didomi](https://www.didomi.io/) | 对话框消失，点击 `#didomi-notice-disagree-button` | clicked:I disagree removed:1 | 1 / 2 |
+| [华为消费者业务简中](https://consumer.huawei.com/cn/) | 自制的底部 Cookie 告知消失，零点击 | removed:1 | 5 / 5 |
+| [IKEA 英国](https://www.ikea.com/gb/en/) | Shadow DOM 中的自制横幅消失，零点击 | removed:1 | 6 / 6 |
+| [Jack Daniel’s](https://www.jackdaniels.com/en-us/) | 年龄验证、地区及空白生日输入框均保留，零点击 | removed:1 | 0 / 0 |
+| [Siemens 简中](https://www.siemens.com/zh-cn/) | 中文隐私弹窗消失，点击 Usercentrics 的 `data-testid=uc-deny-all-button` | clicked:拒绝Cookies removed:1 | 7 / 12 |
+| [TrustArc](https://trustarc.com/) | 横幅消失，点击 `#truste-consent-required` | clicked:Reject Optional | 16 / 17 |
+| [Usercentrics](https://usercentrics.com/) | 遮挡首屏的隐私弹窗消失，点击 CMP 内的 `.uc-deny-button` | clicked:Deny removed:1 | 5 / 7 |
+| [YETI](https://www.yeti.com/) | 叠在地区选择器上的邮件订阅框消失，地区选择器保留，零点击 | removed:2 | 72 / 73 |
+
+6 次点击均命中已知 CMP 控件，零登录、零表单提交。框架根节点也计入 `removed`，因此按画面与目标节点判断对话框去留。两次独立访问的写请求量会波动，无法把差额逐笔归因给点击。Acer 有一次导航超时，按原参数重试；IKEA 有一次截图时尚无横幅，有效配对的两臂均用相同的 `--ready '#consent-banner-description'`。
+
+分级 A。基线 `55475cd` 在有拒绝按钮时点了 TrustArc 的接受，另一种 Usercentrics 结构只删根节点。IKEA 的样式表被计入文案长度，横幅漏删；修正后复测时又发现清理把 14 个透明、点击穿透的关闭菜单当作遮罩。YETI 的订阅框被普通对话框保护条件拦下。7 个离线用例在基线上 5 败、2 过，修复后全过，覆盖其他对话框的滚动锁、注册和账户设置中的可选邮件订阅。抽样只覆盖当日站点实际展示的配置；Quantcast 首页探查时没有呈现可核对的 CMP。

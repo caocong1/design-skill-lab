@@ -12,6 +12,12 @@
 
 各 skill 的当前版本记录在对应 `SKILL.md` frontmatter 的 `metadata.version`；逐来源的抓取日期与复核期限见 `research/INDEX.md`（0.8.0 之前是 `analysis/SOURCE_INDEX.md`，已随 `analysis/` 删除）。下面旧版本条目里提到的路径保持原样，是当时的路径。
 
+## [0.22.1] - 2026-12-02
+
+- `capture.mjs --consent auto` 在 Shadow DOM 中按可见文案识别横幅。清理时保留透明、可点击穿透的菜单外壳，以及仍在显示的普通对话框和滚动锁。
+- 邮件营销订阅框可以直接移除。TrustArc 和 Usercentrics 的两种实站按钮结构有了限定在 CMP 内的拒绝选择器。帮助和渲染参考同步说明了邮件订阅与普通对话框的处理。
+- 10 个公开网站的成对截图观察、实际点击及写请求计数见 [反馈日志](feedback/log.md)。`test-skill-scripts.mjs` 用离线 DOM 夹具覆盖这些结构。
+
 ## iterate-design-lab [0.5.0] - 2026-12-01
 
 - 增加仓库内的 Codex 调用入口，复用 Claude Code 维护流程。

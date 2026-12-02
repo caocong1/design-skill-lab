@@ -139,9 +139,9 @@ Each was hit in real runs; the first two were re-verified on Chrome 153.
 - **Read-only.** Against shared servers a capture navigates and reads; no step submits, deletes or
   changes data. Capture your own app on a public host (staging, production) with `--consent keep`;
   a run with a login (`--storage-state`, `--login-script`) keeps everything by default. Without one,
-  `auto` clicks only known consent tools' buttons, but removes overlays it takes
-  for consent or newsletter prompts by their words (同意, 隐私, 订阅), and dialogs that name cookies:
-  a state under review can be gone from the image. Never use `--consent dismiss` on your own app: it
+  `auto` clicks known consent tools' buttons and removes cookie overlays and newsletter offers.
+  An email signup dialog can disappear while an age or region selector stays in view. Check the
+  report's `consent` and `writes` alongside the image. Never use `--consent dismiss` on your own app: it
   clicks buttons in any dialog, on local hosts too, which can send a write.
 - **Loading a page writes too.** Captures and lint runs execute the app's own scripts: autosave,
   playback progress on `pagehide`, "last seen", analytics. `capture.mjs` lists every request other

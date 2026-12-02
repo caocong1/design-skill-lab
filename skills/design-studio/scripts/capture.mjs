@@ -30,8 +30,8 @@
 //   --login-script file    module whose default export async (page, {base}) logs in once; its session is reused
 //   --build-stamp text     fail any capture whose HTML does not contain this text (proves the build is the new one)
 //   --consent auto|dismiss|keep   auto (default): on a public host, click only the buttons of known consent tools, remove
-//                          other consent overlays and newsletter prompts, and leave dialogs that do not name
-//                          cookies, GDPR, CCPA or tracking technologies; dismiss: on any host, also click away or
+//                          other consent overlays and newsletter prompts (including email signup dialogs), and
+//                          keep ordinary dialogs such as age or region selection; dismiss: on any host, also click away or
 //                          remove dialogs and promo modals, which can send writes; keep: touch nothing (your own
 //                          app on staging or production). Under auto, a run with --storage-state or --login-script
 //                          (or the routes file's) is your own app and keeps everything, and so do local hosts: file:,

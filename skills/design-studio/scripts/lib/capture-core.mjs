@@ -207,6 +207,7 @@ const CMP_REJECT = [
   '.qc-cmp2-summary-buttons button[mode="secondary"]', '[data-testid="uc-deny-all-button"]', '.osano-cm-denyAll',
   '.cky-btn-reject', '.iubenda-cs-reject-btn', '.cm-btn-decline', '.cmplz-deny', '.cc-deny',
   '.govuk-cookie-banner button[value="reject"]', '#shopify-pc__banner__btn-decline', '[data-cookiebanner="reject_button"]',
+  '#truste-consent-track #truste-consent-required', '#usercentrics-cmp-ui #uc-main-dialog button.uc-deny-button',
 ];
 const CMP_ACCEPT = [
   '#onetrust-accept-btn-handler', '#CybotCookiebotDialogBodyLevelButtonLevelOptinAllowAll', '#CybotCookiebotDialogBodyButtonAccept',
@@ -233,8 +234,7 @@ const CMP_ROOTS = [
 // A modal is a dialog by markup, or by look: a full-viewport scrim dims the page and the topmost thing at the
 // viewport centre sits in a fixed layer.
 // {modals: false} skips step 2: a button found by its words may belong to the app and send a write, so only known
-// CMP buttons are clicked, and consent overlays and newsletter prompts are removed. A dialog stays unless it names
-// cookies, GDPR, CCPA or tracking technologies: on your own app it is a state under review.
+// CMP buttons are clicked. Cookie and email-subscription prompts are removed; other dialogs keep their backdrop.
 // Returns what it did, e.g. 'clicked:Reject all removed:2', or 'none'.
 export async function dismissConsent(page, { modals = true } = {}) {
   const done = [];
@@ -282,8 +282,7 @@ async function clickFirst(frame, selectors) {
 
 // Runs in the page. {click:true}: click the best button of the first consent overlay or modal, return its label.
 // {click:false}: remove CMP roots, ad slots, consent overlays, modals (+ backdrops); return how many were removed.
-// {modals:false}: a dialog by markup (or a layer holding one) counts only when it matches COOKIE, and no modal by
-// look is sought.
+// {modals:false}: a dialog needs cookie or email-offer evidence. No modal by look is sought.
 function SWEEP({ click, roots, ads, after, modals = true }) {
   const vw = innerWidth, vh = innerHeight;
   const STRONG = /cookie|consent|gdpr|ccpa|tracking technolog|个人信息|使用\s*cookie/i;
@@ -297,7 +296,19 @@ function SWEEP({ click, roots, ads, after, modals = true }) {
   const EMAIL = 'input[type=email], input[name*=mail i], input[placeholder*=mail i], input[placeholder*=邮箱]';
   const all = [];
   (function walk(root) { for (const e of root.querySelectorAll('*')) { all.push(e); if (e.shadowRoot) walk(e.shadowRoot); } })(document);
-  const textOf = (e) => ((e.innerText || '') + ' ' + (e.shadowRoot ? e.shadowRoot.textContent : '')).replace(/\s+/g, ' ').trim();
+  // A shadow host can have no innerText at all. Count rendered copy, not a component's stylesheet.
+  const textOf = (e) => {
+    if (!e.shadowRoot) return (e.innerText || '').replace(/\s+/g, ' ').trim();
+    return Array.from(e.shadowRoot.childNodes, (child) => {
+      if (child.nodeType === Node.TEXT_NODE) return child.textContent;
+      if (child.nodeType !== Node.ELEMENT_NODE || child.matches('style,script,template') || getComputedStyle(child).display === 'none') return '';
+      return textOf(child);
+    }).join(' ').replace(/\s+/g, ' ').trim();
+  };
+  const emailOffer = (dialog) => dialog.querySelector(EMAIL) && !dialog.querySelector('input[type=password]')
+    && /newsletter|marketing e-?mails?|邮件订阅|電子報/i.test(textOf(dialog))
+    && [...dialog.querySelectorAll('button,[role=button],input[type=submit]')].some((b) =>
+      /^(subscribe|sign (me )?up|join( now)?|订阅|訂閱)$/i.test((b.innerText || b.value || '').trim()));
   const overlays = [], scrims = [];
   let kept = false; // a dialog left in place keeps its backdrop
   const alpha = (c) => (c.startsWith('rgba') ? Number(c.match(/[\d.]+/g)[3]) : c.startsWith('rgb') ? 1 : 0);
@@ -316,7 +327,14 @@ function SWEEP({ click, roots, ads, after, modals = true }) {
     const area = (Math.min(r.right, vw) - Math.max(r.left, 0)) * (Math.min(r.bottom, vh) - Math.max(r.top, 0)) / (vw * vh);
     const text = textOf(e);
     const strong = STRONG.test(text) && text.length < 3000;
-    if (!modals && !(strong && COOKIE.test(text)) && (e.matches(DIALOG) || e.closest(DIALOG) || e.querySelector(DIALOG))) { kept = true; continue; }
+    let mailDialog = false;
+    if (!modals && !(strong && COOKIE.test(text))) {
+      const dialogs = [e.closest(DIALOG), ...e.querySelectorAll(DIALOG), ...(e.shadowRoot?.querySelectorAll(DIALOG) || [])].filter(Boolean);
+      if (dialogs.length) {
+        mailDialog = dialogs.every(emailOffer);
+        if (!mailDialog) { kept = true; continue; }
+      }
+    }
     const weak = WEAK.test(text) && text.length < 1500 && area > 0.2;
     const header = r.top <= 2 && r.height < 160 && !strong;
     // banner along the top or bottom edge (or floating up to 32px off it: getstark.co), box clear of both sides,
@@ -327,10 +345,12 @@ function SWEEP({ click, roots, ads, after, modals = true }) {
     // Newsletter prompt, any shape. It stacks above the page and has no h1; a fixed hero with an email
     // signup (github.com: z-index 0, holds the h1) is page content.
     const signup = fixed && Number(cs.zIndex) > 0 && text.length < 1500 && area > 0.05 && !e.querySelector('h1') && e.querySelector(EMAIL);
-    const backdrop = area > 0.6 && !text && !e.querySelector('img,video,canvas,svg,picture') && Number(cs.zIndex) >= 10;
     const tint = alpha(cs.backgroundColor) * Number(cs.opacity);
-    if (fixed && area > 0.6 && ((tint > 0.05 && tint < 0.98) || (cs.backdropFilter || 'none') !== 'none')) scrims.push(e);
-    if (!header && ((shaped && (strong || weak)) || signup)) overlays.push({ e, kind: 'consent' });
+    const filter = (cs.backdropFilter || 'none') !== 'none';
+    const backdrop = area > 0.6 && !text && !e.querySelector('img,video,canvas,svg,picture') && Number(cs.zIndex) >= 10
+      && (cs.pointerEvents !== 'none' || tint > 0 || filter); // closed menu shells neither intercept nor paint
+    if (fixed && area > 0.6 && ((tint > 0.05 && tint < 0.98) || filter)) scrims.push(e);
+    if (!header && ((shaped && (strong || weak)) || signup || mailDialog)) overlays.push({ e, kind: 'consent' });
     else if (modal) overlays.push({ e, kind: 'modal' });
     else if (backdrop) overlays.push({ e, kind: 'backdrop' });
   }
@@ -376,7 +396,7 @@ function SWEEP({ click, roots, ads, after, modals = true }) {
     if (kind === 'backdrop' && (kept || !(n || after))) continue; // a lone full-screen layer is only removed after its dialog
     e.remove(); n++;
   }
-  if (n || after) {
+  if ((n || after) && !kept) {
     for (const el of [document.documentElement, document.body]) {
       if (!el) continue;
       el.removeAttribute('inert');
