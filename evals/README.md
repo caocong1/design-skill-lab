@@ -73,6 +73,7 @@ is the same in every arm and recorded, step 2).
 |---|---|
 | [tools/run_round.sh](tools/run_round.sh) | Steps 0-2 below, headless: prepares the work folders and skill copies, then runs every brief x arm as its own `claude -p --safe-mode` process. Keeps failed attempts as evidence, stops the queue at a usage limit (step 2), and keeps the machine awake. |
 | [render.mjs](render.mjs) | The canonical frames judges see. |
+| [tools/run_cost.py](tools/run_cost.py) | Collects cumulative cost and model usage from a design run's stream-json transcript into its run metadata (step 3). |
 | [tools/facts.mjs](tools/facts.mjs) | The measured facts judges are given. |
 | [tools/selftest.mjs](tools/selftest.mjs) | Runs every tool above and below on fixtures with known answers, with a stub `claude` (`npm run test:evals`); CI runs it. |
 | [tools/run_judges.sh](tools/run_judges.sh) | One fresh headless session per judge prompt, run inside the set's `packet/` folder, the only folder it can read; prompts and replies sit outside it. Accepts only complete replies and never re-judges a completed one. |
@@ -188,9 +189,17 @@ transcript for the other suite's path. A hit is an isolation breach: rerun that 
 ### 3. Collect
 
 Copy `$W/out` to `evals/runs/<date>/<brief>/<arm>/out/`, and `work/<brief>/<arm>.run.json` next to it as `run.json`.
-From the transcript, add what `aggregate.py` reads for cost: `tokens` (`input`, `cache_read`, `cache_creation`,
-`output`), `dollars` and `subagents` (how many were spawned). For a run not started by the script, write the whole
-file (start, end, `wall_seconds`, how the run `ended`, `reruns`).
+For a run started outside the runner, first create that JSON object with start, end, `wall_seconds`, `ended` and `reruns`.
+From the repository root, collect the cost for this design run after its transcript closes.
+
+```sh
+python3 evals/tools/run_cost.py "$EVAL_TMP/work/<brief>/<arm>.transcript.jsonl" "evals/runs/<date>/<brief>/<arm>/run.json"
+```
+
+The last `type: result` event carries cumulative totals, including when its origin is `task-notification`.
+The collector copies `total_cost_usd` to `dollars`, `modelUsage` to `model_usage`, and `subagent_stats` (including
+`spawned`) to `subagents`. It sums input, output, cached reads and cache creation across the models into `tokens`,
+plus thinking tokens when all models report them. Invalid input or a missing result exits with an error and preserves the existing file.
 
 Suite arms may also write feedback entries next to their skills copy: keep them under `<arm>/feedback/` as evidence;
 they are eval artefacts, not lab inbox entries.

@@ -12,6 +12,11 @@
 
 各 skill 的当前版本记录在对应 `SKILL.md` frontmatter 的 `metadata.version`；逐来源的抓取日期与复核期限见 `research/INDEX.md`（0.8.0 之前是 `analysis/SOURCE_INDEX.md`，已随 `analysis/` 删除）。下面旧版本条目里提到的路径保持原样，是当时的路径。
 
+## [0.23.0] - 2026-12-02
+
+- P19 完成。新增 `evals/tools/run_cost.py`，从设计运行的最后一个 result 收集累计费用和各模型用量，更新 `run.json`。时长和重试历史保留，收集失败保留原文件。
+- `evals/README.md` 收集步骤给出命令。`npm run test:evals` 使用双 result、多模型夹具验证读取、重跑、错误处理及进入汇总后的数字。
+
 ## [0.22.1] - 2026-12-02
 
 - `capture.mjs --consent auto` 在 Shadow DOM 中按可见文案识别横幅。清理时保留透明、可点击穿透的菜单外壳，以及仍在显示的普通对话框和滚动锁。

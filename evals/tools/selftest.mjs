@@ -64,6 +64,52 @@ const frames = [1, 2].map((i) => {
 check('render.mjs: infinite animations give the same frame on every render', () => frames[0] === frames[1]);
 check('render.mjs: render.json records the browser version', () => !!json(join(spin, 'r1/render.json')).browser);
 
+// ---- run_cost.py: a design transcript ends with cumulative session totals --------------------------------------
+const designTranscript = join(here, 'fixtures/design-cost.jsonl');
+const collectCost = (transcript, dest) => run('python3', [join(here, 'run_cost.py'), transcript, dest]);
+{
+  const dir = join(root, 'cost'), target = join(dir, 'run.json');
+  const fixture = designTranscript;
+  const lines = readFileSync(fixture, 'utf8').trim().split('\n');
+  const last = lines.map((l) => JSON.parse(l)).filter((e) => e.type === 'result').at(-1);
+  const meta = { brief: 'fixture', wall_seconds: 19, reruns: [{ attempt: 1 }], dollars: 0.41 };
+  write(target, meta);
+  const collect = (transcript, dest = target) => collectCost(transcript, dest);
+  const first = collect(fixture), saved = readFileSync(target, 'utf8'), data = json(target);
+  check('run_cost: only the last result counts, including a task-notification followed by other events',
+    () => first.status === 0 && data.dollars === last.total_cost_usd &&
+      JSON.stringify(data.model_usage) === JSON.stringify(last.modelUsage) &&
+      JSON.stringify(data.subagents) === JSON.stringify(last.subagent_stats));
+  check('run_cost: tokens include every model and both caches; timing and previous attempts survive',
+    () => data.tokens.input === 110 && data.tokens.output === 48 && data.tokens.cache_read === 50 &&
+      data.tokens.cache_creation === 8 && data.tokens.thinking === 12 && data.wall_seconds === 19 && data.reruns[0].attempt === 1);
+  check('run_cost: collecting the same transcript twice produces identical bytes',
+    () => collect(fixture).status === 0 && readFileSync(target, 'utf8') === saved);
+  const stream = join(dir, 'single.jsonl');
+  write(stream, '\n' + JSON.stringify({ type: 'result', total_cost_usd: 0, modelUsage: {},
+    subagent_stats: { spawned: 0 } }) + '\n');
+  check('run_cost: a single result with explicitly zero usage records zeros',
+    () => collect(stream).status === 0 && json(target).dollars === 0 && json(target).tokens.input === 0 && json(target).subagents.spawned === 0);
+  const zero = readFileSync(target, 'utf8');
+  const bad = [lines[0], lines[1] + '\n{"type":', lines[1] + '\n[]', lines[1] + '\n{"type":"result"}',
+    ...[{ total_cost_usd: -1 }, { modelUsage: [] }, { modelUsage: { m: { inputTokens: -1 } } },
+      { subagent_stats: null }, { subagent_stats: {} }].map((change) => JSON.stringify({ ...last, ...change }))];
+  check('run_cost: missing, incomplete or malformed evidence leaves the run byte-for-byte intact',
+    () => bad.every((contents) => {
+      write(stream, contents);
+      const result = collect(stream);
+      return result.status === 1 && !!result.stderr.trim() && !result.stderr.includes('Traceback') && readFileSync(target, 'utf8') === zero;
+    }));
+  write(stream, lines[1]);
+  check('run_cost: a result without optional thinking counts still gives the model token totals',
+    () => collect(stream).status === 0 && json(target).tokens.output === 15 && !('thinking' in json(target).tokens));
+  write(target, '[]\n');
+  const missing = join(dir, 'missing.json');
+  check('run_cost: invalid or missing run metadata and attempts to overwrite the transcript fail cleanly',
+    () => [target, missing, stream].every((dest) => collect(stream, dest).status === 1) &&
+      readFileSync(target, 'utf8') === '[]\n' && !existsSync(missing) && readFileSync(stream, 'utf8') === lines[1]);
+}
+
 // ---- aggregate.py on synthetic rounds --------------------------------------------------------------------------
 const DIMS = ['fit', 'hierarchy', 'identity', 'craft', 'typography', 'platform_a11y'];
 const BRIEFS = ['01-ops', '02-landing', '03-ios', '04-mini', '05-agent', '06-legacy'];
@@ -104,7 +150,12 @@ const threeSpec = (b, i) => ({
   arm: (a) => (i === 2 && a === 'no-skill' ? { render: 'error', source: 'arm-png' } : {}),
 });
 const three = round('three', threeSpec);
+const metered = collectCost(designTranscript, join(three, '01-ops/no-skill-s1/run.json'));
 const threeRun = aggregate(three, '--write'), r3 = results(three);
+check('aggregate: a collected design run includes cached inputs, output, total dollars and spawned agents', () => {
+  const cost = r3.briefs[0].arms['no-skill'].cost;
+  return metered.status === 0 && cost.input_tokens === 168 && cost.output_tokens === 48 && cost.usd === 1.27569 && cost.subagents === 2;
+});
 check('aggregate: a clean three-arm round exits 0 and writes results.json', () => threeRun.status === 0 && r3);
 check('aggregate: brief wins count the pairs an arm is in (three arms: 5 / 0 / 0)', () => r3.summary.arms['suite-0.8.0'].brief_wins === 5
   && r3.summary.arms['suite-0.7.0'].brief_wins === 0 && r3.summary.arms['no-skill'].brief_wins === 0);

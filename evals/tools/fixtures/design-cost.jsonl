@@ -1,0 +1,5 @@
+{"type":"system","subtype":"init"}
+{"type":"result","origin":"prompt","total_cost_usd":0.41,"modelUsage":{"design-model":{"inputTokens":70,"outputTokens":15,"cacheReadInputTokens":4,"cacheCreationInputTokens":2}},"subagent_stats":{"spawned":1,"completed":0}}
+{"type":"system","subtype":"task_notification"}
+{"type":"result","origin":"task-notification","total_cost_usd":1.27569,"usage":{"input_tokens":1,"output_tokens":2},"modelUsage":{"design-model":{"inputTokens":100,"outputTokens":40,"cacheReadInputTokens":20,"cacheCreationInputTokens":5,"thinkingTokens":10,"costUSD":1.12569},"helper-model":{"inputTokens":10,"outputTokens":8,"cacheReadInputTokens":30,"cacheCreationInputTokens":3,"thinkingTokens":2,"costUSD":0.15}},"subagent_stats":{"spawned":2,"completed":2,"failed":0,"max_depth":1,"by_type":{"general-purpose":2}}}
+{"type":"system","subtype":"status"}
