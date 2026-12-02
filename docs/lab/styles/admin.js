@@ -307,7 +307,9 @@
     burger.addEventListener('click', () => drawer(!side.classList.contains('open')));
     scrim.addEventListener('click', () => drawer(false));
 
-    el.addEventListener('click', (e) => {
+    // #app 会复用；委托给本次挂载的页面，切换风格时监听随页面一起移除。
+    const surface = el.querySelector('.ad-app');
+    surface.addEventListener('click', (e) => {
       const tw = e.target.closest('[data-toggle]');
       if (tw) { e.preventDefault(); ui.open = ui.open === tw.dataset.toggle ? '' : tw.dataset.toggle; chrome(ctx, ctx.view()); return; }
       const sec = e.target.closest('[data-sec]');
@@ -337,7 +339,7 @@
       if (pg && !pg.disabled) { ui.page = Number(pg.dataset.page); paint(); el.querySelector('#ad-view').scrollIntoView({ block: 'start', behavior: ctx.reduced ? 'auto' : 'smooth' }); return; }
       if (e.target.closest('[data-reset]')) { ui.page = 1; ctx.reset(); sync(); }
     });
-    el.addEventListener('keydown', (e) => {
+    surface.addEventListener('keydown', (e) => {
       const r = e.target.closest('.ad-rowlink');
       if (r && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); r.click(); }
     });

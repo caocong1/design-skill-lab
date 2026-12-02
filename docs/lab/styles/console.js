@@ -237,7 +237,7 @@
       el.querySelector(s).addEventListener(k === 'q' ? 'input' : 'change', (e) => ctx.set({ [k]: e.target.value }));
     });
     el.querySelector('#cc-reset').addEventListener('click', () => { ctx.reset(); sync(); });
-    el.addEventListener('click', (e) => {
+    el.querySelector('.cc-deck').addEventListener('click', (e) => {
       const d = e.target.closest('[data-domain]');
       if (d) {
         const dom = d.dataset.domain;

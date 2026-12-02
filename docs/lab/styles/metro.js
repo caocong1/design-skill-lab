@@ -215,7 +215,7 @@
       const t = sec ? el.querySelector(`#mt-sec-${sec}`) : el.querySelector('#mt-view');
       if (t) t.scrollIntoView({ block: 'start', behavior: ctx.reduced ? 'auto' : 'smooth' });
     };
-    el.addEventListener('click', (e) => {
+    el.querySelector('.mt-page').addEventListener('click', (e) => {
       const st = e.target.closest('[data-sec]');
       if (st) { e.stopPropagation(); go(st.dataset.domain, st.dataset.sec); return; }
       const d = e.target.closest('[data-domain]');

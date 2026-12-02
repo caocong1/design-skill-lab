@@ -184,14 +184,20 @@
     slamIn(el, ctx);
     // hover 抖动：用 JS 触发以重置动画。正在砸入的贴纸不抖——
     // 抖动会顶掉 animation 简写，抖完再把 st-slam 露出来就等于重播一遍。
-    el.addEventListener('mouseover', (e) => {
+    el.querySelector('.st-wall').addEventListener('mouseover', (e) => {
       const t = e.target.closest('.st-domain, .st-row, .st-skill, .st-bubble, .st-mini');
-      if (!t || t.dataset.wig || t.classList.contains('st-slam')) return;
+      if (!t || t.dataset.wig || t.classList.contains('st-await') || t.classList.contains('st-slam')) return;
+      // 在同一张贴纸的文字、数字和截图之间移动，不算再次进入贴纸。
+      if (e.relatedTarget instanceof Node && t.contains(e.relatedTarget)) return;
       t.dataset.wig = '1';
       t.classList.add('st-wig');
-      const done = () => { t.classList.remove('st-wig'); delete t.dataset.wig; clearTimeout(tid); };
+      const done = (event) => {
+        if (event && (event.target !== t || event.animationName !== 'st-wig')) return;
+        t.removeEventListener('animationend', done);
+        t.classList.remove('st-wig'); delete t.dataset.wig; clearTimeout(tid);
+      };
       const tid = setTimeout(done, 700);   // 只是兜底：标签页不可见时动画事件不会来
-      t.addEventListener('animationend', done, { once: true });
+      t.addEventListener('animationend', done);
     });
   }
   function slamIn(scope, ctx) {

@@ -78,6 +78,8 @@ jobs:
         run: npm run test:evals
       - name: Skill browser scripts regression tests (capture, lint, record)
         run: npm run test:scripts
+      - name: Lab interaction regression tests (motion and layout switching)
+        run: npm run test:lab
       - name: Site smoke test
         run: npm run smoke -- --json smoke-report.json
       - name: Keep the report

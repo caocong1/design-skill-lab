@@ -664,7 +664,7 @@ struct VOut { @builtin(position) pos: vec4<f32>, @location(0) col: vec3<f32>, @l
     el.querySelector('#is-close').addEventListener('click', () => hud.close());
     el.querySelector('#is-enter').addEventListener('click', () => { if (hud.near) hud.enter(hud.near); });
 
-    el.addEventListener('click', (e) => {
+    el.querySelector('.is-world').addEventListener('click', (e) => {
       const tab = e.target.closest('[data-tab]');
       if (tab) { const open = !el.querySelector('#is-panel').hidden && tab.classList.contains('on') && tab.closest('.is-menu'); if (open) hud.close(); else hud.open(tab.dataset.tab); return; }
       const d = e.target.closest('[data-domain]');
@@ -689,8 +689,9 @@ struct VOut { @builtin(position) pos: vec4<f32>, @location(0) col: vec3<f32>, @l
     };
     const ku = (e) => hud.keys.delete(e.key.toLowerCase());
     window.addEventListener('keydown', kd); window.addEventListener('keyup', ku);
-    window.addEventListener('blur', () => hud.keys.clear());
-    cleanup.push(() => { window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); });
+    const blur = () => hud.keys.clear();
+    window.addEventListener('blur', blur);
+    cleanup.push(() => { window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); window.removeEventListener('blur', blur); });
     // 触屏方向键
     el.querySelectorAll('[data-dir]').forEach((btn) => {
       const [x, z] = btn.dataset.dir.split(',').map(Number);

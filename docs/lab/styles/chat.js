@@ -193,7 +193,7 @@
     burger.addEventListener('click', () => drawer(!side.classList.contains('open')));
     scrim.addEventListener('click', () => drawer(false));
 
-    el.addEventListener('click', (e) => {
+    el.querySelector('.ai-app').addEventListener('click', (e) => {
       const d = e.target.closest('[data-domain]');
       if (d) {
         const to = d.dataset.domain;

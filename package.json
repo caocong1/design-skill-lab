@@ -7,6 +7,7 @@
   "scripts": {
     "shoot": "node scripts/shoot-catalog.mjs",
     "smoke": "node scripts/smoke-site.mjs",
+    "test:lab": "node scripts/test-lab-interactions.mjs",
     "test:evals": "node evals/tools/selftest.mjs",
     "test:scripts": "node scripts/test-skill-scripts.mjs"
   },

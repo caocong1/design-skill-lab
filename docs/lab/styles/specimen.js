@@ -198,11 +198,12 @@
     let paused = false;
     const iv = setInterval(() => { if (!paused) setGlyph(el, ctx, vi + 1); }, 2400);
     cleanup.push(() => clearInterval(iv));
-    el.addEventListener('mouseover', (e) => {
+    const surface = el.querySelector('.sp-sheet');
+    surface.addEventListener('mouseover', (e) => {
       const r = e.target.closest('[data-voice]');
       if (r) { paused = true; setGlyph(el, ctx, Number(r.dataset.voice)); }
     });
-    el.addEventListener('mouseout', (e) => { if (e.target.closest('[data-voice]')) paused = false; });
+    surface.addEventListener('mouseout', (e) => { if (e.target.closest('[data-voice]')) paused = false; });
   }
 
   /* ---- 绑定 -------------------------------------------------------------------- */
@@ -214,7 +215,7 @@
       el.querySelector(s).addEventListener(k === 'q' ? 'input' : 'change', (e) => ctx.set({ [k]: e.target.value }));
     });
     el.querySelector('#sp-reset').addEventListener('click', () => { ctx.reset(); sync(); });
-    el.addEventListener('click', (e) => {
+    el.querySelector('.sp-sheet').addEventListener('click', (e) => {
       const d = e.target.closest('[data-domain]');
       if (d) {
         const to = d.dataset.domain;

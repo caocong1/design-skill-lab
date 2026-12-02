@@ -232,6 +232,7 @@ package.json               固定版本的 Playwright 与 axe-core，只给仓�
 | `check-links.py` | 用 curl 验链，结果追加到 `catalog/observed.jsonl`；识别挑战页、停放域名、软 404；按主机串行 |
 | `shoot-catalog.mjs` | 缩略图：GitHub 仓库用社交卡，其余截图，截图失败或质检不过时退到 og:image（页面已被判定失效时不取，除非 `shot-overrides.json` 指定了图片），再退到排字卡；每次运行都复检已有文件 |
 | `smoke-site.mjs` | 站点冒烟测试：控制台无报错、axe 无严重问题、390 和 320 宽无横向溢出、图片与链接可达、搜索黄金用例、首页体积预算、旧链接跳转、生成区块与数据一致 |
+| `test-lab-interactions.mjs`（`npm run test:lab`） | 实验室交互回归：贴纸入场与悬停不重复触发、风格切换不遗留事件监听、后台排序与分页、字体 CDN 不可用时的手机布局和减少动效；CI 在 Linux 上跑 |
 | `build-research-index.py` | 校验来源头部并生成 `research/INDEX.md` |
 | `collect-feedback.py` · `evolve.sh` | 聚合反馈 · 无人值守的反馈消化（只出提案分支） |
 | `test-feedback-status.py` | skill 脚本 `feedback_status.py` 的自测：链接、拷贝、插件（cache 与 marketplaces 两种布局）、放在名为 plugins 的文件夹里的检出、环境变量（含与链接同时存在时的优先级、只读文件夹）各该怎么回答；CI 在 Linux 和 Windows 上跑 |

@@ -252,7 +252,7 @@
       el.querySelector('.cv-app').style.setProperty('--z', ui.zoom / 100);
       el.querySelector('#cv-zoom').textContent = `${ui.zoom}% ▾`;
     });
-    el.addEventListener('click', (e) => {
+    el.querySelector('.cv-app').addEventListener('click', (e) => {
       if (e.target.closest('[data-focus-q]')) { focusSearch(); return; }
       const tw = e.target.closest('[data-toggle]');
       if (tw) { ui.open = ui.open === tw.dataset.toggle ? '' : tw.dataset.toggle; props(ctx, ctx.view()); return; }
