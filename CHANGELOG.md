@@ -12,6 +12,12 @@
 
 各 skill 的当前版本记录在对应 `SKILL.md` frontmatter 的 `metadata.version`；逐来源的抓取日期与复核期限见 `research/INDEX.md`（0.8.0 之前是 `analysis/SOURCE_INDEX.md`，已随 `analysis/` 删除）。下面旧版本条目里提到的路径保持原样，是当时的路径。
 
+## [0.23.1] - 2026-12-12
+
+- 修复 P22。`capture.mjs --full` 拍摄手机和平板长页时保留触屏布局。`lib/capture-core.mjs` 按输入设备隔离浏览器，保持原视口和触点数。若截图后检测到触屏模拟丢失，该图标记为 `error`，整批退出码为 1。可去掉 `--full` 重拍视口。
+- `lint.mjs` 恢复首屏以下的触屏文字对比度实测，沿用桌面端 12,000 CSS px 的取样上限。此前只按 CSS 计算的叠层文字可能新报低对比度。README 及 `render-and-look.md`、`color.md`、`materials.md` 同步说明。
+- `scripts/test-skill-scripts.mjs` 检查整张 PNG 的首尾、触点数、桌面窄窗、登录复用、写请求、触屏模拟失效及对比度取样范围。对照结果见[反馈日志](feedback/log.md)。
+
 ## [0.23.0] - 2026-12-02
 
 - P19 完成。新增 `evals/tools/run_cost.py`，从设计运行的最后一个 result 收集累计费用和各模型用量，更新 `run.json`。时长和重试历史保留，收集失败保留原文件。

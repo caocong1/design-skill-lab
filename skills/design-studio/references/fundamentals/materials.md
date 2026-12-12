@@ -120,9 +120,9 @@ A token matrix cannot know what scrolls under the glass. Measure on the rendered
    a photo, in each theme.
 2. Run `node "$S/lint.mjs" "<file>?state=scrolled"` (`S`: SKILL.md > Tools; add `--dark`). It hides the
    text, samples the pixels under each line (text in a fixed bar included) and fails the line unless
-   90 % of them meet the minimum. Touch runs (a phone width, `--touch`, `--platform`) sample only the
-   first viewport at scroll 0, and text below keeps its computed ratio: the scrolled state must
-   bring glass that sits further down into the first viewport.
+   90 % of them meet the minimum. The [sampling limit](color.md#contrast-computed-never-estimated)
+   applies on touch and desktop. For a fixed bar, bring the intended backdrop under the bar in
+   the scrolled state. A single full-page screenshot shows only one backdrop there.
 3. Over photos and video, also take the extremes: capture with the bar's text set to
    `color: transparent`, read the lightest and darkest pixel inside each label's box, and run
    `python3 "$S/color_tools.py" contrast "<text>" "<lightest>" "<text>" "<darkest>"`. Both must

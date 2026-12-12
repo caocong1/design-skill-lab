@@ -43,11 +43,17 @@ export async function loadPlaywright() {
   return null;
 }
 
+const TABLET_TOUCH_POINTS = 5;
+
 // System Chrome first (real codecs, fewer bot flags), bundled Chromium second.
-export async function launch({ headless = true } = {}) {
+export async function launch({ headless = true, touchPoints = 0 } = {}) {
   const chromium = await loadPlaywright();
   if (!chromium) throw Object.assign(new Error('Playwright is not installed'), { code: 'NO_PLAYWRIGHT' });
   const args = ['--disable-blink-features=AutomationControlled', '--hide-scrollbars'];
+  // captureBeyondViewport resets emulated input to Blink's defaults while painting (Chrome 158, Chromium
+  // 153). Give this process touch defaults too: coarse (2), no hover (1), for both primary and any input.
+  if (touchPoints) args.push('--blink-settings=primaryPointerType=2,availablePointerTypes=2,' +
+    `primaryHoverType=1,availableHoverTypes=1,maxTouchPoints=${touchPoints}`);
   try {
     return await chromium.launch({ channel: 'chrome', headless, args });
   } catch (chromeErr) {
@@ -58,6 +64,24 @@ export async function launch({ headless = true } = {}) {
         `(${firstLine(bundledErr)}). Install Google Chrome, or run: npx playwright@${PLAYWRIGHT_VERSION} install chromium`);
     }
   }
+}
+
+// Blink defaults apply to a whole process. Keep navigator.maxTouchPoints stable too: Playwright's phone
+// starts with one, our tablet with five. Viewport-only shots can all share the usual desktop process.
+export async function launchForScreenshots(runs, { fullPage = true, login = false } = {}) {
+  const points = (run) => fullPage && run.touch ? (run.mobile ? 1 : TABLET_TOUCH_POINTS) : 0;
+  const modes = new Set(runs.map(points));
+  if (login) modes.add(0); // login always uses a mouse, even for a phone-only batch
+  const browsers = new Map();
+  const close = () => Promise.all([...browsers.values()].map((b) => b.close().catch(() => {})));
+  try {
+    for (const touchPoints of modes) browsers.set(touchPoints, await launch({ touchPoints }));
+  } catch (e) {
+    await close();
+    throw e;
+  }
+  const all = [...browsers.values()];
+  return { all, primary: browsers.get(0) || all[0], forRun: (run) => browsers.get(points(run)), close };
 }
 
 // ---------------------------------------------------------------- pages
@@ -105,7 +129,7 @@ export async function userAgent(browser, mobile = false) {
 
 // One page in its own fresh context. Mobile emulation (isMobile + touch) below 600 px.
 export async function newPage(browser, {
-  width = 1280, height = 800, dpr = 1, mobile = width < 600, colorScheme = 'light', reducedMotion = 'reduce',
+  width = 1280, height = 800, dpr = 1, mobile = width < 600, touch = mobile, colorScheme = 'light', reducedMotion = 'reduce',
   locale = 'en-US', timezoneId, storageState, block = false, forcedColors = 'none', recordVideo,
 } = {}) {
   const ctx = await browser.newContext({
@@ -115,6 +139,9 @@ export async function newPage(browser, {
   });
   if (block) await ctx.route(onHosts([...CMP_HOSTS, ...AD_HOSTS]), (route) => route.abort());
   const page = await ctx.newPage();
+  // Tablets keep the desktop user agent. Detaching the session would drop the emulation.
+  if (touch && !mobile) await (await ctx.newCDPSession(page)).send('Emulation.setTouchEmulationEnabled',
+    { enabled: true, maxTouchPoints: TABLET_TOUCH_POINTS });
   const nav = { status: null, headers: {}, url: null };
   NAV.set(page, nav);
   page.on('response', (r) => {

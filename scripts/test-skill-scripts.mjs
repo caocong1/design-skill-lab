@@ -103,6 +103,21 @@ const HERO_CSS = '.layer{position:absolute;left:0;top:0;width:100%;height:420px;
     r.report && rules(r.report, 'unnamed-control').length === 0, JSON.stringify(rules(r.report, 'unnamed-control')));
 }
 {
+  // Below the fold the computed white background hides a contrast failure on touch layouts only.
+  const t = file('touch-below.html', phone('<div style="height:900px"></div>' +
+    '<article><div class="layer"></div><p class="hero">Below the fold</p></article>' +
+    '<div style="height:12000px"></div><article><div class="layer"></div><p class="hero">Past the cap</p></article>',
+    HERO_CSS + 'article{position:relative}.layer{display:none}@media (pointer:coarse) and (hover:none){.layer{display:block}}'));
+  const both = lint(t, '--viewports', '390x600,820x600'), tablet = lint(t, '--touch', '--viewports', '820x600');
+  const measured = (r, run) => {
+    const c = rules(r.report, 'contrast');
+    return r.code === 1 && c.length === 1 && c[0].text === 'Below the fold' && /^1\.24 .*measured/.test(c[0].detail)
+      && c[0].runs.join() === run && r.report.runs.every((m) => m.measured === 1);
+  };
+  check('lint measures below-fold touch contrast on phones and tablets, isolates desktop and stops at 12000 px',
+    measured(both, '390 light') && measured(tablet, '820 light'), JSON.stringify([both.report?.findings, tablet.report?.findings]));
+}
+{
   // Touch at tablet widths gets a coarse pointer: (pointer: coarse) rules apply before the touch floor is judged.
   const tab = file('touch-tablet.html', phone('<p>Toolbar</p><button>Save</button> <button>Share</button>',
     'button{font:inherit;min-height:32px;padding:0 12px}@media (pointer: coarse){button{min-height:44px}}'));
@@ -485,6 +500,8 @@ http.createServer((req, res) => {
   if (req.method !== 'GET') { posts++; res.writeHead(204); return res.end(); }
   const send = (code, body) => { res.writeHead(code, { 'content-type': 'text/html; charset=utf-8' }); res.end(body); };
   if (req.url === '/posts') return send(200, String(posts));
+  if (req.url === '/session') return send(200, html('Session', '<h1>Orders</h1><div style="height:1300px"></div>' +
+    '<script>if (document.cookie.includes("signed=in")) navigator.sendBeacon("/seen");</script>'));
   if (req.url === '/archive') return send(200, html('Orders', '<h1>Orders</h1><p>Order 1001 paid</p><p>Order 1002 pending</p><dialog id="d"><p>Archive 3 orders?</p>' +
     '<button onclick="fetch(\\'/api/archive\\',{method:\\'POST\\'}).then(()=>d.close())">Continue</button></dialog><script>d.showModal()</script>'));
   if (req.url === '/banner') return send(200, html('Orders', '<h1>Orders</h1><p>Order 1001 paid</p><div style="position:fixed;left:0;right:0;bottom:0;height:90px;z-index:20;background:#eee">We use cookies to measure traffic. <button>OK</button></div>'));
@@ -523,6 +540,17 @@ http.createServer((req, res) => {
   check('capture "expect": "error": a designed 403 no-access route passes and is recorded; without it, or on a bot check, it fails',
     e.status === 1 && v.noaccess?.verdict === 'ok' && v.noaccess.expect === 'error' && /http 403/.test(v.noaccess.expected)
       && v['noaccess-plain']?.verdict === 'wall' && v.challenge?.verdict === 'wall', `${e.status} ${JSON.stringify(v)} ${e.stderr}`);
+  const login = file('login.mjs', `export default async (page, { base }) => {
+    if (await page.evaluate(() => matchMedia('(pointer: coarse)').matches)) throw new Error('login should use a mouse');
+    await page.context().addCookies([{ url: base, name: 'signed', value: 'in' }]);
+  }`);
+  const session = join(dir, 'shots-session');
+  const mixed = node('capture.mjs', [`http://127.0.0.1:${port}/session`, '--out', session, '--viewports', '390x600,820x600',
+    '--full', '--dpr', '1', '--no-qa', '--login-script', login]);
+  const writes = report(session)?.writes;
+  check('capture --full shares the desktop login and counts writes from both touch and mouse pages',
+    mixed.status === 0 && Array.isArray(writes) && writes.some((w) => w.request.endsWith('/seen') && w.count === 2),
+    `${mixed.status} ${mixed.stderr} ${JSON.stringify(writes)}`);
   proc.kill();
 }
 {
@@ -540,9 +568,45 @@ http.createServer((req, res) => {
   const route = await wide('tab-route', manifest), off = await wide('tab-off', manifest, '--no-touch');
   check('capture --touch at 820: coarse pointer, no hover; off by default; a route can set it and --no-touch overrides it',
     plain.red === 200 && plain.touch === false && touch.red === 600 && touch.touch === true && route.red === 600 && off.red === 200, JSON.stringify({ plain, touch, route, off }));
-  const full = await wide('tab-full', t, '--viewports', '820x600', '--touch', '--full');
-  check('capture --full with touch warns that Chrome drops the emulation; other runs do not',
-    /--full loses touch emulation/.test(full.err) && !/loses touch/.test(touch.err + plain.err), JSON.stringify({ full, touch }));
+}
+{
+  // A real overflow: Chrome used to switch to fine/hover during capture, though the report still said touch.
+  file('full.html', phone(`<header></header><main></main><footer></footer>
+    <script>
+      const points = navigator.maxTouchPoints;
+      function checkInput() {
+        if (points !== navigator.maxTouchPoints) document.body.classList.add('changed');
+        requestAnimationFrame(checkInput);
+      }
+      checkInput();
+    </script>`,
+    'header,footer{height:50px;background:red;width:10px}main{height:100vh;background:repeating-linear-gradient(#fff 0 20px,#ddd 20px 40px)}' +
+    '@media (pointer:coarse) and (hover:none) and (any-pointer:coarse) and (any-hover:none){header,footer{width:300px}}' +
+    '@media (pointer:fine) and (hover:hover){header,footer{width:100px}}.changed footer{width:40px}'));
+  const routes = file('full.json', JSON.stringify({ base: 'full.html', viewports: ['390x600', '820x600'],
+    routes: [{ id: 'touch', touch: true }, { id: 'mouse', touch: false }] }));
+  const out = join(dir, 'shots-full');
+  const r = node('capture.mjs', [routes, '--out', out, '--full', '--dpr', '2', '--sheet']);
+  const rows = [];
+  for (const c of report(out)?.captures || []) {
+    if (!existsSync(c.path)) continue;
+    const png = readFileSync(c.path);
+    rows.push([c.touch, png.readUInt32BE(16), png.readUInt32BE(20), await redRun(c.path, 50), await redRun(c.path, 1350)]);
+  }
+  check('capture --full keeps touch and mouse layouts separate at both ends of a 100vh page, including a narrow pane',
+    r.status === 0 && !/loses touch/.test(r.stderr) && existsSync(join(out, 'contact-sheet.png')) &&
+    JSON.stringify(rows) === JSON.stringify([[true, 780, 1400, 600, 600], [true, 1640, 1400, 600, 600],
+      [false, 780, 1400, 200, 200], [false, 1640, 1400, 200, 200]]), `${r.status} ${JSON.stringify(rows)} ${r.stderr}`);
+}
+{
+  // Simulate a browser reporting no touch support despite a successful PNG write.
+  const t = file('lost-touch.html', phone('<main style="height:900px">Orders</main>' +
+    '<script>Object.defineProperty(navigator, "maxTouchPoints", {value: 0})</script>'));
+  const out = join(dir, 'shots-lost-touch');
+  const r = node('capture.mjs', [t, '--out', out, '--full', '--viewports', '390x600', '--no-qa']);
+  const c = report(out)?.captures?.[0];
+  check('capture --full fails on lost touch emulation, with a viewport retry hint and the PNG for diagnosis',
+    r.status === 1 && c?.verdict === 'error' && /without --full/.test(c.reason) && existsSync(c.path), r.stderr);
 }
 {
   // A local mockup's designed error and no-access states are its design: their words are not a wall.

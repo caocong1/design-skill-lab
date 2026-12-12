@@ -80,7 +80,7 @@ python "$env:USERPROFILE\.codex\skills\design-studio\scripts\feedback_status.py"
 
 | skill | 版本 | 什么时候用 |
 | --- | --- | --- |
-| `design-studio` | 0.23.0（suite 版本） | 一切设计意图：完整设计；单个页面、组件、流程、动效、图标、Logo、海报；多套方案；找灵感；整体重设计；设计系统；交接包 |
+| `design-studio` | 0.23.1（suite 版本） | 一切设计意图：完整设计；单个页面、组件、流程、动效、图标、Logo、海报；多套方案；找灵感；整体重设计；设计系统；交接包 |
 | `critique-design` | 0.5.2 | 评审、走查、打分、无障碍检查、按交接截图验收实现；也是 design-studio 在新上下文里调用的独立评审 |
 | `implement-design` | 0.4.2 | 已经有设计稿、交接包或样稿，要在具体技术栈里实现，并用截图证明还原度 |
 
@@ -223,6 +223,8 @@ package.json               固定版本的 Playwright 与 axe-core，只给仓�
 | `feedback_status.py` | 自检：这份安装的反馈采集是开是关、条目写到哪、为什么（标准库，macOS / Linux / Windows） |
 | `text_to_path.py` | 把字标按字体文件转成 SVG 路径（需要 venv 里的 fontTools） |
 
+**触屏长页**用 `capture.mjs --full`。宽度小于 600 px 时默认模拟手机，平板加 `--touch`，桌面窄窗加 `--no-touch`。如果浏览器在截图时丢失触屏模拟，脚本会标记失败，去掉 `--full` 可重拍视口。`lint.mjs` 对手机、平板和桌面都在页面前 12,000 CSS px 内取样检查文字对比度。
+
 **仓库工具**：在 `scripts/` 下。
 
 | 脚本 | 做什么 |
@@ -296,6 +298,6 @@ scripts/pack-skills.py                       # 打单个 skill 的上传包到 d
 
 ## 版本与许可
 
-skill 版本记录在各 `SKILL.md` frontmatter 的 `metadata.version`（`design-studio` 的版本就是 suite 版本，suite 当前 0.23.0），遵循语义化版本，作用于契约（模式、交付物、产出目录结构、reference 路径）；`0.x` 期间契约仍在定型。每次迭代都记在 `CHANGELOG.md`；逐来源的抓取日期与复核期限见 `research/INDEX.md`。
+skill 版本记录在各 `SKILL.md` frontmatter 的 `metadata.version`（`design-studio` 的版本就是 suite 版本，suite 当前 0.23.1），遵循语义化版本，作用于契约（模式、交付物、产出目录结构、reference 路径）；`0.x` 期间契约仍在定型。每次迭代都记在 `CHANGELOG.md`；逐来源的抓取日期与复核期限见 `research/INDEX.md`。
 
 原创内容（skill、脚本、目录条目、研究综合、评测、页面）以 [MIT](LICENSE) 许可发布；许可范围和第三方材料的说明见 [NOTICE](NOTICE)。目录里出现的站点名称和商标归各自所有者；`research/sources/` 是第三方作品的转述式学习摘要，原文版权归原作者，其中 `research/sources/shape-of-ai.md` 按其来源的 CC BY-NC-SA 许可提供。

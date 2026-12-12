@@ -22,8 +22,7 @@
 //                    Lines a fixed or sticky layer paints over at scroll 0 (a bottom tab bar) are not
 //                    sampled; text wholly under one keeps the computed ratio. A full-screen layer that
 //                    takes no pointer events (grain, tint) counts as backdrop, the toasts and panels in
-//                    it do not. Touch runs measure the first
-//                    viewport only (a full-page shot drops touch emulation); text below keeps the computed ratio.
+//                    it do not. Sampling stops at 12000 CSS px on both touch and mouse layouts.
 //   overflow         the page scrolls sideways at any viewport; names the element that sticks out.
 //   unnamed-control  a button, link, field or other control with an empty name in Chrome's a11y tree.
 //   above-fold       with --above-fold: a listed selector matches nothing, is not rendered, or an element
@@ -72,7 +71,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve as resolvePath } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { launch, newPage, gotoReady, detectWall, PLAYWRIGHT_VERSION } from './lib/capture-core.mjs';
+import { launchForScreenshots, newPage, gotoReady, detectWall, PLAYWRIGHT_VERSION } from './lib/capture-core.mjs';
 
 const SELF = fileURLToPath(import.meta.url);
 const FLOOR = new Set(['contrast', 'overflow', 'unnamed-control', 'above-fold']);
@@ -881,7 +880,6 @@ function PAGE([mode, opt = {}]) {
   out.overflow = { vw, sw, scrolls: sw > vw + 1 && (!/hidden|clip/.test(cs(root).overflowX) || innerWidth > vw + 1), hidden, culprits: culprits.sort((a, b) => b.right - a.right).slice(0, 6) };
   out.docHeight = Math.max(de.scrollHeight, document.body ? document.body.scrollHeight : 0);
   out.vw = vw;
-  out.vh = innerHeight;
   out.inventory = inv;
   out.reducedMotionCss = reducedMotionCss;
   return out;
@@ -917,13 +915,9 @@ async function SAMPLE([b64, items]) {
 
 // ------------------------------------------------------------------ one run
 
-async function openPage(browser, run, o, reducedMotion) {
-  const page = await newPage(browser, { width: run.width, height: run.height, dpr: 1, colorScheme: run.scheme,
-    reducedMotion, storageState: o.auth || undefined, mobile: run.mobile });
-  // A touch run without phone emulation (600 px and wider, a tablet): a coarse pointer and no hover with the
-  // desktop UA. The CDP session stays attached, because detaching drops the emulation.
-  if (run.touch && !run.mobile) await (await page.context().newCDPSession(page)).send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
-  return page;
+function openPage(browser, run, o, reducedMotion) {
+  return newPage(browser, { width: run.width, height: run.height, dpr: 1, colorScheme: run.scheme,
+    reducedMotion, storageState: o.auth || undefined, mobile: run.mobile, touch: run.touch });
 }
 
 async function lintRun(browser, url, run, o, first) {
@@ -962,7 +956,7 @@ async function lintRun(browser, url, run, o, first) {
     data.wall = wall;
     data.motion = motion;
     data.reduced = reduced;
-    // Names and fonts before the screenshot: a full-page shot can drop touch emulation for the rest of the run.
+    // Read names and fonts before the screenshot in case Chrome changes the layout.
     data.unnamed = await unnamedControls(page, scope);
     data.fonts = first && data.marks ? await cjkFonts(page, data) : [];
     data.samples = await sampleContrast(page, data);
@@ -1002,22 +996,22 @@ async function sheetTexts(page) {
 }
 
 async function sampleContrast(page, data) {
-  const layoutState = () => page.evaluate(() => [matchMedia('(pointer: coarse)').matches, matchMedia('(hover: hover)').matches, innerWidth, innerHeight].join());
+  const layoutState = () => page.evaluate(() => [
+    matchMedia('(pointer: coarse)').matches, matchMedia('(hover: hover)').matches,
+    matchMedia('(any-pointer: coarse)').matches, matchMedia('(any-hover: hover)').matches,
+    navigator.maxTouchPoints, innerWidth, innerHeight,
+  ].join());
   const before = await layoutState();
-  // A full-page shot (captureBeyondViewport) drops touch emulation: the page re-lays out without its
-  // (pointer: coarse) rules. A viewport shot keeps it, so touch runs measure the first viewport only.
-  const touch = before.startsWith('true');
-  const bottom = touch ? data.vh : SHOT_CAP;
   // Line boxes under 8px tall are dominated by anti-aliasing; they keep the computed ratio.
   const items = data.texts.filter((t) => !t.placeholder && t.rects.length)
-    .map((t) => ({ id: t.id, fg: t.ink || t.fg, delta: t.delta, rects: t.rects.filter(([, y, , h]) => h >= 8 && y + h <= bottom) }))
+    .map((t) => ({ id: t.id, fg: t.ink || t.fg, delta: t.delta, rects: t.rects.filter(([, y, , h]) => h >= 8 && y + h <= SHOT_CAP) }))
     .filter((t) => t.rects.length);
   if (!items.length) return {};
   await page.evaluate(PAGE, ['hide']);
   let shot;
   try {
-    const tall = !touch && data.docHeight > SHOT_CAP;
-    shot = await page.screenshot({ fullPage: !touch, animations: 'disabled', caret: 'hide', scale: 'css', type: 'png',
+    const tall = data.docHeight > SHOT_CAP;
+    shot = await page.screenshot({ fullPage: true, animations: 'disabled', caret: 'hide', scale: 'css', type: 'png',
       ...(tall ? { clip: { x: 0, y: 0, width: data.vw, height: SHOT_CAP } } : {}) });
   } finally {
     await page.evaluate(PAGE, ['show']);
@@ -1252,9 +1246,9 @@ async function main() {
         mobile: width < 600 && !o.noTouch, safeArea: o.touchMin > 0 && width < 1024 });
     }
   }
-  let browser;
+  let browsers;
   try {
-    browser = await launch();
+    browsers = await launchForScreenshots(runs);
   } catch (e) {
     if (e.code !== 'NO_PLAYWRIGHT') { process.stderr.write(`lint.mjs: ${e.message}\n`); process.exit(2); }
     process.stderr.write(`lint.mjs needs Playwright and Chrome (or Playwright's Chromium). Either:
@@ -1279,7 +1273,7 @@ Without Node: shot.sh renders; color_tools.py contrast / matrix --from tokens.cs
       process.stderr.write(`lint.mjs: ${run.id} ${run.width}x${run.height}...\n`);
       let data;
       try {
-        data = await lintRun(browser, url, run, o, i === 0);
+        data = await lintRun(browsers.forRun(run), url, run, o, i === 0);
       } catch (e) {
         process.stderr.write(`lint.mjs: ${e.load ? e.message : `could not lint ${url}: ${String(e.message).split('\n')[0]}`}\n`);
         process.exit(2);
@@ -1293,7 +1287,7 @@ Without Node: shot.sh renders; color_tools.py contrast / matrix --from tokens.cs
       }
     }
   } finally {
-    await browser.close().catch(() => {});
+    await browsers.close();
   }
   const inventory = inventorySummary(merged);
   const perRun = byRun.map(inventorySummary);

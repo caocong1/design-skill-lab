@@ -124,8 +124,8 @@ and `--surface` globs; on-X pairing (`on-accent`, `text-on-accent`), inverse tex
 surfaces, fills (scrim, surface-tint, `*-bold`) and the no-minimum rule for `*-disabled` follow the
 token names. Record the matrix in DESIGN.md. `$S/lint.mjs` measures contrast on the rendered page,
 which catches pairs the tokens never declared: text on images, translucent layers. It never
-hovers; its other limits are in `--help` (touch runs sample only the first viewport; generated
-content, field values and input button labels are not checked).
+hovers. Pixel sampling covers the first 12,000 CSS px of page height on touch and desktop layouts.
+Generated content, field values and input button labels are not checked. See `--help` for other limits.
 
 | Pair (WCAG 2.2) | AA minimum |
 | --- | --- |

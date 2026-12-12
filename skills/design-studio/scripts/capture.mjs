@@ -14,9 +14,8 @@
 //   --themes list          light,dark (default light) -> prefers-color-scheme
 //   --states list          default and/or query or hash variants, e.g. "default,?state=empty-first,#help"
 //                          (a route's own "states" win)
-//   --full                 full-page capture instead of the viewport. Chrome drops touch emulation while it takes one
-//                          taller than the viewport: (pointer: coarse) and (hover: none) rules fall back to the
-//                          pointer layout (a phone's too); for touch layouts, capture the viewport
+//   --full                 full-page capture at the requested viewport. Touch captures fail if Chrome loses
+//                          the coarse pointer or enables hover. Retry those without --full.
 //   --dpr n                device scale factor, above 0 (default 2)
 //   --reduced-motion       emulate prefers-reduced-motion: reduce
 //   --forced-colors        emulate forced-colors: active (Windows high contrast); file names gain "-fc"
@@ -54,7 +53,7 @@
 // finding can name the set it was seen in, its dpr and full flag, and writes: the requests other than GET, HEAD
 // and OPTIONS the pages sent, on leaving included (autosave, beacons). Writes and console errors warn, not fail.
 // Exit: 0 every capture ok · 1 some capture is a wall, error page, redirect to login, blank, missing
-// its ready element or build stamp, taller than Chrome can paint, or timed out · 2 usage error (an empty list
+// its ready element or build stamp, too tall, lost touch emulation or timed out · 2 usage error (an empty list
 // or a directory as a target included), Playwright / Chrome not available, or <out> holds a frozen set (or,
 // with --freeze, PNGs this run would not write).
 //
@@ -78,7 +77,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, wri
 import { basename, dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
-  PLAYWRIGHT_VERSION, QA_BLANK, launch, newPage, gotoReady, cleanScreenshot, detectWall, pixelQA, contactSheet,
+  PLAYWRIGHT_VERSION, QA_BLANK, launchForScreenshots, newPage, gotoReady, cleanScreenshot, detectWall, pixelQA, contactSheet,
 } from './lib/capture-core.mjs';
 
 const USAGE = 'usage: node capture.mjs <url|file|routes.json> [--out dir] [--viewports 390x844,1280x800] [--themes light,dark]\n' +
@@ -287,16 +286,16 @@ if (cfg.freeze) {
 // POSIX single quotes, only where a shell would split or expand the argument.
 const sh = (a) => (/^[\w@%+=:,./-]+$/.test(a) ? a : `'${a.replace(/'/g, `'\\''`)}'`);
 // A context the browser refuses (a bad time zone or storage state) is a usage error, not a failed capture.
-async function openPage(o) {
+async function openPage(o, browser = browsers.primary) {
   try { return await newPage(browser, o); } catch (e) {
-    await browser.close().catch(() => {});
+    await browsers.close();
     die(`cannot open a page: ${String(e.message).split('\n')[0]}`);
   }
 }
 
-let browser;
+let browsers;
 try {
-  browser = await launch();
+  browsers = await launchForScreenshots(jobs, { fullPage: cfg.full, login: !!cfg.loginScript });
 } catch (e) {
   if (e.code !== 'NO_PLAYWRIGHT') die(e.message);
   die(`Playwright is not installed here. Either run through npx (nothing to install):\n` +
@@ -314,7 +313,7 @@ if (cfg.loginScript) {
     await login(page, { base: plan.base });
     storageState = await page.context().storageState(); // kept in memory only: it holds session cookies
   } catch (e) {
-    await browser.close();
+    await browsers.close();
     die(`login script failed: ${e.message.split('\n')[0]}`, 1);
   } finally {
     await page.context().close().catch(() => {});
@@ -325,9 +324,8 @@ if (cfg.loginScript) {
 // other than GET, HEAD and OPTIONS the browser sends during the captures. Only a browser-level interception
 // sees what a page sends while it unloads; those requests cannot be told apart per capture.
 const writes = new Map();
-let net = null;
-try {
-  net = await browser.newBrowserCDPSession();
+async function recordWrites(browser) {
+  const net = await browser.newBrowserCDPSession();
   net.on('Fetch.requestPaused', ({ requestId, request }) => {
     if (!/^(GET|HEAD|OPTIONS)$/.test(request.method)) {
       let k = request.method;
@@ -337,7 +335,8 @@ try {
     net.send('Fetch.continueRequest', { requestId }).catch(() => {});
   });
   await net.send('Fetch.enable', { patterns: [{ urlPattern: '*' }] });
-} catch { net = null; }
+}
+const recording = (await Promise.allSettled(browsers.all.map(recordWrites))).every((r) => r.status === 'fulfilled');
 
 // The HTML serializer escapes &, < and > in text, and &, " (and in newer Chrome < and >) in attributes.
 const stamps = (t) => {
@@ -350,12 +349,10 @@ async function capture(job) {
   const rec = { path: job.path, url: job.url, route: job.route.id, state: job.state, viewport: `${job.w}x${job.h}`, theme: job.theme, touch: job.touch };
   if (job.route.expect) rec.expect = job.route.expect;
   const page = await openPage({
-    width: job.w, height: job.h, dpr: cfg.dpr, mobile: job.mobile, colorScheme: job.theme, reducedMotion: cfg.reducedMotion, storageState,
+    width: job.w, height: job.h, dpr: cfg.dpr, mobile: job.mobile, touch: job.touch, colorScheme: job.theme, reducedMotion: cfg.reducedMotion, storageState,
     forcedColors: cfg.forcedColors,
     locale: cfg.locale, timezoneId: cfg.timezone,
-  });
-  // As in lint.mjs: the CDP session stays attached, because detaching drops the emulation.
-  if (job.touch && !job.mobile) await (await page.context().newCDPSession(page)).send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+  }, browsers.forRun(job));
   // An earlier run's report, or its file under this name, would pass for this run's. Only now: a run that stops
   // before its first page (no browser, a failed login, a refused option) leaves the earlier set whole.
   rmSync(reportPath, { force: true });
@@ -402,6 +399,11 @@ async function capture(job) {
       ({ png, consent: rec.consent } = await cleanScreenshot(page, shoot, { modals: cfg.consent === 'dismiss' }));
     } else png = await shoot();
     rec.sha256 = sha256(png);
+    // A browser that ignores the touch defaults can still produce a plausible mouse layout.
+    if (!problem && cfg.full && job.touch && !await page.evaluate(() =>
+      navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse) and (hover: none) and (any-pointer: coarse) and (any-hover: none)').matches)) {
+      problem = ['error', 'Chrome lost touch emulation during the full-page screenshot. Retry without --full'];
+    }
     const side = Math.max(png.readUInt32BE(16), png.readUInt32BE(20)); // PNG IHDR: width, height
     if (!problem && side > MAX_SIDE) {
       problem = ['too-tall', `the image is ${side} device px on its long side, over Chrome's ${MAX_SIDE}: it shows the page only down to ` +
@@ -448,8 +450,8 @@ await Promise.all(Array.from({ length: Math.min(cfg.concurrency, jobs.length) },
 const generated = new Date().toISOString();
 const report = {
   capture_id: `${generated.replace(/[-:]|\.\d+/g, '')}-${randomBytes(2).toString('hex')}`, generated, frozen: cfg.freeze,
-  target, dpr: cfg.dpr, full: cfg.full, build_stamp: cfg.buildStamp || null, forced_colors: cfg.forcedColors === 'active', keep_animations: cfg.keepAnimations, locale: cfg.locale, timezone: cfg.timezone || 'machine', playwright: PLAYWRIGHT_VERSION, browser: browser.version(),
-  writes: net ? [...writes].map(([request, count]) => ({ request, count })) : 'not recorded', captures: results,
+  target, dpr: cfg.dpr, full: cfg.full, build_stamp: cfg.buildStamp || null, forced_colors: cfg.forcedColors === 'active', keep_animations: cfg.keepAnimations, locale: cfg.locale, timezone: cfg.timezone || 'machine', playwright: PLAYWRIGHT_VERSION, browser: browsers.primary.version(),
+  writes: recording ? [...writes].map(([request, count]) => ({ request, count })) : 'not recorded', captures: results,
 };
 writeFileSync(reportPath, JSON.stringify(report, null, 1) + '\n');
 if (cfg.sheet) {
@@ -457,10 +459,10 @@ if (cfg.sheet) {
     file: r.sha256 && existsSync(r.path) ? r.path : null, bad: r.verdict !== 'ok', title: basename(r.path, '.png'),
     lines: [`${r.verdict}${r.http ? ` · http ${r.http}` : ''}`, ...(r.reason ? [r.reason] : [])],
   }));
-  const sheets = await contactSheet(browser, tiles, join(cfg.out, 'contact-sheet.png'), { cols: 4, tileWidth: 320, heading: `capture ${target}` });
+  const sheets = await contactSheet(browsers.primary, tiles, join(cfg.out, 'contact-sheet.png'), { cols: 4, tileWidth: 320, heading: `capture ${target}` });
   console.log(`sheet: ${sheets.join(' ')}`);
 }
-await browser.close();
+await browsers.close();
 
 const bad = results.filter((r) => r.verdict !== 'ok');
 console.log(`\n${results.length - bad.length}/${results.length} ok · set ${report.capture_id}${cfg.freeze ? ' (frozen)' : ''} · report ${reportPath}`);
@@ -468,9 +470,6 @@ if (writes.size) {
   console.error('capture: the pages sent requests that may change data (report: writes):');
   for (const [request, count] of [...writes].slice(0, 8)) console.error(`  ${count} x ${request}`);
   console.error('  Diff the data the screens show before and after this run: a change is a bug to report or a side effect to disclose.');
-}
-if (cfg.full && jobs.some((j) => j.touch)) {
-  console.error('capture: --full loses touch emulation on pages taller than the viewport (see --help): check (pointer: coarse) and (hover: none) layouts on a viewport capture.');
 }
 const noisy = results.filter((r) => r.console_errors || r.page_errors);
 if (noisy.length) {

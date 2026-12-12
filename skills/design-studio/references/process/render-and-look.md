@@ -88,8 +88,8 @@ Each was hit in real runs; the first two were re-verified on Chrome 153.
   critic reads the warnings as failed targets (a 320 px drawer, 2026-10 host round).
   `capture-report.json` records `touch` per capture. At 600 px and wider `lint.mjs --touch` or
   `--platform` renders a tablet (coarse pointer, no hover, desktop user agent); capture it with
-  `--touch` (in a manifest, `"touch": true`), or the image shows the pointer layout lint did not judge. `--full` loses touch on pages taller than
-  the viewport, phones included: judge `(pointer: coarse)` and `(hover: none)` layouts on viewport captures.
+  `--touch` (in a manifest, `"touch": true`). For a long page, add `--full`. If the browser loses
+  touch emulation, the capture fails. Retry without `--full` and judge only the visible viewport.
 - **Readiness.** Wait for `document.fonts.ready`, for lazy images (scroll through the page first)
   and for entrance animations to finish, or disable them. A fixed delay is not readiness.
 - **Fonts.** Confirm in the image that the intended face rendered: look at distinctive glyphs
