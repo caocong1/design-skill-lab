@@ -58,8 +58,9 @@
   .install { max-width: 36rem; padding-top: 0; }
   .shop-grid { grid-template-columns: minmax(0, 1fr); }
 }
-@media (max-width: 900px) and (min-width: 721px) {
-  .case { grid-template-columns: minmax(0, 1fr); }  /* proof column drops under the case */
+/* Five 7.75rem cells, a 20rem proof column, rules and gutters need 1025px at the default text size. */
+@media (max-width: 1024px) and (min-width: 721px) {
+  .case { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 720px) {
   .lid { padding-top: var(--sp-3); row-gap: var(--sp-4); }
@@ -75,3 +76,37 @@
   .stations b { font-size: var(--fs-3); }
 }
 @media (min-width: 721px) { .list-h { display: none; } }
+
+@media (pointer: coarse) {
+  .proofs a { display: flex; align-items: center; }
+  .proofs a, .reach a, .c-name, .c-secs a, .picks li { min-height: var(--tap); min-width: var(--tap); }
+  .proofs { gap: var(--sp-1); }
+  .reach a { align-items: center; }
+  .picks li { position: relative; align-items: center; }
+  .picks a::after { content: ""; position: absolute; inset: 0; } /* the name and its domain share a target */
+  .c-count { pointer-events: none; } /* the domain link extends under the count */
+  .c-secs li { min-width: 0; }
+  .c-secs a { max-width: 100%; }
+  .c-secs a > span:first-child { white-space: normal; overflow-wrap: anywhere; }
+}
+@media (pointer: coarse) and (max-width: 720px) {
+  .cell { padding: var(--sp-1) 0 var(--sp-2); }
+  .c-name { align-items: center; }
+  .c-count { bottom: 50%; transform: translateY(50%); }
+  .c-bar { margin-top: 0; }
+  .c-secs { margin-top: 2px; }
+}
+@media (pointer: coarse) and (min-width: 721px) {
+  /* Let each row grow with its links so a larger tap area doesn't push sections behind “more”. */
+  .case .row { flex-basis: auto; }
+  .cell { padding-inline: var(--sp-3); }
+  .c-name b, .c-name small { white-space: normal; overflow-wrap: anywhere; }
+  /* Share the shorter Chinese line with the count, leaving the English name the full width. */
+  .c-name:lang(zh) b { margin-right: 1.6em; }
+  .c-name:lang(zh) small { margin-right: 0; }
+  .c-name:lang(zh) + .c-count { top: 0; bottom: auto; }
+  @container (max-width: 136px) { .c-name b { font-size: var(--fs-2); } }
+  .picks li { flex-direction: column; align-items: stretch; gap: 0; padding: var(--sp-1) 0; }
+  .picks a { padding: 0; }
+  .picks li > span { max-width: none; white-space: normal; line-height: 1.4; }
+}

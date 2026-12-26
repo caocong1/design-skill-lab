@@ -20,7 +20,7 @@
       skip: '跳到正文', home: '首页',
       search_label: '搜索资源', search_ph: '搜索资源：配色、动效曲线、font…', search_go: '搜索',
       nav_label: '站点', nav_home: '首页', nav_catalog: '资源目录', nav_skills: 'Skill 套件', nav_lab: '设计方向实验室',
-      lang_btn: 'EN', lang_aria: 'Switch to English',
+      lang_btn: 'EN', lang_aria: 'Switch to English (EN)',
       theme_dark: '暗色', theme_light: '亮色', theme_aria_dark: '切换到暗色', theme_aria_light: '切换到亮色',
       copy: '复制', copied: '已复制', copy_fail: '复制失败，请手动选择',
       foot_generated: function (d) { return '目录数据生成于 ' + d; }, foot_licence: 'MIT 许可', foot_nav: '数据与源码',

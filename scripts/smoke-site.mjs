@@ -18,6 +18,7 @@
 //                 ledger screenshot count; the catalogue's no-script list has one row per entry
 //   no script     home shows the case and the picks and no language/theme switch; the catalogue lists every entry
 //   320 px        /, /catalog/ and /skills/ reflow (no horizontal scroll)
+//   touch         44 px controls and taps on phone and tablet layouts, with the font CDN blocked
 //   fonts         every page and lab direction fits 390 px with the font CDN blocked and wide inputs
 //   keys          from home: "/", type, Enter opens the top hit's note on /catalog/; "o" then opens that site
 // Reported only: axe on /lab/ and every /lab/?style=<id>; external (CDN) request failures; catalogue/skills weight.
@@ -320,6 +321,62 @@ async function searchGoldens(browser, base) {
   return out;
 }
 
+/* ---------------- touch: exercise the controls in the states where people use them ---------------- */
+async function touchGates(browser, base) {
+  const out = [];
+  for (const [width, height, locale] of [[320, 640, 'en-US'], [390, 844, 'zh-CN'], [820, 600, 'en-US'], [901, 700, 'zh-CN']]) {
+    const ctx = await browser.newContext({ viewport: { width, height }, locale, hasTouch: true, isMobile: width < 600, reducedMotion: 'reduce' });
+    const gate = (name, ok, detail) => out.push({ name: `touch ${width} ${name}`, ok, detail });
+    try {
+      await ctx.route('https://cdn.jsdelivr.net/**', (route) => route.abort());
+      const page = await ctx.newPage();
+      page.setDefaultTimeout(5000);
+      // Measure standalone controls, including the label around a checkbox. Links in prose stay inline.
+      const targets = async (name, selector) => {
+        const { count, small, sw } = await page.evaluate((sel) => {
+          const items = [...document.querySelectorAll(sel)].filter((el) => el.checkVisibility({ visibilityProperty: true }));
+          const small = items.flatMap((el) => {
+            const r = el.getBoundingClientRect();
+            if (r.width >= 44 && r.height >= 44) return [];
+            return [`${el.id || el.innerText.trim().slice(0, 24) || el.className} ${Math.floor(r.width)}×${Math.floor(r.height)}`];
+          });
+          return { count: items.length, small, sw: document.documentElement.scrollWidth };
+        }, selector);
+        gate(name, count > 0 && !small.length && sw <= width + 1,
+          `${count} targets, scrollWidth ${sw}` + (small.length ? `, ${small.length} too small: ${small.slice(0, 5).join(', ')}` : ''));
+      };
+
+      await open(page, base);
+      const lang = page.locator('.tool[data-act="lang"]');
+      const name = await lang.getAttribute('aria-label'), label = await lang.innerText();
+      gate('language control includes its printed label', name?.includes(label), `${label} / ${name}`);
+      await page.locator('.alt summary').tap();
+      const block = page.locator('.alt[open] .block-wrap');
+      const code = await block.locator('pre').boundingBox(), copy = await block.locator('.copy').boundingBox();
+      gate('copy leaves the install command readable', code.y + code.height <= copy.y || code.x + code.width <= copy.x,
+        `command ${Math.round(code.width)} px, button ${Math.round(copy.width)} px`);
+      await targets('home', '.hd a, .hd button, #q, .ft a, .install button, .alt summary, .cell a, .picks li, .proof a, .route a');
+      const sections = await page.locator('.c-secs li:not(.more) a').evaluateAll((links) => links.filter((a) => {
+        const cell = a.closest('.cell').getBoundingClientRect(), r = a.getBoundingClientRect();
+        return r.width && r.bottom <= cell.bottom + 1 && r.right <= cell.right + 1;
+      }).length);
+      const expected = new Set(catalog.resources.map((r) => r.domain + ':' + r.section)).size;
+      gate('all section links fit the case', sections === expected, `${sections} / ${expected} visible`);
+      const over = await page.locator('.case .row').evaluateAll((rows) => Math.max(...rows.map((r) => r.scrollWidth - r.clientWidth)));
+      gate('case rows stay clear of the proof column', over <= 1, `${over} px overflow`);
+      const pick = page.locator('.picks li').first();
+      const id = new URL(await pick.locator('a').getAttribute('href'), base).searchParams.get('id');
+      const box = await pick.boundingBox();
+      await pick.tap({ position: { x: box.width - 4, y: box.height - 4 } });
+      await page.locator('#note[data-open]').waitFor();
+      gate('tap the edge of a pick', !!id && new URL(page.url()).searchParams.get('id') === id, id);
+    } catch (e) {
+      gate('interaction', false, e.message.slice(0, 450));
+    } finally { await ctx.close(); }
+  }
+  return out;
+}
+
 /* ---------------- round-2 gates: data freshness, static HTML, no script, 320 px, keys ---------------- */
 async function extraGates(browser, base) {
   const out = [];
@@ -440,6 +497,7 @@ await Promise.all(Array.from({ length: WORKERS }, async () => {
 }));
 const golden = GREP && !GREP.test('search') ? [] : await searchGoldens(browser, base);
 const extra = GREP ? [] : await extraGates(browser, base);
+if (!GREP || GREP.test('touch')) extra.push(...await touchGates(browser, base));
 await browser.close();
 stop();
 
@@ -493,7 +551,7 @@ if (golden.length) {
 }
 
 if (extra.length) {
-  console.log('\ndata, static HTML, no script, 320 px, keys');
+  console.log('\ndata, static HTML, no script, 320 px, keys, touch');
   for (const g of extra) {
     console.log(`${g.ok ? 'pass' : 'FAIL'}  ${g.name.padEnd(52)} ${g.detail}`);
     if (!g.ok) fails.push(`${g.name}: ${g.detail}`);
@@ -516,5 +574,5 @@ const ext = [...new Set(results.flatMap((r) => r.external))];
 if (ext.length) { console.log(`\nexternal request failures (network, not gated): ${ext.length}`); ext.slice(0, 8).forEach((x) => console.log('        ' + x.slice(0, 200))); }
 
 console.log(`\n${fails.length ? fails.length + ' FAILED' : 'all gates passed'} · ${((Date.now() - t0) / 1000).toFixed(0)} s`);
-if (JSON_OUT) writeFileSync(JSON_OUT, JSON.stringify({ base, results, golden, fails }, null, 1));
+if (JSON_OUT) writeFileSync(JSON_OUT, JSON.stringify({ base, results, golden, extra, fails }, null, 1));
 process.exit(fails.length ? 1 : 0);

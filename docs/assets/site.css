@@ -78,6 +78,7 @@
   --page: 1440px;
   --gut: 32px;
   --hd-h: 64px;
+  --tap: 44px;
   --z-hd: 10; --z-sheet: 40; --z-skip: 50;
 }
 :root[data-theme="light"] { color-scheme: light; }
@@ -194,11 +195,11 @@ html:not(.js) .tool[data-act] { display: none; }
 .stick.lg input { font-size: var(--fs-2); padding: 0 var(--sp-4); }
 .stick.lg .stick-go { width: auto; padding: 0 22px; background: var(--ink); color: var(--on-ink); font-weight: 600; white-space: nowrap; }
 .stick.lg .stick-go:hover { background: var(--ink-2); }
-@media (max-width: 720px) {
-  .stick { height: 44px; }
+@media (max-width: 720px), (pointer: coarse) {
+  .stick { height: var(--tap); }
   .stick input { font-size: 16px; }         /* ≥ 16px: iOS does not zoom on focus */
   .stick > kbd { display: none; }
-  .stick-go { width: 44px; }
+  .stick-go { width: var(--tap); }
 }
 
 /* ============================== controls ============================== */
@@ -523,6 +524,27 @@ pre.block { margin: 0; padding: var(--sp-3) 14px; background: var(--paper-2); fo
 .ft nav { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-5); }
 .ft a { color: var(--ink-2); white-space: nowrap; }
 .ft a:hover { color: var(--ink); }
+
+/* Touch density follows the primary pointer, including tablets with the wide layout. */
+@media (pointer: coarse) {
+  .skip, .hd-mark, .hd-nav a, .ft a, .route .ra a {
+    display: inline-flex; align-items: center; min-height: var(--tap); min-width: var(--tap);
+  }
+  .tool, .btn, .btn-quiet, .copy, .seg button, .alt summary { min-width: var(--tap); min-height: var(--tap); }
+  .hd-nav { gap: var(--sp-1); margin-inline: calc(-1 * var(--sp-2)); }
+  .hd-nav a { padding-inline: var(--sp-2); }
+  .stick-go, .stick-x { min-width: var(--tap); }
+  .ft nav { align-items: center; row-gap: 0; }
+  /* Keep copy outside the scrollable command, even when the label changes after a tap. */
+  .alt .block-wrap { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; background: var(--paper-2); }
+  .alt .block-wrap .copy { position: static; }
+}
+@media (pointer: coarse) and (max-width: 360px) {
+  .hd-in { column-gap: var(--sp-1); }
+  .hd-mark b { font-size: 1.0625rem; }
+  .hd-tools { gap: 0; }
+  .tool { padding: 0 var(--sp-1); }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
