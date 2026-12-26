@@ -761,7 +761,8 @@
     /* one delegate for rows, chips, the note and links that change the query or the filters */
     D.addEventListener('click', function (e) {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      var el = e.target.closest('[data-open],[data-act],[data-q],[data-sec]');
+      /* Only links carry a resource id. The sheet itself uses data-open for visibility. */
+      var el = e.target.closest('a[data-open],[data-act],[data-q],[data-sec]');
       if (!el || el.closest('#facets') || el.closest('.hd')) return;
       if (el.hasAttribute('data-open')) { e.preventDefault(); openNote(el.getAttribute('data-open'), overlay()); return; }
       if (el.hasAttribute('data-q')) { e.preventDefault(); FKEYS.forEach(function (k) { state[k] = []; }); if (overlay() && isOpen()) closeNote(); setQuery(el.getAttribute('data-q')); return; }

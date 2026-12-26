@@ -322,13 +322,33 @@ async function searchGoldens(browser, base) {
 }
 
 /* ---------------- touch: exercise the controls in the states where people use them ---------------- */
+async function noteLinks(page, id, gate) {
+  const row = catalog.resources.find((r) => r.id === id);
+  const links = [['.note-act a', row.url], ['.note-path a', row.url]];
+  if (row.entry_points?.length) links.push(['.note-fields a', row.entry_points[0].url]);
+  for (const [selector, url] of links) {
+    const [tab] = await Promise.all([page.waitForEvent('popup'), page.locator(selector).first().tap()]);
+    gate(`note opens ${selector}`, tab.url() === new URL(url).href, tab.url());
+    await tab.close();
+  }
+  const sibling = page.locator('.sib a[data-open]').first();
+  if (await sibling.count()) {
+    const next = await sibling.getAttribute('data-open');
+    await sibling.tap();
+    gate('related pick stays in the note', new URL(page.url()).searchParams.get('id') === next &&
+      await page.locator('#note[data-open]').isVisible(), next);
+  }
+}
+
 async function touchGates(browser, base) {
   const out = [];
   for (const [width, height, locale] of [[320, 640, 'en-US'], [390, 844, 'zh-CN'], [820, 600, 'en-US'], [901, 700, 'zh-CN']]) {
     const ctx = await browser.newContext({ viewport: { width, height }, locale, hasTouch: true, isMobile: width < 600, reducedMotion: 'reduce' });
     const gate = (name, ok, detail) => out.push({ name: `touch ${width} ${name}`, ok, detail });
     try {
-      await ctx.route('https://cdn.jsdelivr.net/**', (route) => route.abort());
+      // Verify real new-tab navigation without contacting the external sites or the font CDN.
+      await ctx.route((url) => url.origin !== new URL(base).origin, (route) => route.request().isNavigationRequest()
+        ? route.fulfill({ contentType: 'text/html', body: '<title>Test destination</title>' }) : route.abort());
       const page = await ctx.newPage();
       page.setDefaultTimeout(5000);
       // Measure standalone controls, including the label around a checkbox. Links in prose stay inline.
@@ -370,6 +390,7 @@ async function touchGates(browser, base) {
       await pick.tap({ position: { x: box.width - 4, y: box.height - 4 } });
       await page.locator('#note[data-open]').waitFor();
       gate('tap the edge of a pick', !!id && new URL(page.url()).searchParams.get('id') === id, id);
+      await noteLinks(page, id, gate);
     } catch (e) {
       gate('interaction', false, e.message.slice(0, 450));
     } finally { await ctx.close(); }
