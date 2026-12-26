@@ -131,19 +131,34 @@ const isText = (type) => ['document', 'stylesheet', 'script', 'fetch', 'xhr'].in
 async function settle(page) {
   await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {});
   await page.evaluate(async () => {
-    if (document.fonts && document.fonts.ready) await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 3000))]);
+    const pause = (ms) => new Promise((done) => setTimeout(done, ms));
+    if (document.fonts && document.fonts.ready) await Promise.race([document.fonts.ready, pause(3000)]);
     /* sweep down so lazy images and scroll reveals run, then wait for the images, then back to the top */
     for (let i = 0; i < 80 && innerHeight + scrollY < document.documentElement.scrollHeight - 2; i++) {
       scrollBy(0, Math.round(innerHeight * 0.8));
-      await new Promise((r) => setTimeout(r, 60));
+      await pause(60);
     }
     const pending = [...document.images].filter((im) => !im.complete && im.getClientRects().length);
-    await Promise.race([Promise.all(pending.map((im) => new Promise((r) => { im.addEventListener('load', r, { once: true }); im.addEventListener('error', r, { once: true }); }))), new Promise((r) => setTimeout(r, 6000))]);
+    // WebKit can skip a viewport between paints. Revisit missed lazy images within the same six-second budget.
+    const deadline = performance.now() + 6000;
+    for (const im of pending) {
+      if (performance.now() >= deadline) break;
+      if (im.complete || im.loading !== 'lazy') continue;
+      const r = im.getBoundingClientRect();
+      if (r.top < innerHeight && r.bottom > 0) continue;
+      im.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+      await pause(Math.min(150, deadline - performance.now()));
+    }
+    const loading = pending.filter((im) => !im.complete).map((im) => new Promise((done) => {
+      im.addEventListener('load', done, { once: true });
+      im.addEventListener('error', done, { once: true });
+    }));
+    if (loading.length) await Promise.race([Promise.all(loading), pause(deadline - performance.now())]);
     scrollTo(0, 0);
-    await new Promise((r) => setTimeout(r, 250));
+    await pause(250);
     /* let finite transitions and reveals finish: axe blends half-faded text into false contrast failures */
     const finite = document.getAnimations().filter((a) => { const t = a.effect && a.effect.getComputedTiming(); return t && Number.isFinite(t.endTime); });
-    await Promise.race([Promise.all(finite.map((a) => a.finished.catch(() => {}))), new Promise((r) => setTimeout(r, 4000))]);
+    await Promise.race([Promise.all(finite.map((a) => a.finished.catch(() => {}))), pause(4000)]);
   });
 }
 
