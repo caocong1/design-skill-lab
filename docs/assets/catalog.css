@@ -217,8 +217,8 @@ html.sheet-open { overflow: hidden; }
 }
 
 @media (pointer: coarse) {
-  .opt, .facet-more, .rail-toggle, .chip-clear, .more-btn, .sortby select { min-width: var(--tap); min-height: var(--tap); }
-  .sortby select { font-size: 16px; }
+  .opt, .facet-more, .rail-toggle, .chip-clear, .more-btn { min-width: var(--tap); min-height: var(--tap); }
+  .sortby select { height: var(--tap); font-size: 16px; } /* WebKit ignores min-height on a native select. */
   .facet .opt-l { white-space: normal; overflow-wrap: anywhere; }
   .chip { padding-right: 0; }
   .chip button { width: var(--tap); height: var(--tap); }

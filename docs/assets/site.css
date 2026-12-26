@@ -528,10 +528,11 @@ pre.block { margin: 0; padding: var(--sp-3) 14px; background: var(--paper-2); fo
 
 /* Touch density follows the primary pointer, including tablets with the wide layout. */
 @media (pointer: coarse) {
-  .skip, .hd-mark, .hd-nav a, .ft a, .route .ra a {
+  .skip, .hd-nav a, .ft a, .route .ra a {
     display: inline-flex; align-items: center; min-height: var(--tap); min-width: var(--tap);
   }
   .tool, .btn, .btn-quiet, .copy, .seg button, .alt summary { min-width: var(--tap); min-height: var(--tap); }
+  .hd-mark { align-items: center; min-height: var(--tap); }
   .hd-nav { gap: var(--sp-1); margin-inline: calc(-1 * var(--sp-2)); }
   .hd-nav a { padding-inline: var(--sp-2); }
   .stick-go, .stick-x { min-width: var(--tap); }

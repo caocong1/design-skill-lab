@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Site smoke test for docs/ (the GitHub Pages root). Serves docs/ with python's http.server on a free port and
-// drives Chrome (Playwright) over every page at 1440×900 and 390×844.
+// drives Playwright's Chromium (or WebKit with --webkit) over every page at 1440×900 and 390×844.
 //
 // Gates (exit 1 if any fails):
 //   every visit   no console errors · no failed same-origin request · every <img> loaded (naturalWidth > 0) ·
@@ -23,7 +23,8 @@
 //   keys          from home: "/", type, Enter opens the top hit's note on /catalog/; "o" then opens that site
 // Reported only: axe on /lab/ and every /lab/?style=<id>; external (CDN) request failures; catalogue/skills weight.
 //
-// Usage: node scripts/smoke-site.mjs [--grep <regex over visit names>] [--no-lab] [--json <report.json>]
+// Usage: node scripts/smoke-site.mjs [--grep <regex over visit names>] [--no-lab] [--webkit] [--json <report.json>]
+//        node scripts/smoke-site.mjs --grep touch --webkit    touch checks only, after playwright install webkit
 // Env:   AXE=<path to axe.min.js>  (else node_modules/axe-core/axe.min.js, else cdnjs axe-core 4.10.3)
 //        REPO=<repo root>          (default: the parent of this script's folder)
 import { createRequire } from 'node:module';
@@ -39,12 +40,13 @@ import zlib from 'node:zlib';
 const REPO = resolve(process.env.REPO || join(dirname(fileURLToPath(import.meta.url)), '..'));
 const DOCS = join(REPO, 'docs');
 if (!existsSync(join(DOCS, 'index.html'))) { console.error(`no docs/index.html under ${REPO}; set REPO=<repo root>`); process.exit(2); }
-const { chromium } = createRequire(join(REPO, 'package.json'))('playwright');
+const { chromium, webkit } = createRequire(join(REPO, 'package.json'))('playwright');
 
 const args = process.argv.slice(2);
 const opt = (k) => { const i = args.indexOf(k); return i > -1 ? args[i + 1] : null; };
 const GREP = opt('--grep') ? new RegExp(opt('--grep'), 'i') : null;
 const NO_LAB = args.includes('--no-lab');
+const engine = args.includes('--webkit') ? webkit : chromium;
 const JSON_OUT = opt('--json');
 const BUDGET = 150_000;               // bytes, home before images
 const VIEWPORTS = [{ w: 1440, h: 900 }, { w: 390, h: 844 }];
@@ -393,56 +395,62 @@ async function touchSkills(page, base, gate, targets) {
   await targets('eval links and earlier rounds', '.ev-old summary, .ev-head a, .ev-t a, .ev-links a');
 }
 
+async function touchHome(page, base, gate, targets) {
+  await open(page, base);
+  const lang = page.locator('.tool[data-act="lang"]');
+  const name = await lang.getAttribute('aria-label'), label = await lang.innerText();
+  gate('language control includes its printed label', !!label && !!name?.includes(label), `${label} / ${name}`);
+  await page.locator('.alt summary').tap();
+  const block = page.locator('.alt[open] .block-wrap');
+  const code = await block.locator('pre').boundingBox(), copy = await block.locator('.copy').boundingBox();
+  gate('copy leaves the install command readable', code.y + code.height <= copy.y || code.x + code.width <= copy.x,
+    `command ${Math.round(code.width)} px, button ${Math.round(copy.width)} px`);
+  await targets('home', '.hd a, .hd button, #q, .ft a, .install button, .alt summary, .cell a, .picks li, .proof a, .route a');
+  const sections = await page.locator('.c-secs li:not(.more) a').evaluateAll((links) => links.filter((a) => {
+    const cell = a.closest('.cell').getBoundingClientRect(), r = a.getBoundingClientRect();
+    return r.width && r.bottom <= cell.bottom + 1 && r.right <= cell.right + 1;
+  }).length);
+  const expected = catalog.domains.flatMap((d) => d.sections).filter((s) => s.count).length;
+  gate('all section links fit the case', sections === expected, `${sections} / ${expected} visible`);
+  const over = await page.locator('.case .row').evaluateAll((rows) => Math.max(...rows.map((r) => r.scrollWidth - r.clientWidth)));
+  gate('case rows stay clear of the proof column', over <= 1, `${over} px overflow`);
+  const pick = page.locator('.picks li').first();
+  const id = new URL(await pick.locator('a').getAttribute('href'), base).searchParams.get('id');
+  const box = await pick.boundingBox();
+  await pick.tap({ position: { x: box.width - 4, y: box.height - 4 } });
+  await page.locator('#note[data-open]').waitFor();
+  gate('tap the edge of a pick', !!id && new URL(page.url()).searchParams.get('id') === id, id);
+  return id;
+}
+
+// Runs in the page. Standalone targets include checkbox labels and stretched links, and exclude links in prose.
+function measureTargets(sel) {
+  const items = [...document.querySelectorAll(sel)].filter((el) => el.checkVisibility({ visibilityProperty: true }));
+  const small = items.flatMap((el) => {
+    const r = el.getBoundingClientRect();
+    if (r.width >= 44 && r.height >= 44) return [];
+    return [`${el.id || el.getAttribute('aria-label') || el.innerText.trim().replace(/\s+/g, ' ').slice(0, 24) || el.className} ${Math.floor(r.width)}×${Math.floor(r.height)}`];
+  });
+  return { count: items.length, small, sw: document.documentElement.scrollWidth };
+}
+
 async function touchGates(browser, base) {
-  const out = [];
+  const out = [], origin = new URL(base).origin;
   for (const [width, height, locale] of [[320, 640, 'en-US'], [390, 844, 'zh-CN'], [820, 600, 'en-US'], [901, 700, 'zh-CN']]) {
     const ctx = await browser.newContext({ viewport: { width, height }, locale, hasTouch: true, isMobile: width < 600, reducedMotion: 'reduce' });
     const gate = (name, ok, detail) => out.push({ name: `touch ${width} ${name}`, ok, detail });
     try {
       // Verify real new-tab navigation without contacting the external sites or the font CDN.
-      await ctx.route((url) => url.origin !== new URL(base).origin, (route) => route.request().isNavigationRequest()
+      await ctx.route((url) => url.origin !== origin, (route) => route.request().isNavigationRequest()
         ? route.fulfill({ contentType: 'text/html', body: '<title>Test destination</title>' }) : route.abort());
       const page = await ctx.newPage();
       page.setDefaultTimeout(5000);
-      // Measure standalone controls, including the label around a checkbox. Links in prose stay inline.
       const targets = async (name, selector) => {
-        const { count, small, sw } = await page.evaluate((sel) => {
-          const items = [...document.querySelectorAll(sel)].filter((el) => el.checkVisibility({ visibilityProperty: true }));
-          const small = items.flatMap((el) => {
-            const r = el.getBoundingClientRect();
-            if (r.width >= 44 && r.height >= 44) return [];
-            return [`${el.id || el.innerText.trim().slice(0, 24) || el.className} ${Math.floor(r.width)}×${Math.floor(r.height)}`];
-          });
-          return { count: items.length, small, sw: document.documentElement.scrollWidth };
-        }, selector);
+        const { count, small, sw } = await page.evaluate(measureTargets, selector);
         gate(name, count > 0 && !small.length && sw <= width + 1,
           `${count} targets, scrollWidth ${sw}` + (small.length ? `, ${small.length} too small: ${small.slice(0, 5).join(', ')}` : ''));
       };
-
-      await open(page, base);
-      const lang = page.locator('.tool[data-act="lang"]');
-      const name = await lang.getAttribute('aria-label'), label = await lang.innerText();
-      gate('language control includes its printed label', name?.includes(label), `${label} / ${name}`);
-      await page.locator('.alt summary').tap();
-      const block = page.locator('.alt[open] .block-wrap');
-      const code = await block.locator('pre').boundingBox(), copy = await block.locator('.copy').boundingBox();
-      gate('copy leaves the install command readable', code.y + code.height <= copy.y || code.x + code.width <= copy.x,
-        `command ${Math.round(code.width)} px, button ${Math.round(copy.width)} px`);
-      await targets('home', '.hd a, .hd button, #q, .ft a, .install button, .alt summary, .cell a, .picks li, .proof a, .route a');
-      const sections = await page.locator('.c-secs li:not(.more) a').evaluateAll((links) => links.filter((a) => {
-        const cell = a.closest('.cell').getBoundingClientRect(), r = a.getBoundingClientRect();
-        return r.width && r.bottom <= cell.bottom + 1 && r.right <= cell.right + 1;
-      }).length);
-      const expected = new Set(catalog.resources.map((r) => r.domain + ':' + r.section)).size;
-      gate('all section links fit the case', sections === expected, `${sections} / ${expected} visible`);
-      const over = await page.locator('.case .row').evaluateAll((rows) => Math.max(...rows.map((r) => r.scrollWidth - r.clientWidth)));
-      gate('case rows stay clear of the proof column', over <= 1, `${over} px overflow`);
-      const pick = page.locator('.picks li').first();
-      const id = new URL(await pick.locator('a').getAttribute('href'), base).searchParams.get('id');
-      const box = await pick.boundingBox();
-      await pick.tap({ position: { x: box.width - 4, y: box.height - 4 } });
-      await page.locator('#note[data-open]').waitFor();
-      gate('tap the edge of a pick', !!id && new URL(page.url()).searchParams.get('id') === id, id);
+      const id = await touchHome(page, base, gate, targets);
       await noteLinks(page, id, gate);
       await touchCatalog(page, width, gate, targets);
       await touchSkills(page, base, gate, targets);
@@ -557,7 +565,7 @@ async function open(page, url, note) {
     .catch(() => note && note('load event not reached within 15 s (a request to another host is still pending)'));
 }
 
-const browser = await chromium.launch();
+const browser = await engine.launch();
 let axe = null;
 try { axe = await axeSource(); } catch (e) { console.error('WARN ' + e.message + ' (axe checks skipped, counted as a failure)'); }
 
@@ -585,7 +593,7 @@ const serious = (r) => (r.axe || []).filter((x) => x.impact === 'serious' || x.i
 const fails = [];
 const kb = (n) => (n / 1000).toFixed(1) + ' KB';
 
-console.log(`\nsmoke-site · ${visits.length} visits × viewports = ${results.length} page loads · ${base}\n`);
+console.log(`\nsmoke-site · ${engine.name()} · ${results.length} standard page loads · ${extra.length} extra checks · ${base}\n`);
 for (const r of results) {
   const v = vByName[r.visit], why = [];
   if (r.console.length) why.push(r.console.length + ' console error(s)');
@@ -650,5 +658,5 @@ const ext = [...new Set(results.flatMap((r) => r.external))];
 if (ext.length) { console.log(`\nexternal request failures (network, not gated): ${ext.length}`); ext.slice(0, 8).forEach((x) => console.log('        ' + x.slice(0, 200))); }
 
 console.log(`\n${fails.length ? fails.length + ' FAILED' : 'all gates passed'} · ${((Date.now() - t0) / 1000).toFixed(0)} s`);
-if (JSON_OUT) writeFileSync(JSON_OUT, JSON.stringify({ base, results, golden, extra, fails }, null, 1));
+if (JSON_OUT) writeFileSync(JSON_OUT, JSON.stringify({ base, browser: engine.name(), results, golden, extra, fails }, null, 1));
 process.exit(fails.length ? 1 : 0);
