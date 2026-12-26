@@ -434,7 +434,7 @@ async function touchHome(page, base, gate, targets) {
   await open(page, base);
   const lang = page.locator('.tool[data-act="lang"]');
   const name = await lang.getAttribute('aria-label'), label = await lang.innerText();
-  gate('language control includes its printed label', !!label && !!name?.includes(label), `${label} / ${name}`);
+  gate('language control starts with its printed label', !!label && !!name?.startsWith(label), `${label} / ${name}`);
   await page.locator('.alt summary').tap();
   const block = page.locator('.alt[open] .block-wrap');
   const code = await block.locator('pre').boundingBox(), copy = await block.locator('.copy').boundingBox();
