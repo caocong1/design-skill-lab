@@ -380,6 +380,19 @@ async function touchCatalog(page, width, gate, targets) {
   }
 }
 
+async function touchSkills(page, base, gate, targets) {
+  await open(page, base + 'skills/');
+  await page.locator('.toc a[href="#map"]').tap();
+  await page.locator('#eff-seg [data-effort="quick"]').tap({ position: { x: 4, y: 4 } });
+  const effort = await page.locator('#eff-seg [aria-pressed="true"], #stns, #route').evaluateAll((els) =>
+    els.map((el) => el.dataset.effort));
+  gate('effort switch updates both views', effort.length === 3 && effort.every((e) => e === 'quick'), effort.join(', '));
+  await targets('skill guide', '.first a, .b-who a, .toc a, .eff button, .stns a, .grp a, .sk-src a, .arts-grid a, .tree-rules a, .inst summary, .inst .copy');
+  await page.locator('.ev-old summary').first().tap();
+  await page.locator('.ev-old[open] .ev-t').first().waitFor();
+  await targets('eval links and earlier rounds', '.ev-old summary, .ev-head a, .ev-t a, .ev-links a');
+}
+
 async function touchGates(browser, base) {
   const out = [];
   for (const [width, height, locale] of [[320, 640, 'en-US'], [390, 844, 'zh-CN'], [820, 600, 'en-US'], [901, 700, 'zh-CN']]) {
@@ -432,6 +445,7 @@ async function touchGates(browser, base) {
       gate('tap the edge of a pick', !!id && new URL(page.url()).searchParams.get('id') === id, id);
       await noteLinks(page, id, gate);
       await touchCatalog(page, width, gate, targets);
+      await touchSkills(page, base, gate, targets);
     } catch (e) {
       gate('interaction', false, e.message.slice(0, 450));
     } finally { await ctx.close(); }

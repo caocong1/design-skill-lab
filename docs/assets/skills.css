@@ -310,4 +310,18 @@
   .sk-sec { padding-top: var(--sp-7); }
   .sec-head h2 { font-size: var(--fs-3); }
 }
+
+/* Give standalone links their own tap area, including rows rendered when an earlier eval opens. */
+@media (pointer: coarse) {
+  .first a, .b-who a, .toc a, .stns .reads a, .stns .xfer a, .grp li a, .sk-src a, .arts-h a, .art-list a,
+  .tree-rules a, .ev-head a, .ev-t th a, .ev-links a {
+    display: inline-flex; align-items: center; vertical-align: middle; min-height: var(--tap); min-width: var(--tap);
+  }
+  .stns .reads, .stns .xfer { margin-top: 0; row-gap: 0; }
+  .grp li a { max-width: 100%; overflow-wrap: anywhere; }
+  .art-list { gap: var(--sp-1); }
+  .ev-old summary, .briefs a { min-height: var(--tap); padding-block: 10px; }
+  .ev-t th[scope="row"]:has(a) { padding-block: 0; }
+  .ev-t td { vertical-align: middle; }
+}
 @media print { .eff { display: none !important; } }
