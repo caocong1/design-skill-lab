@@ -233,7 +233,7 @@ package.json               固定版本的 Playwright 与 axe-core，只给仓�
 | `build-catalog.py`（+ `site_pages.py`） | 校验目录并重建全部生成物；`--check` 只校验 |
 | `check-links.py` | 用 curl 验链，结果追加到 `catalog/observed.jsonl`；识别挑战页、停放域名、软 404；按主机串行 |
 | `shoot-catalog.mjs` | 缩略图：GitHub 仓库用社交卡，其余截图，截图失败或质检不过时退到 og:image（页面已被判定失效时不取，除非 `shot-overrides.json` 指定了图片），再退到排字卡；每次运行都复检已有文件 |
-| `smoke-site.mjs` | 站点冒烟测试：控制台无报错、axe 无严重问题、390 和 320 宽无横向溢出、图片与链接可达、搜索黄金用例、首页体积预算、旧链接跳转、生成区块与数据一致 |
+| `smoke-site.mjs` | 检查站点的控制台、axe、窄屏重排、图片和链接、搜索排序、首页体积、旧链接跳转及生成区块。触屏测试还检查 44 px 操作区域，实际点按字架、筛选、批注和套件导览 |
 | `test-lab-interactions.mjs`（`npm run test:lab`） | 实验室交互回归：贴纸入场与悬停不重复触发、风格切换不遗留事件监听、后台排序与分页、字体 CDN 不可用时的手机布局和减少动效；CI 在 Linux 上跑 |
 | `build-research-index.py` | 校验来源头部并生成 `research/INDEX.md` |
 | `collect-feedback.py` · `evolve.sh` | 聚合反馈 · 无人值守的反馈消化（只出提案分支） |
@@ -267,7 +267,7 @@ package.json               固定版本的 Playwright 与 axe-core，只给仓�
 - **宿主反馈的来源有限**：来自十来个项目（以 `feedback/log.md` 为准），多数条目由宿主会话写回或转述，本仓库没有见到原始会话。
 - **目录档位是单人判断。** agent 可达性是维护者网络下 curl 的一次观测，换一个网络结果会变；国内资源（106 条）明显少于全球资源。
 - **缩略图是 1280×800 的首屏。** 站点改版后会过时，每次运行都会复检像素；5 条拿不到可用图的用排字卡。
-- **站点只在 macOS Chrome 上人工看过。** 中文用系统字体，Windows、Android 上的中文字形和行高没有核对过；CI 的冒烟测试在 Linux Chromium 上跑，只检查机械项。唯一的网络字体（拉丁 Source Serif 4）来自 jsDelivr，加载不到时退回系统衬线体。
+- **站点的触屏测试使用浏览器模拟。** 本地用 macOS 上的 Playwright Chromium 和 WebKit 复测，CI 使用 Linux Chromium。尚未在手机和平板真机上验证，Windows 和 Android 的系统中文字形、行高也未核对。唯一的网络字体（拉丁 Source Serif 4）来自 jsDelivr，加载不到时退回系统衬线体。
 - **样机框是结构示意**，不是官方 UI kit。
 - **单个 skill 上传到 claude.ai 或 Skills API 没有实测过。** `skills/` 里的 SKILL.md 带着 WorkBuddy 需要的 frontmatter 字段，不能直接上传；要用 `scripts/pack-skills.py` 打出的副本，它们通过了官方 skill-creator 的 `quick_validate.py`，但没有实际上传过。单独安装时找不到相邻的 skill，怎么办写在各 SKILL.md 里。
 
@@ -281,6 +281,9 @@ scripts/build-catalog.py                     # 改了 catalog/ 之后重建全�
 scripts/check-links.py --ids a,b             # 验链并追加观测（不带 --ids 为全量；--dry-run 不写）
 npm ci && npm run shoot -- --ids a,b         # 缩略图（--sheet review.png 出联系表供人工复核）
 npm run smoke                                # 站点冒烟测试
+npm run smoke -- --grep touch                # 只跑触屏交互，屏蔽外部字体，用本地响应验证外链跳转
+npx playwright install webkit                 # 可选，首次使用 WebKit 前安装
+npm run smoke -- --webkit --grep touch       # 用 WebKit 复测触屏，去掉 --grep touch 可跑全站
 python3 scripts/build-research-index.py      # 加了或复核了来源之后重建 research/INDEX.md
 scripts/collect-feedback.py                  # 聚合反馈（--check / --archive / --import）
 scripts/evolve.sh --dry-run                  # 看无人值守的反馈消化会做什么
