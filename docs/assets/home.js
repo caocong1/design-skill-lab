@@ -75,14 +75,18 @@
       more.innerHTML = '<a href="' + esc(link) + '"><span>' + esc(t('more', items.length - k)) + '</span></a>';
     }
   }
+  /* Touch rows grow with their content. A tablet can switch pointers at the same width. */
+  var touch = W.matchMedia('(pointer: coarse)');
   function layout() {
-    var desk = W.matchMedia('(min-width: 721px)').matches;
-    D.querySelectorAll('#case-rows .cell').forEach(function (c) {
-      if (desk) fit(c);
-      else { c.querySelectorAll('.c-secs li').forEach(function (li) { li.hidden = false; }); var m = c.querySelector('.more'); if (m) m.remove(); }
-    });
+    if (touch.matches || W.matchMedia('(max-width: 720px)').matches) {
+      D.querySelectorAll('#case-rows .c-secs li[hidden]').forEach(function (li) { li.hidden = false; });
+      D.querySelectorAll('#case-rows .more').forEach(function (m) { m.remove(); });
+      return;
+    }
+    D.querySelectorAll('#case-rows .cell').forEach(fit);
   }
   layout();
+  if (touch.addEventListener) touch.addEventListener('change', layout); else touch.addListener(layout);
   if (D.fonts && D.fonts.ready) D.fonts.ready.then(layout);
   W.addEventListener('load', layout);                /* the proof figure's image can change the column height */
   var tm;

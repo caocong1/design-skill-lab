@@ -395,6 +395,26 @@ async function touchSkills(page, base, gate, targets) {
   await targets('eval links and earlier rounds', '.ev-old summary, .ev-head a, .ev-t a, .ev-links a');
 }
 
+// A tablet can change its primary pointer without firing resize. Only Chromium exposes the switch via CDP.
+async function switchPointer(page, gate) {
+  const session = await page.context().newCDPSession(page);
+  try {
+    for (const enabled of [false, true]) {
+      await session.send('Emulation.setTouchEmulationEnabled', { enabled });
+      const state = await page.evaluate(async () => {
+        await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+        return {
+          coarse: matchMedia('(pointer: coarse)').matches,
+          overflow: [...document.querySelectorAll('.cell')].filter((el) => el.scrollHeight > el.clientHeight + 1).length,
+          hidden: document.querySelectorAll('.c-secs li[hidden]').length,
+        };
+      });
+      gate(`switch to ${enabled ? 'touch' : 'mouse'} without resize`,
+        state.coarse === enabled && !state.overflow && (!enabled || !state.hidden), JSON.stringify(state));
+    }
+  } finally { await session.detach(); }
+}
+
 async function touchHome(page, base, gate, targets) {
   await open(page, base);
   const lang = page.locator('.tool[data-act="lang"]');
@@ -454,6 +474,10 @@ async function touchGates(browser, base) {
       await noteLinks(page, id, gate);
       await touchCatalog(page, width, gate, targets);
       await touchSkills(page, base, gate, targets);
+      if (engine === chromium && width === 820) {
+        await open(page, base);
+        await switchPointer(page, gate); // detaching the CDP session resets the pointer
+      }
     } catch (e) {
       gate('interaction', false, e.message.slice(0, 450));
     } finally { await ctx.close(); }
