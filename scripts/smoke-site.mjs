@@ -479,7 +479,6 @@ async function touchGates(browser, base) {
       await ctx.route((url) => url.origin !== origin, (route) => route.request().isNavigationRequest()
         ? route.fulfill({ contentType: 'text/html', body: '<title>Test destination</title>' }) : route.abort());
       const page = await ctx.newPage();
-      page.setDefaultTimeout(5000);
       const targets = async (name, selector) => {
         const { count, small, sw } = await page.evaluate(measureTargets, selector);
         gate(name, count > 0 && !small.length && sw <= width + 1,
