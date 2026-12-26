@@ -77,8 +77,8 @@
   /* layout */
   --page: 1440px;
   --gut: 32px;
-  --hd-h: 64px;
   --tap: 44px;
+  --hd-h: calc(var(--sp-2) + var(--tap) + var(--sp-3));  /* visible search row on the sticky catalogue header */
   --z-hd: 10; --z-sheet: 40; --z-skip: 50;
 }
 :root[data-theme="light"] { color-scheme: light; }
@@ -243,11 +243,12 @@ kbd {
 /* chips: 已选 filters, removable; 清除全部 at the end */
 .chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
 .chip {
-  display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 var(--sp-1) 0 var(--sp-3);
+  display: inline-flex; align-items: center; gap: 6px; min-height: 30px; max-width: 100%; padding: 0 var(--sp-1) 0 var(--sp-3);
   background: var(--paper-2); font-size: var(--fs-1); color: var(--ink); white-space: nowrap;
 }
 .chip b { font-weight: 400; color: var(--ink-3); }
-.chip button { display: grid; place-items: center; width: 24px; height: 24px; color: var(--ink-2); }
+.chip > span { white-space: normal; overflow-wrap: anywhere; }
+.chip button { display: grid; place-items: center; flex: none; width: 24px; height: 24px; color: var(--ink-2); }
 .chip button:hover { color: var(--ink); background: var(--paper-3); }
 .chip button svg { width: 12px; height: 12px; }
 .chip-clear { font-size: var(--fs-1); color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; min-height: 30px; }

@@ -114,7 +114,11 @@ del.pm { color: var(--ink); text-decoration: line-through; text-decoration-color
 
 /* ---------- the proof note: what site.css leaves to the page ---------- */
 .note-nav svg { display: none; width: 18px; height: 18px; }
-@media (hover: none) { .note-nav svg { display: block; } .note-nav .btn-quiet { min-width: 44px; min-height: 44px; justify-content: center; } }
+@media (hover: none), (max-width: 720px) {
+  .note-nav kbd { display: none; }
+  .note-nav svg { display: block; }
+  .note-nav .btn-quiet { min-width: var(--tap); min-height: var(--tap); justify-content: center; }
+}
 .note-name:focus { outline: none; }                     /* focused by script when the sheet opens; not operable */
 .note-namezh { margin-top: 2px; font-size: var(--fs-2); color: var(--ink-2); }
 .note-path a { color: var(--ink-2); }
@@ -184,7 +188,7 @@ html.sheet-open { overflow: hidden; }
     padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-4); background: var(--paper-2);
   }
   .rail-head h2 { font: 600 var(--fs-3)/1.2 var(--f-cjk); }
-  .rail-x { min-width: 44px; min-height: 44px; justify-content: center; }
+  .rail-x { min-width: var(--tap); min-height: var(--tap); justify-content: center; }
   .rail-x svg { width: 18px; height: 18px; }
   #facets { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: var(--sp-4) var(--sp-4) var(--sp-2); }
   .rail-done { display: flex; flex: none; margin: 0 var(--sp-4) calc(var(--sp-4) + env(safe-area-inset-bottom)); }
@@ -195,10 +199,9 @@ html.sheet-open { overflow: hidden; }
    readers; count, sort, view and 筛选 share one row ---------- */
 @media (max-width: 720px) {
   .pg-catalog .hd { position: sticky; top: var(--hd-stick, -90px); background: var(--paper); box-shadow: 0 1px 0 var(--line); }
+  /* The filter drawer and the note both return focus with scrollIntoView. */
+  .results, #out [data-id] { scroll-margin-top: var(--hd-h); }
   .wb-band { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; padding: 0; }
-  .note-nav kbd { display: none; }                       /* phones: icons, not key caps */
-  .note-nav svg { display: block; }
-  .note-nav .btn-quiet { min-width: 44px; min-height: 44px; justify-content: center; }
   .res-head { gap: var(--sp-2); padding: var(--sp-2) 0; }        /* wraps: the controls drop under the count rather than clip it */
   .count { flex: 1 0 auto; white-space: nowrap; }
   .count b { font-size: var(--fs-2); }
@@ -211,4 +214,19 @@ html.sheet-open { overflow: hidden; }
   .plate-media.card { padding: 8px 10px; }
   .plate-name { font-size: var(--fs-2); }
   .plate-meta .path { display: none; }
+}
+
+@media (pointer: coarse) {
+  .opt, .facet-more, .rail-toggle, .chip-clear, .more-btn, .sortby select { min-width: var(--tap); min-height: var(--tap); }
+  .sortby select { font-size: 16px; }
+  .facet .opt-l { white-space: normal; overflow-wrap: anywhere; }
+  .chip { padding-right: 0; }
+  .chip button { width: var(--tap); height: var(--tap); }
+  .note-path a, .note-fields a, .sib li a, .lnk {
+    display: inline-flex; align-items: center; min-height: var(--tap); min-width: var(--tap);
+    max-width: 100%; overflow-wrap: anywhere;
+  }
+  /* The resource and its host occupy one cell, leaving the other columns free for text selection. */
+  .reg .t-name { position: relative; }
+  .reg .t-name a::after { content: ""; position: absolute; inset: 0; }
 }

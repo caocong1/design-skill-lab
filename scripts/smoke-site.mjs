@@ -340,6 +340,46 @@ async function noteLinks(page, id, gate) {
   }
 }
 
+async function touchCatalog(page, width, gate, targets) {
+  await targets('note', '#note a, #note button');
+  await page.locator('#note [data-act="close"]').tap();
+  const filters = page.locator('#rail-toggle');
+  await filters.tap();
+  await targets('filter drawer', '#rail button, #rail .opt');
+  await page.locator('.facet-more').tap();
+  await targets('collapse resource types', '.facet-more[aria-expanded="true"]');
+  const option = page.locator('.opt:has(input[name="domain"]:enabled)').first();
+  const domain = await option.locator('input').getAttribute('value');
+  await option.tap();
+  await page.locator('#rail-done').tap();
+  const header = await page.locator('.hd').boundingBox(), toggle = await filters.boundingBox();
+  gate('filters clear the sticky search field', toggle.y >= header.y + header.height - 1,
+    `header ends at ${Math.round(header.y + header.height)}, filters start at ${Math.round(toggle.y)}`);
+  await targets('results and chips', '#rail-toggle, #sort, .seg button, #chips button');
+  const selected = new URL(page.url()).searchParams.get('domain');
+  await page.locator('#chips button').first().tap();
+  gate('add and remove a filter', selected === domain && !new URL(page.url()).searchParams.has('domain'), domain);
+  await page.locator('#q').fill('zzzznomatcheszzzz');
+  await page.locator('.empty-try').waitFor();
+  await targets('no results', '.empty-try a, #q-clear');
+  await page.locator('#q-clear').tap();
+  await targets('load more', '#more');
+  if (width === 320) {
+    const longest = catalog.domains.flatMap((d) => d.sections.filter((s) => s.count).map((s) => ({ domain: d.id, ...s })))
+      .sort((a, b) => b.en.length - a.en.length)[0];
+    await open(page, new URL('?' + new URLSearchParams({ domain: longest.domain, section: longest.id }), page.url()).href);
+    await targets('long section filter', '#chips button');
+  }
+  if (width > 720) {
+    await page.locator('[data-view="table"]').tap();
+    const cell = page.locator('.reg .t-name').first();
+    const id = await cell.locator('a').getAttribute('data-open');
+    const box = await cell.boundingBox();
+    await cell.tap({ position: { x: box.width - 4, y: box.height - 4 } });
+    gate('tap the host side of a register cell', box.height >= 44 && new URL(page.url()).searchParams.get('id') === id, id);
+  }
+}
+
 async function touchGates(browser, base) {
   const out = [];
   for (const [width, height, locale] of [[320, 640, 'en-US'], [390, 844, 'zh-CN'], [820, 600, 'en-US'], [901, 700, 'zh-CN']]) {
@@ -391,6 +431,7 @@ async function touchGates(browser, base) {
       await page.locator('#note[data-open]').waitFor();
       gate('tap the edge of a pick', !!id && new URL(page.url()).searchParams.get('id') === id, id);
       await noteLinks(page, id, gate);
+      await touchCatalog(page, width, gate, targets);
     } catch (e) {
       gate('interaction', false, e.message.slice(0, 450));
     } finally { await ctx.close(); }
