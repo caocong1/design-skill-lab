@@ -13,10 +13,10 @@ examples_en:
 - "Redesign this landing page with a stronger point of view"
 - "Design the home screen of a budgeting app: DESIGN.md, tokens and mockups"
 - "Unify the look of this admin console across app and web"
-version: 0.23.1
+version: 0.24.0
 author: "caocong1"
 metadata:
-  version: 0.23.1
+  version: 0.24.0
   short-description: Design anything, from brief to handoff
 ---
 
@@ -92,7 +92,7 @@ Deep runs all twelve steps; standard and quick skip what the effort table leaves
 8. **Render + floor**: capture, lint, contrast, in bounded rounds. [render-and-look](references/process/render-and-look.md)
 9. **Fresh critique**: critique-design in a subagent that gets the brief, the contract and a screenshot manifest ([critic-brief](../critique-design/templates/critic-brief.md)), not your reasoning. [critique-design](../critique-design/SKILL.md)
 10. **Elevate**: fix every P0/P1 and, in the same batch, push the contract's one memorable idea (Own-world) one operator further (`bolder`, `typeset`...). Deep only: draw two such variants for a round-2 critic, who picks one (rubric section 4) and re-scores. Then stop.
-11. **Deliver or hand off**: rationale, rejected options, what the design does not try to do, licences. [handoff](references/process/handoff.md)
+11. **Deliver or hand off**: rationale, rejected options, non-goals, licences. For a package, plan the shot list and check for missing states before delivery ([handoff](references/process/handoff.md) §3).
 12. **Retro**: silent close-out. [feedback](references/feedback.md)
 
 ## Bounded verification
@@ -207,11 +207,11 @@ path in the references means that), `--help` first. Ladder and traps: [render-an
 
 - Render: `capture.mjs` (Playwright; sizes x themes x states, saved login, wall and blank detection,
   `--sheet` contact sheets) > `shot.sh` (headless Chrome, no dependencies) > none: mark it unverified.
-- Check: `lint.mjs` (at each declared size; floor: contrast, overflow, unnamed controls, `--above-fold`, targets with `--platform` or `--touch`; warnings: clipped text, labels, drift, motion); `color_tools.py` (contrast, OKLCH scales, CVD, token matrix).
+- Check: `lint.mjs` at each size (contrast, overflow, names, `--above-fold`, targets with `--platform` or `--touch`). Inspect warnings for blocked controls, clipped text, labels, drift and motion. Use `color_tools.py` for contrast, OKLCH, CVD and token pairs.
 - Choose: `catalog.py` queries the catalogue (never read its files whole); `seed.py` rolls the divergence.
 - Outline: `text_to_path.py` sets a wordmark as SVG paths (needs fontTools in a venv): [brand](references/disciplines/brand.md).
-- Show: `record.mjs` records a direction's motion as an H.264 clip and poster (ffmpeg); `serve_board.py` serves a
-  board to colleagues on the LAN ([directions](references/process/directions.md) section 7).
+- Show: `record.mjs` records motion as H.264 and poster (ffmpeg). `serve_board.py` shares a board on the LAN ([directions](references/process/directions.md) §7).
+- Package: `handoff.mjs handoff.json --plan` expands the shot list. Run without `--plan` to check the PNGs. Add `--build` to pair them with build shots.
 - Subagents: one per direction with only its packet ([directions](references/process/directions.md) section 6), one fresh critic; without them, say so.
 - Optional generators (Stitch MCP, Figma MCP, an image model) are fast hands inside this loop, never outside it.
 

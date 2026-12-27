@@ -43,9 +43,9 @@ cite it in every finding.
 
 ## Shot pairs (acceptance)
 
-One row per `shots` entry in handoff.json, in its order. Same logical size, DPR, theme, state and
-content on both sides. A design shot with no build shot keeps its row, marked `none` and why, so the
-gap stays visible.
+One row per `shots` entry in handoff.json, in its order. Check against the contract and README
+Screens table for entirely omitted rows. Same logical size, DPR, theme, state and content on both
+sides. Keep gaps in the list, marked `none` and why. In implement mode use the supplied pair list.
 
 | Screen | State | Target | Theme | Design shot | Build shot | Regions to compare |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -99,6 +99,10 @@ chosen one (step 9).
   `--platform <target>` or `--no-touch` (a desktop frame under 600 wide), as the contract's input mode says>
 - Contrast matrix: <path, or `color_tools.py matrix --from <tokens.css>`>
 - Capture log: <path; exit code; walls, blanks or errors reported>
+- Acceptance only: <paired inventory or private sheet, full matrix or explicit subset>. For a
+  package with the suite installed, run `node "$S/handoff.mjs" handoff.json --build --json`
+  in the feature directory (`S` = absolute design-studio scripts directory). Check the stamp and
+  state yourself even for zero pixel differences.
 - Acceptance only: raw literals in the changed files, <`grep -rnE '#[0-9a-fA-F]{3,8}\b|rgba?\(' <paths>` output>
 
 ## Not included, on purpose

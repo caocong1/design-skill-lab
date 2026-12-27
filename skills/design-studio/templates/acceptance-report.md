@@ -1,5 +1,5 @@
 <!-- Template: copy the structure, not the values. Save as .design/handoff/<feature>/acceptance.md.
-     Acceptance is judged from screenshots of the build compared with the handoff shots, nothing else.
+     Compare build and handoff shots for appearance. Keep the checks a still cannot show below.
      Crops of every finding go to .design/critique/<date>-<target>/ and are committed.
      Delete these comments. -->
 
@@ -13,9 +13,13 @@
 
 ## Coverage
 
+Scope: <full matrix / listed subset and reason / manual list>. Planned: <n>. Ready pairs: <n>.
+Gaps: <rows to recapture>. Evidence: <inventory or sheet path, build stamp checked separately>.
+
 One row per region per shot pair. Region verdicts, and the rule that `ship` needs every region
 `match` or `adapted`: [critique-design](../../critique-design/SKILL.md) > Accepting a build. A pair
-with no build shot, or captured at another size, DPR, theme or state, keeps one row marked `recapture`.
+with a missing shot, or captured at another size, DPR, theme or state, keeps one row marked `recapture`.
+Pixel counts locate changes. Only a region review can assign a verdict.
 
 | Screen | State | Target | Theme | Design shot | Build shot | Region | Verdict |
 | --- | --- | --- | --- | --- | --- | --- | --- |

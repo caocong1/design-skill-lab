@@ -33,7 +33,9 @@
 //                    them it is a warning at widths under 600, and absent with --no-touch.
 // Warnings
 //   contrast-unverified (text over an image that could not be sampled), overflow-clipped (content cut
-//   by overflow-x on html/body), clipped-text (text cut by overflow hidden/clip, text-overflow: ellipsis
+//   by overflow-x on html/body), target-obscured (a first-viewport control misses all five pointer
+//   samples. Gives the centre hit and coordinates in CSS px. No clicks are sent. Verify by hand),
+//   clipped-text (text cut by overflow hidden/clip, text-overflow: ellipsis
 //   or a line clamp while part of it shows, inside the viewport width), label-wrap (a short label, i.e.
 //   button, badge, chip, tab, column header, time stamp, inline code, broken over 2+ lines), straight-quotes
 //   ("..." 'x' or a straight apostrophe in headings and prose; code, pre, kbd skipped), safe-area (with
@@ -86,6 +88,7 @@ const RULES = {
   'label-wrap': 'short labels (buttons, badges, tabs, column headers, times, inline code) broken over 2+ lines',
   'straight-quotes': 'straight quotes or apostrophes in headings and prose (use “ ” ‘ ’, or 「」 in Chinese)',
   'target-size': 'targets under 24x24 px (WCAG 2.5.8)',
+  'target-obscured': 'first-viewport controls missed by five pointer samples (verify by hand)',
   'touch-target': 'touch targets under the minimum (44 px; 48 px for android, 40 px for harmonyos (48 recommended))',
   'safe-area': 'bottom bar content inside the bottom 34 px (home indicator) without a safe-area inset',
   'img-alt': 'images without alt (decorative images take alt="")',
@@ -440,11 +443,11 @@ function PAGE([mode, opt = {}]) {
       if (bottom > innerHeight + 0.5) aboveFold.push({ sel: sel(el), why: `ends at ${Math.round(bottom)}px, below the fold at ${innerWidth}x${innerHeight}`, text: snippet(el) });
     }
   }
-  const all = elements().filter(inScope);
+  const documentElements = elements(), all = documentElements.filter(inScope);
   const inv = { color: {}, background: {}, border: {}, fontSize: {}, fontWeight: {}, lineHeight: {}, family: {}, radius: {}, shadow: {}, spacing: {}, zIndex: {}, duration: {} };
   const count = (bucket, k) => { if (k !== null && k !== undefined && k !== '') bucket[k] = (bucket[k] || 0) + 1; };
   const out = { url: location.href, lang: document.documentElement.lang || '', texts: [], targets: [], touch: [], images: [], transitionAll: [], layoutAnim: [], inputs: [], cjk: [], marks: 0,
-    aboveFold, clipped: [], wraps: [], quotes: [], safeArea: [] };
+    aboveFold, clipped: [], wraps: [], quotes: [], safeArea: [], obscured: [] };
 
   // Text: every element with a direct, non-blank text node.
   const byParent = new Map();
@@ -467,7 +470,7 @@ function PAGE([mode, opt = {}]) {
   // A full-screen layer that takes no pointer events (grain, tint, vignette) is backdrop, and so is full-screen
   // paint inside it (a canvas, an svg): its paint is in the sampled pixels. Anything else in it (a toast, a panel)
   // still covers text. Read pointer-events before hitAll overrides it.
-  const overlays = elements().filter((el) => /^(fixed|sticky)$/.test(cs(el).position) && visible(el)).map((el) => [el, el.getBoundingClientRect()]);
+  const overlays = documentElements.filter((el) => /^(fixed|sticky)$/.test(cs(el).position) && visible(el)).map((el) => [el, el.getBoundingClientRect()]);
   const decor = new Set(overlays.flatMap(([o]) => [o, ...o.querySelectorAll('*')]).filter((el) => {
     if (cs(el).pointerEvents !== 'none') return false;
     const b = el.getBoundingClientRect();
@@ -698,7 +701,8 @@ function PAGE([mode, opt = {}]) {
   }
 
   // Targets (WCAG 2.5.8: 24x24 px, with the inline and spacing exceptions).
-  const TARGET = 'a[href], button, input:not([type="hidden"]), select, textarea, summary, [role="button"], [role="link"], [role="checkbox"], [role="radio"], [role="switch"], [role="tab"], [role="menuitem"], [role="option"], [tabindex]:not([tabindex="-1"])';
+  const CONTROL = 'a[href], button, input:not([type="hidden"]), select, textarea, summary, [role="button"], [role="link"], [role="checkbox"], [role="radio"], [role="switch"], [role="tab"], [role="menuitem"], [role="option"]';
+  const TARGET = CONTROL + ', [tabindex]:not([tabindex="-1"])';
   const targets = [];
   // A ::before/::after overlay with px insets extends the target's hit area (layout-and-spacing: "extend the hit
   // area with padding or an overlay"), measured in its containing block: the target when positioned, else the
@@ -739,6 +743,32 @@ function PAGE([mode, opt = {}]) {
     const inline = cs(el).display === 'inline' && p && (p.textContent || '').trim().length > (el.textContent || '').trim().length + 10;
     targets.push({ el, r, w, h, cx: r.left + w / 2, cy: r.top + h / 2, inline, small: !inline && (w < 24 || h < 24) });
   }
+  // Use normal hit testing after removing hitAll. A modal intentionally blocks its background.
+  // Restrict the probe to complete controls on screen. A rect outside a scrollport may still
+  // sit inside the viewport, so require the target under the intercept at the centre.
+  const modals = new Set(documentElements.filter((el) => {
+    if (!el.matches('dialog:modal, [aria-modal="true"]') || !visible(el) || el.closest('[aria-hidden="true"], [inert]')) return false;
+    const r = el.getBoundingClientRect();
+    return r.width && r.height && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth;
+  }));
+  const intercept = ({ el, r, w, h, cx, cy }) => {
+    if (r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight) return;
+    if (!el.matches(CONTROL) || el.closest('[aria-hidden="true"], [aria-disabled="true"]') || cs(el).pointerEvents === 'none') return;
+    if (modals.size) {
+      let owner = el;
+      while (owner && !modals.has(owner)) owner = owner.assignedSlot || parentOf(owner);
+      if (!owner) return;
+    }
+    const root = el.getRootNode();
+    const receives = (hit) => hit && (el.contains(hit) || hit.closest('label')?.control === el);
+    const centre = root.elementFromPoint(cx, cy);
+    if (!centre || receives(centre) || !root.elementsFromPoint(cx, cy).some(receives)) return;
+    for (const dx of [-0.3, 0.3]) for (const dy of [-0.3, 0.3]) {
+      const hit = root.elementFromPoint(cx + dx * w, cy + dy * h);
+      if (!hit || receives(hit)) return;
+    }
+    out.obscured.push({ sel: sel(el), text: snippet(el), blocker: sel(centre), centre: [cx, cy].map((v) => Number(v.toFixed(1))) });
+  };
   const distToRect = (x, y, r) => Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom));
   // Spacing only fails against a target within 24 px of the centre: file each target in the 24 px cells its rect
   // grown by 24 px covers, and look up the centre's cell (very large targets are always compared).
@@ -750,6 +780,7 @@ function PAGE([mode, opt = {}]) {
   }
   for (const t of targets) {
     if (t.inline) continue;
+    intercept(t);
     if (t.small) {
       const spaced = [...(cells.get(cell(t.cx, t.cy)) || []), ...wide].every((o) => o === t || o.el.contains(t.el) || t.el.contains(o.el) ||
         (distToRect(t.cx, t.cy, o.r) >= 12 && (!o.small || Math.hypot(t.cx - o.cx, t.cy - o.cy) >= 24)));
@@ -1117,6 +1148,8 @@ function analyse(run, data, add) {
   for (const w of data.wraps) add('label-wrap', r, w.sel, `wraps to ${w.lines} lines`, w.text);
   for (const q of data.quotes) add('straight-quotes', r, q.sel, q.why, q.text);
   for (const t of data.targets) add('target-size', r, t.sel, `${t.w}x${t.h}px`, t.text);
+  for (const t of data.obscured) add('target-obscured', r, t.sel, `all 5 pointer samples missed, centre (${t.centre.join(', ')}) hit ${t.blocker}`,
+    t.text, { blocker: t.blocker, centre: t.centre });
   for (const t of data.touch) add('touch-target', r, t.sel, `${t.w}x${t.h}px < ${t.min}`, t.text);
   for (const b of data.safeArea) add('safe-area', r, b.sel, b.why, b.text);
   for (const i of data.images) add('img-alt', r, i.sel, i.src);

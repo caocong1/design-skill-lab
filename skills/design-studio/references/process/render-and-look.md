@@ -181,6 +181,9 @@ One batched capture round, one fix batch, at most one confirm round:
    ios|android|harmonyos|miniprogram` (that frame and its touch minimum, which fails the floor);
    plus `--above-fold "<selectors>"` when the contract lists the first viewport. Then
    `color_tools.py` on every text and UI colour pair. Write one findings list.
+   For `target-obscured`, inspect the named layer at the reported CSS coordinates. The control
+   missed five pointer samples in the first viewport. Confirm with the intended input on safe
+   data. The probe sends no clicks and cannot test handlers, later scrolling or the outcome.
 5. Fix everything in one batch.
 6. Confirm at most once: recapture what the fixes touched, plus a fresh sheet. Then stop, and
    disclose what remains unfixed or unverified.
@@ -228,6 +231,26 @@ times its width, so a long `--full` capture shows only its top.
 ## 8. Compare two images
 
 For design against build, comp against HTML, before against after.
+
+With a [handoff package](handoff.md) (§3), use the feature folder as working directory:
+
+```sh
+node "$S/handoff.mjs" --help
+node "$S/handoff.mjs" handoff.json --build --sheet review-r1.html --json
+```
+
+Open the private, self-contained sheet. Compare side by side, overlay at 50%, then use Difference
+and Focus change to find a small shift in a long screen. Actual pixels shows the native capture
+resolution. The coordinates are device pixels from the top left. Divide by the target DPR for
+logical units. Counts compare the decoded pixels including alpha, with no tolerance. The visual
+difference view composites on white. Inspect the originals for transparency or edge noise.
+
+Exit 0 (`files_ok`) means the requested files are ready to inspect, even if their pixels differ.
+Exit 1 names gaps or invalid images. Keep those rows in the report. Exit 2 means the check could
+not run. Use a new sheet filename each round. The sheet embeds the screenshots, including any
+sensitive content. Keep it with the private bulk captures. A digest identifies a file. Verify the
+build stamp, actual state, content and behaviour separately. No package or script? Use the same
+visual comparison by hand:
 
 1. Same logical size, DPR, theme, state and content on both sides. Anything else makes the
    comparison meaningless: recapture first.

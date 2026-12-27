@@ -202,6 +202,64 @@ const HERO_CSS = '.layer{position:absolute;left:0;top:0;width:100%;height:420px;
     r.report && rules(r.report, 'touch-target').length === 0, r.err || JSON.stringify(rules(r.report, 'touch-target')));
 }
 {
+  // A correctly sized action can be completely under an unrelated layer. The check must use
+  // normal pointer handling after the contrast pass, and must never activate a control.
+  const hit = file('obscured.html', phone(
+    '<main><button id="open"><span>Open</span></button><button id="other">Other</button>' +
+    '<button id="through">Through</button><button id="part">Part</button></main>' +
+    '<div id="cover"></div><div id="decor"></div><div id="badge"></div>' +
+    '<script>document.addEventListener("click",()=>document.body.textContent="clicked")</script>',
+    'button{display:block;width:120px;height:48px;color:black;background:white;border:0}' +
+    '#cover,#decor,#badge{position:fixed;top:48px;left:0;width:120px;height:48px}#decor{top:96px;pointer-events:none}' +
+    '#badge{top:160px;height:16px} @media(min-width:700px){#cover{display:none}}'));
+  const r = lint(hit, '--viewports', '390x844,820x600', '--scope', 'main', '--strict');
+  const blocked = rules(r.report, 'target-obscured');
+  check('lint target-obscured: a transparent intercept outside scope, only at phone width, is a warning',
+    r.code === 0 && blocked.length === 1 && blocked[0].sel === 'button#other' && blocked[0].detail.includes('div#cover') &&
+    blocked[0].level === 'warn' && blocked[0].runs.join() === '390 light' &&
+    blocked[0].data?.blocker === 'div#cover' && blocked[0].data.centre.join() === '60,72', r.err + JSON.stringify(blocked));
+}
+{
+  const modal = file('modal.html', phone(
+    '<button id="behind">Behind</button><section role="dialog" aria-modal="true" aria-label="Edit">' +
+    '<button id="blocked">Blocked</button><button id="disabled" disabled>Disabled</button>' +
+    '<button aria-disabled="true">Unavailable</button><div inert><button>Inactive</button></div>' +
+    '<button id="nested"><span>Nested</span></button><label><input type="checkbox">Option</label>' +
+    '<div id="layer"></div></section><button id="below">Below</button>',
+    'button,label{display:block;width:104px;height:48px;background:white;color:black;border:0}' +
+    'section{position:absolute;inset:0;background:white}#layer{position:absolute;top:0;left:0;width:104px;height:192px}' +
+    '#below{position:absolute;top:930px}span{display:block}'));
+  const r = lint(modal, '--viewports', '390x844');
+  const blocked = rules(r.report, 'target-obscured');
+  check('lint target-obscured: check the active dialog, skip background, disabled and offscreen controls',
+    blocked.length === 1 && blocked[0].sel === 'button#blocked', r.err + JSON.stringify(blocked));
+}
+{
+  const host = file('target-root.html', phone(
+    '<div id="shadow"></div><div class="card"><a href="#foo">More</a><p>Details</p></div>' +
+    '<div class="clip"><button>Outside scrollport</button></div><aside id="blocked-offscreen"><button>Later</button><i></i></aside>' +
+    '<script>document.querySelector("#shadow").attachShadow({mode:"open"}).innerHTML=' +
+    '\'<button id="save" style="width:90px;height:46px">Save</button><i style="position:absolute;inset:0"></i>\'</script>',
+    '#shadow,.card,.clip{position:relative}.card a::after{content:"";position:absolute;inset:0}' +
+    '.clip{height:12px;overflow:hidden}.clip button{margin-top:24px}aside{position:absolute;top:1000px}aside i{position:absolute;inset:0}'));
+  const r = lint(host, '--viewports', '390x844');
+  const blocked = rules(r.report, 'target-obscured');
+  check('lint target-obscured: open shadow roots work, stretched links and clipped scroll content are left alone',
+    blocked.length === 1 && blocked[0].sel === 'button#save', r.err + JSON.stringify(blocked));
+}
+{
+  const shadow = file('modal-shadow.html', phone(
+    '<div role="dialog" aria-modal="true" aria-label="Options"><div id="host"></div>' +
+    '<div class="option"><input type="checkbox" id="opt"><label for="opt">Keep</label></div></div>' +
+    '<script>document.querySelector("#host").attachShadow({mode:"open"}).innerHTML=' +
+    '\'<button id="apply" style="width:90px;height:46px">Apply</button><i style="position:absolute;inset:0"></i>\'</script>',
+    '#host,.option{position:relative}.option{width:140px;height:48px}label{position:absolute;inset:0}'));
+  const r = lint(shadow, '--viewports', '390x844');
+  const blocked = rules(r.report, 'target-obscured');
+  check('lint target-obscured: modal descendants in shadow DOM are probed and a linked label still counts as a hit',
+    blocked.length === 1 && blocked[0].sel === 'button#apply', r.err + JSON.stringify(blocked));
+}
+{
   // Images named another way, or hidden from the accessibility tree, were reported as missing alt.
   const px = 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
   const r = lint(file('img-names.html', page(`<img id="none" src="${px}" width="20" height="20"><img id="al" aria-label="Logo" src="${px}" width="20" height="20">` +

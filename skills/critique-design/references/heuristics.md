@@ -123,6 +123,9 @@ Sections: 0 Evidence · 1 Purpose · 2 Structure · 3 Hierarchy and layout · 4 
 
 - ★ Every state the contract lists is drawn and captured. `[F6]` Walk the state matrix in
   [product-ui](../../design-studio/references/disciplines/product-ui.md).
+- Check the contract before counting files. A state missing from both the index and the captures
+  can escape a pair-by-pair review. During acceptance use the [inventory](../../design-studio/references/process/render-and-look.md)
+  (§8) in Track B to locate gaps. Inspect the actual data and named regions in the images.
 - The minimum on almost every product surface: the three empty states (first use, no results,
   error), loading, long and mixed-script content, disabled with a reason, focus. Missing ones are
   `[F6]` failures, not polish.
@@ -131,6 +134,10 @@ Sections: 0 Evidence · 1 Purpose · 2 Structure · 3 Hierarchy and layout · 4 
 
 ## 8. Interaction and motion `> Accessibility, Craft`
 
+- A control can be large enough and still covered. For a `target-obscured` warning, locate the
+  intercept at the reported centre. Rule out intentional modal blocking, then try the intended
+  input on a safe fixture. Record the actual effect and affected target. Without a replay the
+  consequence is `needs confirmation`. A clear hit can still have a broken handler.
 - Every input gets visible feedback at once, and a result or progress within about 400 ms
   (Doherty). Spinners never flash (timing in product-ui).
 - Undo instead of confirm for reversible actions; destructive actions confirm or offer an undo

@@ -13,10 +13,10 @@ examples_en:
 - "Implement this handoff package in my React project"
 - "Rebuild this Figma screen as a Vue component"
 - "Fix the fidelity drift between this build and its design shots"
-version: 0.4.2
+version: 0.5.0
 author: "caocong1"
 metadata:
-  version: 0.4.2
+  version: 0.5.0
   short-description: Build an existing design in code, verified by screenshots
 ---
 
@@ -33,7 +33,7 @@ system components, platform APIs and screenshot tooling; read only your stack's 
 
 | Input | Treat as | Read first |
 | --- | --- | --- |
-| Handoff package `.design/handoff/<feature>/` ([format](../design-studio/references/process/handoff.md)) | the contract | README.md (spec and build plan), handoff.json (shots, assets, motion), then the mockups |
+| Handoff package `.design/handoff/<feature>/` ([format](../design-studio/references/process/handoff.md)) | the contract | README.md and Build plan, handoff.json, mockups. Check the Screens table against the shot list before coding. |
 | design-studio `implement` mode (you designed it too) | shots + tokens are the contract | `.design/system/` tokens, `.design/screens/`; write the screen x state x target x theme list yourself |
 | HTML/CSS mockup | structure + tokens | `:root` tokens; flex rows and columns = widget tree; `data-component` / `data-state` = components and variants |
 | Figma frame (Figma MCP) | design context + visual target | variables, components, Code Connect mappings; the screenshot is the target, never an asset |
@@ -108,16 +108,17 @@ overflow, names and contrast with axe, computed styles or a contrast calculator,
    (`<screen>-<state>-<target>-<theme>.png`); stamp the build and check the stamp in every shot. Web:
    `../design-studio/scripts/capture.mjs --name <screen> --viewports <target WxH>`, renamed as [handoff](../design-studio/references/process/handoff.md)
    section 3 shows; else `shot.sh` or the project's Playwright; native: simulator, goldens or an offscreen render ([stacks](references/stacks.md)).
-2. Open every file: right screen, fully loaded, the state its name claims.
+2. With a package and suite scripts, run `node "$S/handoff.mjs" handoff.json --build --sheet review-r1.html`
+   from the feature folder (`S` = design-studio scripts). Otherwise pair manually. Open every shot for screen, load and state.
 3. Compare side by side, then overlaid (recipe: [render-and-look](../design-studio/references/process/render-and-look.md)
    section 8). List deviations as `expected > actual`. A screen with no design shot of its own is
    compared with the drawn screen of its family, control by control ([heuristics](../critique-design/references/heuristics.md)
    section 6); a family with no drawn screen goes back to the designer before it is built (exceptions in [handoff](../design-studio/references/process/handoff.md)
    section 1: a browser-rendered family designed in the build; a native build's token, copy and state fixes after a critique round).
-4. Run the mechanical checks: grep the changed files for raw colour and size literals (none where a
-   token exists); web: `../design-studio/scripts/lint.mjs` on the running page.
-5. Fix in one batch. A finding is fixed only when its own evidence shot, re-captured at the same size,
-   theme and state, shows it fixed.
+4. Check changed files for raw colours and sizes where tokens exist. Web: run `../design-studio/scripts/lint.mjs`.
+   For `target-obscured`, reproduce on safe data at the reported size and retest the actual control without forcing clicks.
+5. Fix in one batch. Re-capture each finding's own shot at the same size, theme and state. Keep the
+   original evidence. If using sheets, write a new one. A pixel count alone cannot resolve a finding.
 6. Check what a still cannot show: focus order and visibility, target sizes, screen-reader names on the
    primary flow, text scaling, reduced motion, computed contrast (`../design-studio/scripts/color_tools.py`).
 

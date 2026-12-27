@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Handoff review</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --paper: light-dark(#f5f7f8, #151719);
+    --panel: light-dark(#e7ebed, #23272b);
+    --ink: light-dark(#14171a, #ece9e3);
+    --muted: light-dark(#495159, #bdc3c9);
+    --rule: light-dark(#c3c9cc, #484f57);
+    --alert: light-dark(#9d1722, #ff9c93);
+    --gap: clamp(14px, 3vw, 32px);
+    font: 16px/1.5 system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+    background: var(--paper); color: var(--ink);
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { max-width: 1600px; margin: auto; padding: var(--gap); }
+  h1, h2, p, figure, fieldset { margin: 0; overflow-wrap: anywhere; }
+  header, .tools, fieldset, .heading, label, .delta { display: flex; align-items: center; flex-wrap: wrap; }
+  header, .heading { align-items: baseline; justify-content: space-between; gap: 4px var(--gap); }
+  h1 { font: 600 clamp(26px, 3vw, 40px)/1.25 Georgia, serif; }
+  h2 { font-size: 18px; }
+  #total { font-weight: 600; }
+  .note, #handling, #count, figcaption, .meta { font-size: 14px; color: var(--muted); }
+  .note { margin: 8px 0 16px; }
+  .tools { gap: 0 18px; border-block: 1px solid var(--rule); background: var(--paper); }
+  fieldset { min-width: 0; border: 0; padding: 0; gap: 0 12px; }
+  label { gap: 6px; min-height: 48px; cursor: pointer; font-size: 15px; }
+  label:has(:checked) { text-decoration: underline; text-underline-offset: 5px; }
+  label:has(:disabled) { color: var(--muted); cursor: default; }
+  input { accent-color: var(--ink); width: 16px; height: 16px; margin: 0; }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+  #count { margin-left: auto; padding: 10px 0; }
+  #handling { padding: 10px 0; }
+  article { padding: 20px 0 26px; border-top: 2px solid var(--ink); }
+  .issue { color: var(--alert); font-weight: 600; margin: 6px 0; }
+  .delta { font-size: 14px; margin-top: 6px; gap: 0 16px; }
+  button { font: inherit; font-weight: 600; color: var(--ink); padding: 0; border: 0; background: none;
+    text-decoration: underline; text-underline-offset: 3px; cursor: pointer; min-height: 36px; }
+  @media (pointer: coarse) { button { min-height: 44px; } }
+  .viewport { overflow: auto; margin-top: 14px; }
+  .frames { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  figure { min-width: 0; }
+  img { width: 100%; height: auto; display: block; }
+  figcaption { margin-bottom: 6px; }
+  figcaption b { color: var(--ink); }
+  .blank { padding: 28px 12px; background: var(--panel); text-align: center; }
+  .frames figure { width: min(100%, var(--logical)); }
+  @media (min-width: 760px) {
+    .paired .frames { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tools { position: sticky; top: 0; z-index: 1; }
+  }
+  .zoom .frames { grid-template-columns: repeat(var(--columns), var(--native)); }
+  .zoom .frames figure { width: var(--native); }
+  .crop .frame { position: relative; overflow: hidden; aspect-ratio: var(--ratio); }
+  .crop img { position: absolute; width: var(--scale); left: var(--x); top: var(--y); }
+  [data-mode="overlay"] .comparable .frames, [data-mode="diff"] .comparable .frames {
+    grid-template-columns: minmax(0, 1fr); isolation: isolate;
+  }
+  [data-mode="overlay"] .comparable figure, [data-mode="diff"] .comparable figure { grid-area: 1 / 1; }
+  [data-mode="overlay"] .comparable img, [data-mode="diff"] .comparable img { background: white; }
+  [data-mode="overlay"] .comparable figure:last-child img { opacity: .5; }
+  [data-mode="diff"] .comparable figure:last-child img { mix-blend-mode: difference; }
+  [data-mode="overlay"] .comparable figcaption, [data-mode="diff"] .comparable figcaption { display: none; }
+  @media print { .tools { display: none; } article { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<header><h1 id="title">Handoff review</h1><p id="total"></p></header>
+<main>
+<p class="note">Check the content, state and build identity in each frame. Verify interactions separately.</p>
+<div class="tools">
+  <fieldset id="modes" aria-label="Compare images">
+    <label><input type="radio" name="mode" value="side" checked>Side by side</label>
+    <label><input type="radio" name="mode" value="overlay">Overlay</label>
+    <label><input type="radio" name="mode" value="diff">Difference</label>
+  </fieldset>
+  <label><input type="checkbox" id="zoom">Actual pixels</label>
+  <label><input type="checkbox" id="gaps">Only gaps</label>
+  <span id="count" role="status"></span>
+</div>
+<p id="handling"></p>
+<div id="issues"></div>
+<div id="rows"></div>
+</main>
+<script type="application/json" id="inventory">/*REPORT*/</script>
+<script>
+const $ = id => document.getElementById(id);
+const { report, images } = JSON.parse($('inventory').textContent);
+const paired = report.mode === 'pairs';
+const add = (parent, tag, cls, text) => {
+  const el = document.createElement(tag);
+  if (cls) el.className = cls;
+  if (text) el.textContent = text;
+  parent.append(el);
+  return el;
+};
+const issue = (parent, message) => add(parent, 'p', 'issue', message);
+function focusChange(card, line, row) {
+  // Keep the same piece of context around the changed pixels on both sides, even at an edge.
+  const [x, y, w, h] = row.diff.bounds, [width, height] = row.design.size;
+  const cropW = Math.min(width, Math.max(240 * row.dpr, w + 48 * row.dpr));
+  const cropH = Math.min(height, Math.max(112 * row.dpr, h + 48 * row.dpr));
+  if (cropW === width && cropH === height) return;
+  const left = Math.max(0, Math.min(width - cropW, Math.floor(x + (w - cropW) / 2)));
+  const top = Math.max(0, Math.min(height - cropH, Math.floor(y + (h - cropH) / 2)));
+  card.style.setProperty('--ratio', cropW + '/' + cropH);
+  card.style.setProperty('--scale', 100 * width / cropW + '%');
+  card.style.setProperty('--x', -100 * left / cropW + '%');
+  card.style.setProperty('--y', -100 * top / cropH + '%');
+  const button = add(line, 'button', '', 'Focus change');
+  button.addEventListener('click', () => {
+    const crop = card.classList.toggle('crop');
+    card.style.setProperty('--native', (crop ? cropW : width) + 'px');
+    button.textContent = crop ? 'Full frame' : 'Focus change';
+    card.querySelector('.viewport').scrollLeft = 0;
+  });
+}
+if (report.feature) $('title').textContent = document.title = report.feature;
+$('total').textContent = (paired ? 'Pairs' : 'Frames') + ' ready for review · ' + report.ready + ' / ' + report.rows.length;
+$('modes').hidden = !paired;
+$('gaps').disabled = report.ready === report.rows.length;
+if (report.scope === 'listed') issue($('issues'), 'Only listed rows were checked. Full coverage is unknown.');
+for (const message of report.errors) issue($('issues'), message);
+for (const row of report.rows) {
+  const card = add($('rows'), 'article', row.errors.length ? 'gap' : 'complete');
+  if (paired) card.classList.add('paired');
+  if (row.diff) card.classList.add('comparable');
+  card.style.setProperty('--logical', row.logical[0] + 'px');
+  card.style.setProperty('--native', Math.round(row.logical[0] * row.dpr) + 'px');
+  card.style.setProperty('--columns', paired ? '2' : '1');
+  const head = add(card, 'div', 'heading');
+  add(head, 'h2', '', row.screen + ' / ' + row.state);
+  add(head, 'p', 'meta', [row.target, row.logical.join(' × ') + ' @' + row.dpr + '×', row.theme].join(' · '));
+  for (const message of row.errors) issue(card, message);
+  if (row.diff) {
+    const [x, y, w, h] = row.diff.bounds || [];
+    const line = add(card, 'div', 'delta', row.diff.pixels ? row.diff.pixels.toLocaleString() +
+      ' changed pixels · ' + w + ' × ' + h + ' px at (' + x + ', ' + y + ')' : 'No pixel differences');
+    if (row.diff.bounds) focusChange(card, line, row);
+  }
+  const frames = add(add(card, 'div', 'viewport'), 'div', 'frames');
+  for (const side of paired ? ['design', 'build'] : ['design']) {
+    const shot = row[side], figure = add(frames, 'figure'), label = side === 'design' ? 'Design' : 'Build';
+    const caption = add(figure, 'figcaption');
+    add(caption, 'b', '', label);
+    if (!shot?.size) { add(figure, 'div', 'blank', 'Unavailable'); continue; }
+    caption.append(' · ' + shot.file);
+    const img = add(add(figure, 'div', 'frame'), 'img');
+    img.alt = label + ' for ' + row.screen + ', ' + row.state + ', ' + row.target + ', ' + row.theme;
+    img.loading = 'lazy';
+    img.width = shot.size[0]; img.height = shot.size[1];
+    img.src = 'data:image/png;base64,' + images[shot.sha256];
+  }
+}
+function update() {
+  const mode = document.querySelector('input[name="mode"]:checked').value;
+  document.body.dataset.mode = mode;
+  document.body.classList.toggle('zoom', $('zoom').checked);
+  for (const card of document.querySelectorAll('.complete')) card.hidden = $('gaps').checked;
+  $('count').textContent = document.querySelectorAll('article:not([hidden])').length + ' shown';
+  $('handling').textContent = !paired ? 'Design images only.' : mode === 'diff'
+    ? 'Black shows agreement on white. Counts include alpha. Check edges for font smoothing.'
+    : mode === 'overlay' ? 'Build at 50% over design. Incomplete pairs stay separate.'
+    : 'Design first, build second. Pixel counts include font smoothing and dynamic content.';
+}
+document.querySelector('.tools').addEventListener('change', update);
+update();
+</script>
+</body>
+</html>

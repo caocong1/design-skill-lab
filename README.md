@@ -80,9 +80,9 @@ python "$env:USERPROFILE\.codex\skills\design-studio\scripts\feedback_status.py"
 
 | skill | 版本 | 什么时候用 |
 | --- | --- | --- |
-| `design-studio` | 0.23.1（suite 版本） | 一切设计意图：完整设计；单个页面、组件、流程、动效、图标、Logo、海报；多套方案；找灵感；整体重设计；设计系统；交接包 |
-| `critique-design` | 0.5.2 | 评审、走查、打分、无障碍检查、按交接截图验收实现；也是 design-studio 在新上下文里调用的独立评审 |
-| `implement-design` | 0.4.2 | 已经有设计稿、交接包或样稿，要在具体技术栈里实现，并用截图证明还原度 |
+| `design-studio` | 0.24.0（suite 版本） | 一切设计意图：完整设计；单个页面、组件、流程、动效、图标、Logo、海报；多套方案；找灵感；整体重设计；设计系统；交接包 |
+| `critique-design` | 0.6.0 | 评审、走查、打分、无障碍检查、按交接截图验收实现；也是 design-studio 在新上下文里调用的独立评审 |
+| `implement-design` | 0.5.0 | 已经有设计稿、交接包或样稿，要在具体技术栈里实现，并用截图证明还原度 |
 
 **模式**（契约，名字不变）：`full`、`piece`、`options`（可以叠加在任何模式上）、`inspire`、`critique`、`redesign`、`handoff`、`implement`。"整体 UI 优化""改版"按 `redesign` 处理，从产品的功能重新出发，而不是打磨细节。
 
@@ -214,7 +214,8 @@ package.json               固定版本的 Playwright 与 axe-core，只给仓�
 | --- | --- |
 | `capture.mjs` + `lib/capture-core.mjs` | Playwright 截图：地址 × 视口 × 明暗 × 状态；语言与时区（`--locale`、`--timezone`）；触屏平板（`--touch`）；复用登录态（带登录时默认不动任何弹窗和横幅）、校验构建标记、移除同意弹窗；遇到反爬页、空白页、报错页时以非零码退出；`--sheet` 出联系表；报告里有批次标识和每张图的摘要，`--freeze` 冻结交给评审的那一批；路由表里每条路由可以有自己的视口，一次运行拍完一份样稿的各个帧；整页截图超过 Chrome 能画的高度时判失败；`--keep-animations` 截动效定格帧，`--forced-colors` 截强制颜色 |
 | `shot.sh` | 零依赖兜底（Chrome 命令行），检测项比 capture.mjs 少 |
-| `lint.mjs` | 渲染后页面的确定性底线检查。不过就以退出码 1 结束的：文字对比度（计算加实测）、横向溢出、无名控件，加 `--platform` 或 `--touch` 时的点击区域、`--above-fold` 点名的元素没有完整落在首屏（可按视口分别给选择器），加 `--strict` 时的 target-size 与 img-alt；只报警告的：默认情况下的点击区域、被截断的文字、被 html/body 裁掉的横向溢出、`transition: all`、减少动效、中文排版、token 漂移（只在同一次运行内比较，即同一视口、同一主题）等 |
+| `lint.mjs` | 渲染后页面的确定性底线检查。不过就以退出码 1 结束的：文字对比度（计算加实测）、横向溢出、无名控件，加 `--platform` 或 `--touch` 时的点击区域、`--above-fold` 点名的元素没有完整落在首屏（可按视口分别给选择器），加 `--strict` 时的 target-size 与 img-alt；只报警告的：默认情况下的点击区域、首屏控件被遮挡的线索、被截断的文字、被 html/body 裁掉的横向溢出、`transition: all`、减少动效、中文排版、token 漂移（只在同一次运行内比较，即同一视口、同一主题）等 |
+| `handoff.mjs` | 从 `handoff.json` 补齐截图清单，检查漏图、重复、PNG 和尺寸。对照同名构建图，输出差异像素数、变化区域和可离线查看的 HTML |
 | `record.mjs` | 给以动效为主的方向录片段：`enter`（入场）、`click`、`scroll` 三种模式，输出 H.264 和封面图；没有 ffmpeg 时保留 `.webm`，退出码 1 |
 | `serve_board.py` | 在局域网上分享方案板（标准库）：默认绑定本机的局域网地址、不带令牌，`--host 127.0.0.1` 只给本机用，`--cert` / `--key` 提供 https |
 | `color_tools.py` | WCAG / APCA 对比度、OKLCH 色阶、色觉模拟 `cvd`、`matrix --from tokens.css`（一个配对都没查到时退出 2） |
@@ -224,6 +225,20 @@ package.json               固定版本的 Playwright 与 axe-core，只给仓�
 | `text_to_path.py` | 把字标按字体文件转成 SVG 路径（需要 venv 里的 fontTools） |
 
 **触屏长页**用 `capture.mjs --full`。宽度小于 600 px 时默认模拟手机，平板加 `--touch`，桌面窄窗加 `--no-touch`。如果浏览器在截图时丢失触屏模拟，脚本会标记失败，去掉 `--full` 可重拍视口。`lint.mjs` 对手机、平板和桌面都在页面前 12,000 CSS px 内取样检查文字对比度。
+
+**从交接到验收**。在功能的交接目录运行下列命令，`S` 指向已安装的 `design-studio/scripts` 绝对路径。已有其他交接方式时仍可手工配对。
+
+```sh
+node "$S/handoff.mjs" handoff.json --plan                         # 设计阶段，打印拟用的 shots 数组
+node "$S/handoff.mjs" handoff.json --sheet design.html            # 交接前，核对交接图
+node "$S/handoff.mjs" handoff.json --build --sheet review-r1.html --json  # 构建后，核对配对并生成对照页
+```
+
+1. **设计**。先按需求核对界面、状态、目标和主题。检查 `--plan` 的结果，补上真实的来源地址，再放进清单。命令保留已有行，不写回文件。未声明的状态要靠人核对。
+2. **实现**。设计图放在 `shots/`，实拍构建图按同名放在 `build/`。脚本检查实际像素尺寸是否等于逻辑尺寸乘以 DPR，指出缺行、缺图和错配。规格只覆盖部分组合时用 `--listed`，仍需手工核对范围。
+3. **评审**。对照页支持并排、半透明叠加、差分、聚焦变化区域和只看缺口。差异坐标以设备像素计。离线页内含截图，按原图的保密要求保存，每轮用新文件名。退出码 0 只说明所检查的文件已备齐。仍须打开原图，核对版本、实际状态和交互。
+
+`lint.mjs` 新增 `target-obscured` 警告。对完全处在首屏内的常用控件，中心和四个内侧点都未命中时，给出中心坐标和拦截元素。检查不点击控件。需在安全样例中实测，尤其是滚动或切换面板后的状态。
 
 **仓库工具**：在 `scripts/` 下。
 
@@ -245,6 +260,7 @@ package.json               固定版本的 Playwright 与 axe-core，只给仓�
 | `test-check-links.py` | `check-links.py` 在本机夹具上的自测（需要 curl）：重定向的响应头、标题规则、`--only` 的选择范围；CI 在 Linux 上跑 |
 | `test-gates.py` | 闸门和它们调用的生成脚本的自测（`gates.py`、`build-research-index.py`、`build-catalog.py`、`collect-feedback.py`）：每个用例在仓库的临时副本上改坏一处，看闸门是否拦下；CI 在 Linux 上跑 |
 | `test-skill-scripts.mjs`（`npm run test:scripts`） | `capture.mjs`、`lint.mjs`、`shot.sh`、`record.mjs` 在小夹具上的回归测试，每个用例写明守住哪个缺陷；需要 Playwright；CI 在 Linux 上跑 |
+| `test-handoff.mjs` | 随 `npm run test:scripts` 执行。用本地图片测试清单、DPR、缺图、错图、叠差位置和离线对照页，也可单独运行 `node scripts/test-handoff.mjs` |
 
 依赖分三层，各管各的：skill 脚本只要 Python 标准库和一个 Chromium 系浏览器（`shot.sh` 会在 macOS 的应用程序文件夹和 PATH 里找，也可以用 `CHROME` 指定；它不支持 Windows 的 Git Bash / MSYS，Windows 上用 `capture.mjs`）；`capture.mjs` 和 `lint.mjs` 需要 Playwright，项目里装了就用，没装时给出固定版本的 `npx` 命令，从不拉取未固定的版本。仓库工具里的 Python 全部只用标准库，截图和冒烟测试用 `package.json` 里固定版本的 Playwright。`evolve.sh` 需要本机装好 claude CLI。
 
@@ -301,6 +317,6 @@ scripts/pack-skills.py                       # 打单个 skill 的上传包到 d
 
 ## 版本与许可
 
-skill 版本记录在各 `SKILL.md` frontmatter 的 `metadata.version`（`design-studio` 的版本就是 suite 版本，suite 当前 0.23.1），遵循语义化版本，作用于契约（模式、交付物、产出目录结构、reference 路径）；`0.x` 期间契约仍在定型。每次迭代都记在 `CHANGELOG.md`；逐来源的抓取日期与复核期限见 `research/INDEX.md`。
+skill 版本记录在各 `SKILL.md` frontmatter 的 `metadata.version`（`design-studio` 的版本就是 suite 版本，suite 当前 0.24.0），遵循语义化版本，作用于契约（模式、交付物、产出目录结构、reference 路径）；`0.x` 期间契约仍在定型。每次迭代都记在 `CHANGELOG.md`；逐来源的抓取日期与复核期限见 `research/INDEX.md`。
 
 原创内容（skill、脚本、目录条目、研究综合、评测、页面）以 [MIT](LICENSE) 许可发布；许可范围和第三方材料的说明见 [NOTICE](NOTICE)。目录里出现的站点名称和商标归各自所有者；`research/sources/` 是第三方作品的转述式学习摘要，原文版权归原作者，其中 `research/sources/shape-of-ai.md` 按其来源的 CC BY-NC-SA 许可提供。

@@ -66,6 +66,7 @@ Structure and layout fixes (navigation, grouping, a new region, re-composition) 
   README.md        the spec; starts with the one instruction, ends with the build plan
   handoff.json     machine-readable index of screens, shots, assets, motion, open questions
   shots/           acceptance images: <screen>-<state>-<target>-<theme>.png
+  build/           after implementation, capture the build using the same filenames
   mockups/         the portable HTML/CSS source of every shot, plus a motion demo when things move
   tokens.css       the tokens; *.tokens.json + *.resolver.json when several platforms consume them
   assets/          SVG icons and marks, rasters at the needed scales, fonts or where to license them
@@ -81,6 +82,16 @@ Keep README, handoff.json and the shots in the same change.
   names are lower-case kebab; screen names are the words the spec and the mockup use, state names
   come from the [product-ui](../disciplines/product-ui.md) state matrix (`empty-first`, `no-results`).
   A target's `dpr` in handoff.json is the capture DPR: 2, unless the spec says why not.
+- **Plan before shooting.** From the feature folder, set `S` to the absolute design-studio scripts
+  directory. Replace the template's screen, state, target and theme values, and remove the example
+  shot if it does not apply. Run `node "$S/handoff.mjs" handoff.json --plan`. It prints a proposed
+  `shots` array. Review it, fill in the real source routes and put it in the manifest. It keeps
+  existing rows in order. It neither edits the file nor guesses a URL from a state name.
+- **Check coverage.** After capture, run `node "$S/handoff.mjs" handoff.json --sheet design.html`.
+  It checks the declared matrix, filenames, PNG decoding and pixel dimensions (logical size × DPR).
+  Compare the list to the brief too. A whole state omitted from `screens` is invisible to the tool.
+  If README > Screens explicitly narrows combinations, use `--listed` and check the subset against
+  that table by hand. Never use it to hide a missing capture. Without Playwright, check manually.
 - **Producing the names with capture.mjs.** It writes `<name>-<state>-<W>x<H>-<theme>.png`, and a
   `?state=empty-first` variant is named `state-empty-first`. Run it once per target, with
   `--name <screen>` and that target's logical size, into the bulk folder; then copy each file in
@@ -127,8 +138,8 @@ Open README.md with one paragraph a user can paste to any coding agent unchanged
 
 > Build <feature> in <repo> from `.design/handoff/<feature>/`. Read README.md top to bottom, then
 > follow its Build plan step by step. Run every Verify command and compare with the expected output.
-> Stop and ask at any STOP condition. Done means every Accept check passes on re-captured
-> screenshots.
+> Stop and ask at any STOP condition. Verify visual checks on re-captured build shots.
+> Follow the separate steps for checks a still cannot show.
 
 ## 6. The build plan (for a separate or cheaper executor)
 
@@ -175,8 +186,8 @@ STOP if: the queue API has no `deadline` field (README > Content shows it on eve
 
 ## 7. After the build
 
-Acceptance needs screenshots of the build and nothing else; how they were produced is the
-implementer's business. With none, say acceptance has not happened. The comparison runs as in
+Visual acceptance needs screenshots of the build, however produced. With none, say acceptance
+has not happened. Keep the separate checks from section 6. Compare the shots as in
 render-and-look section 8. Verdict, deviation classes (build bug, spec gap, platform difference)
 and the report: [critique-design](../../../critique-design/SKILL.md) and
 [acceptance-report.md](../../templates/acceptance-report.md). Every spec gap found is fixed in the

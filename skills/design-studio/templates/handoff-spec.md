@@ -8,8 +8,8 @@
 
 > Build <feature> in <repo> from `.design/handoff/<feature>/`. Read README.md top to bottom, then
 > follow its Build plan step by step. Run every Verify command and compare with the expected output.
-> Stop and ask at any STOP condition. Done means every Accept check passes on re-captured
-> screenshots.
+> Stop and ask at any STOP condition. Verify visual checks on re-captured build shots.
+> Follow the separate steps for checks a still cannot show.
 
 ## Scope
 
@@ -27,6 +27,9 @@
 
 Shots: `shots/<screen>-<state>-<target>-<theme>.png`. A shot is the visual target, never an asset to
 slice or embed.
+
+<Cross-check this table against the brief, then against handoff.json. The optional handoff.mjs
+--plan command expands the full matrix. Identify any deliberate exclusions here.>
 
 ## Structure
 
@@ -77,6 +80,7 @@ system materials) and what the design knowingly leaves to the platform.>
 ## Acceptance
 
 - Compare builds against the shots at the same logical size, theme, state and content.
+- Pair inventory: <planned rows, captured rows, exclusions and missing pairs, with evidence path>.
 - Tolerances: spacing within one scale step, exact tokens, fonts as specified.
 - Not visible in a still: target sizes, focus order and visibility, screen-reader names, contrast,
   text scaling, reduced motion. Say how each is checked.

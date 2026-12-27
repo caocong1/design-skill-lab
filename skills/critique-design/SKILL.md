@@ -13,10 +13,10 @@ examples_en:
 - "Review this screen and tell me what's wrong"
 - "Run an accessibility audit on this checkout flow"
 - "Accept this build against its handoff screenshots"
-version: 0.5.2
+version: 0.6.0
 author: "caocong1"
 metadata:
-  version: 0.5.2
+  version: 0.6.0
   short-description: Fresh-eye design review, scoring and build acceptance
 ---
 
@@ -74,7 +74,7 @@ B caught, and B's false positives. Floor items no tool checked are `not verified
    story, first viewport, form, finish line) and each claim in the critic brief, name the shot and
    region that delivers it: `kept`, `partial` or `missing`. A rationale the render does not show is
    design theater; partial and missing are findings. Write down every candidate; do not filter.
-5. **Track B.** Run or open the mechanical evidence and merge it with Track A.
+5. **Track B.** Merge the mechanical evidence with Track A. Verify `target-obscured` warnings with the intended input ([heuristics](references/heuristics.md) §8).
 6. **Vet pass.** Re-open every cited location (shot region, selector, `file:line`) before a
    candidate becomes a finding. Drop false positives, fix wrong locations, merge repeats into one
    systemic finding, then grade it. Keep a one-line reason for each rejected candidate. A finding
@@ -127,13 +127,13 @@ those three. Partial or unresolved never adds up to `ship`. After round 2, discl
 
 ## Accepting a build (`acceptance`)
 
-Only screenshots of the build count, from any source (browser, simulator, device, golden test, a
-paste). With none, acceptance has not happened: say so.
+Visual acceptance requires build shots from any source (browser, simulator, device, golden test or paste).
+With none, say acceptance has not happened. Report the checks a still cannot show separately.
 
-1. Pair each handoff shot (`shots` in handoff.json, or in implement mode a list of design-shot and
-   build-shot pairs) with a build shot at the same logical size, DPR, theme, state and content,
-   carrying the build stamp. A mismatched pair is `recapture`. Besides the demo data, require first
-   launch after an upgrade (old data, one-time notes unseen) and sparse data (one item, empty fields).
+1. Check the contract against handoff.json or the implement-mode pair list. Pair by logical size, DPR,
+   theme, state and content. Check the stamp. Missing or mismatched pairs need `recapture`. Include sparse
+   data (one item, empty fields) and first launch after upgrade (old data, unseen notes). In Track B use
+   `handoff.mjs handoff.json --build` when available ([render-and-look](../design-studio/references/process/render-and-look.md) §8), else pair manually. Pixel counts only locate changes.
 2. Compare region by region: the named components of the spec's structure tree (`data-component` in
    the mockup), side by side, then overlaid (render-and-look section 8). Per region: `match`,
    `adapted`, `missing`, `contradicted` or `added`, with a crop. Spacing, type (face, size, weight,
